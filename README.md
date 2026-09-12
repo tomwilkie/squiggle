@@ -19,6 +19,10 @@ touching squares that never reuses a square. Words must be four letters or longe
 across the letters, or type the word and press Enter; typing highlights the path as it
 goes, so you can see whether it exists.
 
+Stuck staring at it? Turn the board with ↺ and ↻, or `[` and `]`. The puzzle does not
+move — the tiles are laid out somewhere else and the letters stay upright — but words you
+kept missing downwards start reading across. The orientation is saved with the grid.
+
 Tracing does not simply take whichever tile is under your finger. A diagonal drag runs
 along the edge of the two tiles between the corners, so those would be grabbed first — a
 tile is only taken when the pointer is inside a circle around its middle, which a straight

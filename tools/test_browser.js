@@ -18,7 +18,7 @@ const html = fs.readFileSync(INDEX, 'utf8');
 const RAW = JSON.parse(
   html.match(/<script type="application\/json" id="word-data">([\s\S]*?)<\/script>/)[1]);
 const src = html.slice(html.indexOf('var DIFFICULTIES'), html.indexOf('/* ---8<--- END ENGINE --- */'));
-const E = new Function('RAW', src + '\nreturn {DIFFICULTIES, generate, initData};')(RAW);
+const E = new Function('RAW', src + '\nreturn {DIFFICULTIES, generate, initData, logicalCell};')(RAW);
 
 let failures = 0;
 function check(cond, msg) {
@@ -49,6 +49,16 @@ async function dragWord(page, cells) {
 }
 
 const found = page => page.locator('#stat-found').textContent();
+
+async function turn(page, which) {
+  await page.click(which);
+  // Wait for the turn animation to hand over to the re-laid board.
+  await page.waitForFunction(() => {
+    const c = document.getElementById('stage').classList;
+    return !c.contains('turn-cw') && !c.contains('turn-acw');
+  }, null, { timeout: 5000 });
+  await page.waitForTimeout(30);
+}
 
 async function centre(page, i) {
   const b = await page.locator(`.tile[data-i="${i}"]`).boundingBox();
@@ -152,6 +162,39 @@ async function centre(page, i) {
     await page.waitForTimeout(60);
   }
 
+  // Turning the board re-lays the tiles without moving the puzzle.
+  {
+    const laidOut = turns => Array.from({ length: 16 },
+      (_, d) => puzzle.grid[E.logicalCell(d, turns, 4)] || '').join('').toUpperCase();
+    const upright = await page.locator('#board').textContent();
+    check(upright === laidOut(0), 'the board starts the right way up');
+
+    await turn(page, '#turn-right');
+    check((await page.locator('#board').textContent()) === laidOut(1),
+      'turning clockwise re-lays the tiles');
+    check(await page.locator('.tile').count() === 16, 'and keeps every tile');
+
+    // The letters must still be upright, not rotated with the board.
+    check((await page.evaluate(() =>
+      getComputedStyle(document.getElementById('stage')).transform)) === 'none',
+      'the board is not left sitting under a rotation');
+
+    // Hit-testing has to follow the tiles to their new places.
+    await dragWord(page, puzzle.paths[words[0]]);
+    check((await page.locator('#readout-word').textContent()).toLowerCase() === words[0],
+      'a word still traces correctly after turning');
+    check((await page.locator('#readout-note').textContent()).includes('Already found'),
+      'and is recognised as the word it spells');
+
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 15000 });
+    check((await page.locator('#board').textContent()) === laidOut(1),
+      'the orientation survives a reload');
+
+    await turn(page, '#turn-left');
+    check((await page.locator('#board').textContent()) === upright, 'turning back restores it');
+  }
+
   // Sharing: the code copies a link, and a pasted code loads that grid.
   {
     await page.click('#share-btn');
@@ -239,6 +282,13 @@ async function centre(page, i) {
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth);
   check(overflow <= 0, `no horizontal overflow at 390px (got ${overflow})`);
+
+  // A turning square sweeps a wider box; it must still stay inside the page.
+  await page.click('#turn-right');
+  await page.waitForTimeout(150);
+  const midTurn = await page.evaluate(() =>
+    document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check(midTurn <= 0, `no overflow halfway through a turn at 390px (got ${midTurn})`);
   await shot(page, '5-mobile');
 
   check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors[0] : ''));
