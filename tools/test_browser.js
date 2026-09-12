@@ -254,6 +254,42 @@ async function centre(page, i) {
   check((await page.locator('#stat-bonus').textContent()) === (bonusWord ? '1' : '0'),
     'bonus words survive a reload');
 
+  // Revealing a word traces it out across the board.
+  {
+    const before = parseInt((await found(page)).split('/')[0], 10);
+    await page.click('#word-btn');
+    await page.waitForTimeout(170);
+    const lit = await page.locator('.tile.on').count();
+    check(lit >= 1 && lit <= 3, `the reveal walks the path a letter at a time (lit ${lit})`);
+    await page.waitForFunction(() => document.querySelectorAll('.tile.on').length === 0,
+      null, { timeout: 6000 });
+
+    const given = await page.locator('.slot.revealed').allTextContents();
+    check(given.length === 1, 'the word is marked as given rather than found');
+    check(given[0].length <= 6, `and is six letters or fewer ("${given[0]}")`);
+    check(words.indexOf(given[0]) !== -1, 'and is a word from the list');
+    check(parseInt((await found(page)).split('/')[0], 10) === before + 1,
+      'it counts towards the total');
+    check(/1 revealed/.test(await page.locator('#progress-label').textContent()),
+      'reveals are counted separately from hints');
+
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 15000 });
+    const stillGiven = await page.locator('.slot.revealed').allTextContents();
+    check(stillGiven.length === 1 && stillGiven[0] === given[0],
+      'a revealed word stays marked after a reload');
+  }
+
+  // Clicking a word in the list traces it out too, and input cuts it short.
+  {
+    await page.locator('.slot.found').first().click();
+    await page.waitForTimeout(160);
+    check((await page.locator('.tile.on').count()) >= 1, 'clicking a found word traces it out');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(40);
+    check((await page.locator('.tile.on').count()) === 0, 'and any input stops the trace');
+  }
+
   // Finish the grid.
   for (const w of words.slice(2)) await typeWord(page, w);
   check((await found(page)) === words.length + '/' + words.length, 'every word can be found');
@@ -271,7 +307,7 @@ async function centre(page, i) {
   }
 
   // Give up lists the lot.
-  await page.click('#reveal-btn');
+  await page.click('#giveup-btn');
   const listed = await page.locator('.slot.given').count();
   check(listed > 0, `giving up lists the ${listed} unfound words`);
 

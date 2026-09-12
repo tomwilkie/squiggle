@@ -258,13 +258,15 @@
     z-index: 1;
     overflow: visible;
   }
+  /* The line sits behind the tiles, so what shows is the bit bridging the gaps
+     between them — it wants to be bold enough to read as one joined-up path. */
   .trace-layer polyline {
     fill: none;
     stroke: var(--trace);
-    stroke-width: 7;
+    stroke-width: 11;
     stroke-linecap: round;
     stroke-linejoin: round;
-    opacity: .55;
+    opacity: .85;
   }
 
   .readout {
@@ -286,6 +288,7 @@
   .readout.state-bonus .word { color: var(--bonus); }
   .readout.state-bad .word { color: var(--bad); }
   .readout.state-dupe .word { color: var(--muted); }
+  .readout.state-show .word { color: var(--accent); }
 
   .actions { display: flex; gap: 8px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
   .turn-group { display: flex; gap: 6px; }
@@ -339,6 +342,14 @@
   .slot.found:hover { filter: brightness(1.08); }
   .slot.bonus { background: var(--bonus); color: var(--on-solid); font-weight: 600; cursor: pointer; }
   .slot.hinted { border-color: var(--accent); color: var(--ink); }
+  /* Given to you rather than found: same green, but hollow. */
+  .slot.revealed {
+    background: transparent;
+    border-color: var(--good);
+    color: var(--good);
+    font-weight: 600;
+    cursor: pointer;
+  }
   .slot.given { background: transparent; border-color: var(--line); color: var(--muted); cursor: pointer; }
 
   .endcard {
@@ -490,8 +501,10 @@
           <button class="btn icon" id="turn-right" title="Turn the board clockwise ( ] )"
             aria-label="Turn the board clockwise">↻</button>
         </div>
-        <button class="btn" id="hint-btn">Hint</button>
-        <button class="btn" id="reveal-btn">Give up</button>
+        <button class="btn" id="hint-btn" title="Reveal one more letter of a word">Hint</button>
+        <button class="btn" id="word-btn"
+          title="Trace out one word you have not found, six letters or fewer">Reveal a word</button>
+        <button class="btn" id="giveup-btn">Give up</button>
       </div>
     </div>
 
@@ -540,8 +553,11 @@
     <p>The panel shows a slot for every word you still need, grouped by length. <b class="tag">Bonus
       words</b> are real words you can trace that are too obscure for the list — they are worth
       finding, but they are not needed to finish the grid.</p>
-    <p>Only British spellings count: <em>colour</em>, <em>realise</em>, <em>kerb</em>. Stuck? A hint
-      reveals one more letter of the word you are closest to.</p>
+    <p>Only British spellings count: <em>colour</em>, <em>realise</em>, <em>kerb</em>.</p>
+    <p>Stuck? <b class="tag">Hint</b> reveals one more letter of the word you are closest to.
+      <b class="tag">Reveal a word</b> traces out a whole word you have missed, as long as it
+      is six letters or fewer — the long ones are the puzzle, so you keep those. Words given
+      to you are marked hollow in the list.</p>
 
     <h3>Sharing a grid</h3>
     <p>Every grid has a code — <code id="help-code">medium-c28vq</code> — shown beside the
@@ -900,7 +916,7 @@
   var el = {};
   ['difficulty', 'blurb', 'stat-found', 'stat-bonus', 'stat-time', 'stat-code', 'board',
    'trace', 'trace-line', 'toast', 'loading', 'readout', 'readout-word', 'readout-note',
-   'hint-btn', 'reveal-btn', 'progress-label', 'progress-bar', 'groups', 'bonus-block',
+   'hint-btn', 'word-btn', 'giveup-btn', 'progress-label', 'progress-bar', 'groups', 'bonus-block',
    'bonus-count', 'bonus-slots', 'endcard', 'help', 'new-game'].forEach(function (id) {
     el[id] = document.getElementById(id);
   });
@@ -963,6 +979,7 @@
         found: Object.create(null),
         bonusFound: Object.create(null),
         revealed: Object.create(null),
+        revealedWords: Object.create(null),
         hints: 0,
         turns: 0,
         elapsed: 0,
@@ -994,6 +1011,9 @@
       if (game.puzzle.bonus[w]) game.bonusFound[w] = true;
     });
     game.revealed = saved.r || Object.create(null);
+    (saved.v || []).forEach(function (w) {
+      if (game.puzzle.paths[w]) game.revealedWords[w] = true;
+    });
     game.turns = (saved.o || 0) % 4;
     game.hints = saved.h || 0;
     game.elapsed = saved.t || 0;
@@ -1008,11 +1028,12 @@
 
   function snapshotGame() {
     if (!game) return null;
-    var found = [], bonus = [], w;
+    var found = [], bonus = [], given = [], w;
     for (w in game.found) found.push(w);
     for (w in game.bonusFound) bonus.push(w);
+    for (w in game.revealedWords) given.push(w);
     return {
-      d: game.diff.id, s: game.puzzle.seed, f: found, b: bonus,
+      d: game.diff.id, s: game.puzzle.seed, f: found, b: bonus, v: given,
       r: game.revealed, h: game.hints, t: elapsedSeconds(), g: game.gaveUp,
       o: game.turns
     };
@@ -1107,8 +1128,7 @@
 
   function turnBoard(direction) {
     if (!game || turning) return;
-    var reduced = window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var reduced = reducedMotion();
     var stage = document.getElementById('stage');
 
     var settled = false;
@@ -1133,6 +1153,7 @@
   }
 
   function clearInput() {
+    stopAnimation();
     path = [];
     typed = '';
     renderTrace();
@@ -1167,6 +1188,52 @@
     el['readout-note'].textContent = note !== undefined && note !== ''
       ? note
       : (word ? word.length + ' letters' : 'Trace or type a word of four letters or more.');
+  }
+
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  var animTimer = null;
+
+  function stopAnimation() {
+    if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+  }
+
+  /* Walk a word out across the board a letter at a time, the way the original
+     does when it hands you one. */
+  function animatePath(cells, note, done) {
+    stopAnimation();
+    path = [];
+    typed = '';
+    var step = 130;
+
+    function finish() {
+      animTimer = null;
+      clearInput();
+      if (done) done();
+    }
+
+    if (reducedMotion()) {
+      path = cells.slice();
+      renderTrace();
+      renderReadout('show', note);
+      flash(cells, 'show');
+      animTimer = setTimeout(finish, 900);
+      return;
+    }
+
+    (function walk() {
+      if (path.length < cells.length) {
+        path.push(cells[path.length]);
+        renderTrace();
+        renderReadout('show', note);
+        animTimer = setTimeout(walk, step);
+      } else {
+        flash(cells, 'show');
+        animTimer = setTimeout(finish, 700);
+      }
+    }());
   }
 
   function flash(cells, cls) {
@@ -1323,6 +1390,7 @@
     var idx = tileUnder(ev.clientX, ev.clientY);
     if (idx < 0) return;
     ev.preventDefault();
+    stopAnimation();
     drag = true;
     typed = '';
     path = [];
@@ -1353,6 +1421,7 @@
     var k = ev.key;
     if (/^[a-zA-Z]$/.test(k)) {
       ev.preventDefault();
+      if (animTimer) { stopAnimation(); path = []; typed = ''; }
       typed = (typed || currentWord()) + k.toLowerCase();
       syncTypedPath();
     } else if (k === 'Backspace') {
@@ -1398,11 +1467,15 @@
       game.puzzle.seed.toString(36);
     document.getElementById('help-code').textContent = gridCode();
     document.getElementById('share-url').value = shareUrl();
+    var given = 0, gw;
+    for (gw in game.revealedWords) given++;
     el['progress-label'].textContent = got + ' of ' + total +
-      (game.hints ? ' · ' + game.hints + ' hint' + (game.hints === 1 ? '' : 's') : '');
+      (game.hints ? ' · ' + game.hints + ' hint' + (game.hints === 1 ? '' : 's') : '') +
+      (given ? ' · ' + given + ' revealed' : '');
     el['progress-bar'].style.width = (total ? (100 * got / total) : 0) + '%';
     el['hint-btn'].disabled = game.over;
-    el['reveal-btn'].disabled = game.over;
+    el['giveup-btn'].disabled = game.over;
+  el['word-btn'].disabled = game.over || revealable().length === 0;
     renderClock();
   }
 
@@ -1436,9 +1509,9 @@
   function slotFor(word) {
     var span = document.createElement('span');
     if (game.found[word]) {
-      span.className = 'slot found';
+      span.className = game.revealedWords[word] ? 'slot revealed' : 'slot found';
       span.textContent = word;
-      span.title = 'Show where it is';
+      span.title = game.revealedWords[word] ? 'Revealed for you — show it again' : 'Show where it is';
       span.addEventListener('click', function () { showPath(word); });
     } else if (game.over) {
       span.className = 'slot given';
@@ -1472,15 +1545,33 @@
 
   function showPath(word) {
     var p = game.puzzle.paths[word];
-    if (!p) return;
-    path = p.slice();
-    typed = '';
-    renderTrace();
-    renderReadout('', 'Showing ' + word.toUpperCase());
-    flash(p, 'show');
-    setTimeout(function () {
-      if (currentWord() === word) clearInput();
-    }, 900);
+    if (p) animatePath(p, 'Showing ' + word.toUpperCase());
+  }
+
+  /* Words short enough to be given away: the long ones are the puzzle. */
+  function revealable() {
+    if (!game) return [];
+    return game.puzzle.required.filter(function (w) {
+      return w.length <= 6 && !game.found[w];
+    });
+  }
+
+  function revealWord() {
+    if (!game || game.over) return;
+    var pool = revealable();
+    if (!pool.length) {
+      toast('No short words left to reveal');
+      return;
+    }
+    var word = pool[Math.floor(Math.random() * pool.length)];
+    game.found[word] = true;
+    game.revealedWords[word] = true;
+    delete game.revealed[word];
+    renderAll();
+    saveGame();
+    animatePath(game.puzzle.paths[word], 'Revealed: ' + word.toUpperCase(), function () {
+      checkFinished();
+    });
   }
 
   function renderEnd() {
@@ -1499,9 +1590,14 @@
       p.textContent = 'You had ' + got + ' of ' + game.puzzle.required.length +
         ' words. The rest are below — click any one to see where it hides.';
     } else {
+      var given = 0, gw;
+      for (gw in game.revealedWords) given++;
+      var help = [];
+      if (game.hints) help.push(game.hints + ' hint' + (game.hints === 1 ? '' : 's'));
+      if (given) help.push(given + ' word' + (given === 1 ? '' : 's') + ' revealed');
       h.textContent = 'Grid cleared!';
       p.textContent = 'All ' + game.puzzle.required.length + ' words in ' + time +
-        (game.hints ? ', with ' + game.hints + ' hint' + (game.hints === 1 ? '' : 's') : '') +
+        (help.length ? ', with ' + help.join(' and ') : '') +
         (bonus ? ', plus ' + bonus + ' bonus word' + (bonus === 1 ? '' : 's') : '') + '.';
     }
     el.endcard.appendChild(h);
@@ -1653,11 +1749,16 @@
     saveGame();
   });
 
-  el['reveal-btn'].addEventListener('click', function () {
+  el['giveup-btn'].addEventListener('click', function () {
     this.blur();
     if (!game || game.over) return;
     giveUp();
     toast('All the words are listed');
+  });
+
+  el['word-btn'].addEventListener('click', function () {
+    this.blur();
+    revealWord();
   });
 
   window.addEventListener('resize', function () {
