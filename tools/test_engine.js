@@ -27,6 +27,29 @@ function check(cond, msg) {
   if (!cond) { failures++; console.error('  FAIL: ' + msg); }
 }
 
+/* Independently work out every square a word can start on and every square any
+   of its paths runs through, to check what the engine collected. */
+function enumeratePaths(puzzle, word) {
+  const starts = new Set(), uses = new Set(), used = new Set(), path = [];
+  function walk(cell, depth) {
+    if (puzzle.grid[cell] !== word[depth]) return;
+    used.add(cell);
+    path.push(cell);
+    if (depth === word.length - 1) {
+      starts.add(path[0]);
+      path.forEach(c => uses.add(c));
+    } else {
+      for (const nb of puzzle.nb[cell]) if (!used.has(nb)) walk(nb, depth + 1);
+    }
+    used.delete(cell);
+    path.pop();
+  }
+  for (let c = 0; c < puzzle.size * puzzle.size; c++) if (puzzle.grid[c]) walk(c, 0);
+  return { starts, uses };
+}
+
+const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
+
 function pathSpells(puzzle, word, p) {
   if (!p || p.length !== word.length) return false;
   const seen = new Set();
@@ -72,6 +95,23 @@ for (const diff of E.DIFFICULTIES) {
         `${diff.id}: cell ${c} disagrees about being blank`);
       if (puzzle.live[c]) {
         check(covered.has(c), `${diff.id}: cell ${c} (${puzzle.grid[c]}) is in no listed word`);
+      }
+    }
+
+    // The counts shown on the board come from these two sets, so they have to
+    // allow for every route a word has, not just the one the solver kept.
+    for (const word of puzzle.required) {
+      const starts = new Set(puzzle.starts[word] || []);
+      const uses = new Set(puzzle.uses[word] || []);
+      check(starts.has(puzzle.paths[word][0]), `${diff.id}: "${word}" start is not listed`);
+      check(puzzle.paths[word].every(c => uses.has(c)), `${diff.id}: "${word}" path is not in its squares`);
+      check([...starts].every(c => puzzle.grid[c] === word[0]),
+        `${diff.id}: "${word}" claims a start on the wrong letter`);
+      check([...starts].every(c => uses.has(c)), `${diff.id}: "${word}" starts outside its own squares`);
+      if (diff.size <= 4) {                       // brute-forceable in the test
+        const truth = enumeratePaths(puzzle, word);
+        check(sameSet(starts, truth.starts), `${diff.id}: "${word}" start squares are wrong`);
+        check(sameSet(uses, truth.uses), `${diff.id}: "${word}" used squares are wrong`);
       }
     }
 

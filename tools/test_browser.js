@@ -77,7 +77,7 @@ async function centre(page, i) {
     if (!/fonts\.(googleapis|gstatic)\.com/.test(r.url())) errors.push('request failed: ' + r.url());
   });
 
-  const seed = 20260214;
+  const seed = 20260226;   // a grid with an eleven-letter word left late on
   const diff = E.DIFFICULTIES.find(d => d.id === 'medium');
   const puzzle = E.generate(diff, seed);
   const words = puzzle.required;
@@ -122,6 +122,19 @@ async function centre(page, i) {
   await dragWord(page, puzzle.paths[words[1]]);
   check((await found(page)) === '2/' + words.length, 'a dragged word counts');
   await shot(page, '2-playing');
+
+  // Two words found in quick succession must not leave the first one lit.
+  {
+    await typeWord(page, words[2]);
+    await typeWord(page, words[3]);
+    await page.waitForTimeout(80);
+    const lit = await page.locator('.tile.hit, .tile.miss, .tile.show').count();
+    check(lit <= words[3].length,
+      `only the latest word stays lit (${lit} tiles for a ${words[3].length}-letter word)`);
+    await page.waitForTimeout(500);
+    check((await page.locator('.tile.hit, .tile.miss, .tile.show').count()) === 0,
+      'and the flash clears itself');
+  }
 
   // Dragging a diagonal must not pick up the tiles either side of the corner.
   {
@@ -229,7 +242,7 @@ async function centre(page, i) {
     await page.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 15000 });
     check((await page.locator('#stat-code').textContent()) === 'M-' + seed.toString(36),
       'a link opened in an already-open tab switches grid');
-    check((await found(page)) === '2/' + words.length, 'and brings that grid\'s progress back');
+    check((await found(page)) === '4/' + words.length, 'and brings that grid\'s progress back');
   }
 
   // Bonus words are separate from the list.
@@ -238,7 +251,7 @@ async function centre(page, i) {
     const bnote = await page.locator('#readout-note').textContent();
     check((await page.locator('#stat-bonus').textContent()) === '1',
       `bonus word "${bonusWord}" counts as a bonus (page said: ${bnote})`);
-    check((await found(page)) === '2/' + words.length, 'and not against the list');
+    check((await found(page)) === '4/' + words.length, 'and not against the list');
   }
 
   // Hints reveal one letter at a time.
@@ -249,12 +262,13 @@ async function centre(page, i) {
   // State survives a reload.
   await page.reload();
   await page.waitForSelector('.tile[data-i]');
-  check((await found(page)) === '2/' + words.length, 'progress survives a reload');
+  check((await found(page)) === '4/' + words.length, 'progress survives a reload');
   check(await page.locator('.slot.hinted').count() === 1, 'the hint survives a reload');
   check((await page.locator('#stat-bonus').textContent()) === (bonusWord ? '1' : '0'),
     'bonus words survive a reload');
 
   // Revealing a word traces it out across the board.
+  let revealedWord = null;
   {
     const before = parseInt((await found(page)).split('/')[0], 10);
     await page.click('#word-btn');
@@ -265,6 +279,7 @@ async function centre(page, i) {
       null, { timeout: 6000 });
 
     const given = await page.locator('.slot.revealed').allTextContents();
+    revealedWord = given[0];
     check(given.length === 1, 'the word is marked as given rather than found');
     check(given[0].length <= 6, `and is six letters or fewer ("${given[0]}")`);
     check(words.indexOf(given[0]) !== -1, 'and is a word from the list');
@@ -290,8 +305,68 @@ async function centre(page, i) {
     check((await page.locator('.tile.on').count()) === 0, 'and any input stops the trace');
   }
 
-  // Finish the grid.
-  for (const w of words.slice(2)) await typeWord(page, w);
+  // Help arrives in tiers as the grid fills up.
+  {
+    const total = words.length;
+    const mark = [Math.ceil(total / 3), Math.ceil(total / 2), Math.ceil(total * 2 / 3)];
+    const gotten = new Set([words[0], words[1], words[2], words[3], revealedWord]);
+    const queue = words.filter(w => !gotten.has(w));
+
+    const sumOf = attr => page.evaluate(a => Array.from(document.querySelectorAll('.tile'))
+      .reduce((n, t) => n + (t.dataset[a] ? +t.dataset[a] : 0), 0), attr);
+    const owed = attr => words.reduce((n, w) => n + (gotten.has(w) ? 0 : puzzle[attr][w].length), 0);
+    const playUpTo = async target => {
+      while (gotten.size < target) {
+        const w = queue.shift();
+        await typeWord(page, w);
+        gotten.add(w);
+      }
+    };
+
+    check((await page.locator('.tile[data-starts]').count()) === 0,
+      'no counts on the board before the first tier');
+    check(/more and/.test(await page.locator('#ladder').textContent()),
+      'the ladder says what is coming next');
+
+    await playUpTo(mark[0]);
+    check((await page.locator('.tile[data-starts]').count()) > 0,
+      'start counts appear a third of the way in');
+    check((await sumOf('starts')) === owed('starts'),
+      'and they add up to the words still to find');
+    check((await page.locator('.tile[data-uses]').count()) === 0,
+      'the busier count is not out yet');
+
+    await playUpTo(mark[1]);
+    check((await page.locator('.tile[data-uses]').count()) > 0, 'use counts appear at halfway');
+    check((await sumOf('uses')) === owed('uses'), 'and they add up too');
+
+    // Counts must be about what is left, so they fall as words are found.
+    const beforeOne = await sumOf('starts');
+    const next = queue.shift();
+    await typeWord(page, next);
+    gotten.add(next);
+    check((await sumOf('starts')) === beforeOne - puzzle.starts[next].length,
+      'finding a word takes it out of the counts');
+
+    await playUpTo(mark[2]);
+    const slots = await page.locator('.slot').allTextContents();
+    const left = words.filter(w => !gotten.has(w));
+    const cases = [
+      ['short', left.find(w => w.length <= 5), w => w[0] + '•'.repeat(w.length - 1)],
+      ['longer', left.find(w => w.length >= 6 && w.length <= 8), w => w.slice(0, 2) + '•'.repeat(w.length - 2)],
+      ['longest', left.find(w => w.length >= 9),
+        w => w.slice(0, 2) + '•'.repeat(w.length - 4) + w.slice(-2)]
+    ];
+    for (const [kind, word, shape] of cases) {
+      if (!word) { console.log(`  --   no unfound ${kind} word on this grid to check`); continue; }
+      check(slots.indexOf(shape(word)) !== -1,
+        `a ${kind} word opens as "${shape(word)}" (for ${word})`);
+    }
+    check(await page.locator('#ladder').isHidden(), 'the ladder stops once all the help is out');
+
+    // Finish the grid.
+    for (const w of queue) await typeWord(page, w);
+  }
   check((await found(page)) === words.length + '/' + words.length, 'every word can be found');
   check(await page.locator('#endcard').isVisible(), 'the end card appears');
   check(/cleared/i.test(await page.locator('#endcard').textContent()), 'it reports a cleared grid');

@@ -233,6 +233,31 @@
     cursor: pointer;
     transition: transform .08s ease, background-color .12s ease, border-color .12s ease, color .12s ease;
   }
+  .tile:not(.blank)::before {
+    content: attr(data-starts);
+    position: absolute;
+    top: 3px;
+    left: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent);
+  }
+  .tile:not(.blank)::after {
+    content: attr(data-uses);
+    position: absolute;
+    bottom: 3px;
+    right: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--muted);
+  }
+  .tile.on::before, .tile.hit::before, .tile.show::before, .tile.miss::before,
+  .tile.on::after, .tile.hit::after, .tile.show::after, .tile.miss::after {
+    color: var(--on-solid);
+    opacity: .75;
+  }
   .tile.blank { border: 0; background: transparent; cursor: default; }
   .tile.blank::after {
     content: "";
@@ -311,6 +336,8 @@
   .progress-head span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .bar { height: 8px; border-radius: 99px; background: var(--sunk); overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--good); border-radius: 99px; transition: width .25s ease; }
+  .ladder { margin: 7px 0 0; font-size: 12.5px; color: var(--muted); }
+  .ladder b { color: var(--ink); font-weight: 600; }
 
   .groups { display: grid; gap: 12px; }
   .group-head {
@@ -515,6 +542,7 @@
           <span id="progress-label">–</span>
         </div>
         <div class="bar"><i id="progress-bar" style="width:0%"></i></div>
+        <p class="ladder" id="ladder"></p>
       </div>
       <div class="endcard" id="endcard" hidden></div>
       <div class="groups" id="groups"></div>
@@ -554,6 +582,10 @@
       words</b> are real words you can trace that are too obscure for the list — they are worth
       finding, but they are not needed to finish the grid.</p>
     <p>Only British spellings count: <em>colour</em>, <em>realise</em>, <em>kerb</em>.</p>
+    <p>Help arrives as you get on with it. A third of the way through, each letter shows how
+      many words <b class="tag">start</b> there; at halfway, how many words <b class="tag">run
+      through</b> it; at two thirds, the list shows how every remaining word opens — one letter,
+      two for longer words, and a glimpse of the ending for the longest.</p>
     <p>Stuck? <b class="tag">Hint</b> reveals one more letter of the word you are closest to.
       <b class="tag">Reveal a word</b> traces out a whole word you have missed, as long as it
       is six letters or fewer — the long ones are the puzzle, so you keep those. Words given
@@ -782,8 +814,12 @@
     return root;
   }
 
-  /* Every word that can be traced on the grid, with the path that spells it. */
-  function solveGrid(grid, size, nb, root) {
+  /* Every word that can be traced on the grid, with the path that spells it.
+     In detail mode it also collects every square a word could start on and
+     every square any of its paths runs through — a word often has more than
+     one path, and the counts shown on the board have to allow for that. The
+     walk already visits every path, so this costs only the bookkeeping. */
+  function solveGrid(grid, size, nb, root, detail) {
     var found = {}, used = new Uint8Array(size * size), path = [];
     function dfs(idx, node) {
       var next = node[grid[idx]];
@@ -792,7 +828,14 @@
       path.push(idx);
       if (next.$ !== undefined) {
         var w = WORDS[next.$];
-        if (!found[w]) found[w] = { path: path.slice(), tier: TIER[next.$] };
+        if (!found[w]) {
+          found[w] = { path: path.slice(), tier: TIER[next.$] };
+          if (detail) { found[w].starts = {}; found[w].uses = {}; }
+        }
+        if (detail) {
+          found[w].starts[path[0]] = true;
+          for (var q = 0; q < path.length; q++) found[w].uses[path[q]] = true;
+        }
       }
       for (var i = 0; i < nb[idx].length; i++) {
         if (!used[nb[idx][i]]) dfs(nb[idx][i], next);
@@ -891,14 +934,22 @@
         if (!stranded.length) {
           if (required.length >= diff.min && required.length <= diff.max) {
             required.sort(byLengthThenAlpha);
-            var paths = Object.create(null), bonusSet = Object.create(null);
-            for (word in solved) paths[word] = solved[word].path;
+            // One more pass over the finished grid, this time collecting every
+            // route each word has. Doing it here keeps it off the hot loop.
+            var detailed = solveGrid(grid, diff.size, nb, buildTrie(mask, cellCount), true);
+            var paths = Object.create(null), starts = Object.create(null),
+                uses = Object.create(null), bonusSet = Object.create(null);
+            for (word in detailed) {
+              paths[word] = detailed[word].path;
+              starts[word] = Object.keys(detailed[word].starts).map(Number);
+              uses[word] = Object.keys(detailed[word].uses).map(Number);
+            }
             bonus.forEach(function (w) { bonusSet[w] = true; });
             return {
               diffId: diff.id, seed: seed >>> 0, size: diff.size,
               live: live, grid: grid, nb: nb, anchor: anchor,
-              required: required, paths: paths, bonus: bonusSet,
-              bonusCount: bonus.length
+              required: required, paths: paths, starts: starts, uses: uses,
+              bonus: bonusSet, bonusCount: bonus.length
             };
           }
           break;  // right letters, wrong number of words: start over
@@ -917,7 +968,7 @@
   ['difficulty', 'blurb', 'stat-found', 'stat-bonus', 'stat-time', 'stat-code', 'board',
    'trace', 'trace-line', 'toast', 'loading', 'readout', 'readout-word', 'readout-note',
    'hint-btn', 'word-btn', 'giveup-btn', 'progress-label', 'progress-bar', 'groups', 'bonus-block',
-   'bonus-count', 'bonus-slots', 'endcard', 'help', 'new-game'].forEach(function (id) {
+   'bonus-count', 'bonus-slots', 'endcard', 'help', 'new-game', 'ladder'].forEach(function (id) {
     el[id] = document.getElementById(id);
   });
 
@@ -980,6 +1031,7 @@
         bonusFound: Object.create(null),
         revealed: Object.create(null),
         revealedWords: Object.create(null),
+        helpSeen: Object.create(null),
         hints: 0,
         turns: 0,
         elapsed: 0,
@@ -1018,6 +1070,7 @@
     game.hints = saved.h || 0;
     game.elapsed = saved.t || 0;
     game.startedAt = Date.now();
+    HELP_TIERS.forEach(function (tier) { game.helpSeen[tier.key] = true; });
     if (saved.g) giveUp(true);
     else checkFinished(true);
   }
@@ -1108,6 +1161,7 @@
     el.board.style.setProperty('--tile-font', style.font);
     el.board.parentNode.style.setProperty('--board-max', style.max);
     tiles = [];
+    flashed = [];
     for (var i = 0; i < size * size; i++) tiles.push(null);
     for (var d = 0; d < size * size; d++) {
       var cell = logicalCell(d, game.turns, size);
@@ -1236,14 +1290,23 @@
     }());
   }
 
+  var flashed = [];
+
+  function clearFlash() {
+    flashed.forEach(function (i) {
+      if (tiles[i]) tiles[i].classList.remove('hit', 'miss', 'show');
+    });
+    flashed = [];
+  }
+
   function flash(cells, cls) {
+    // Two words found in quick succession used to leave the first one lit: the
+    // new flash cancelled the timer that would have cleared it.
     clearTimeout(flashTimer);
+    clearFlash();
+    flashed = cells.slice();
     cells.forEach(function (i) { if (tiles[i]) tiles[i].classList.add(cls); });
-    flashTimer = setTimeout(function () {
-      cells.forEach(function (i) {
-        if (tiles[i]) tiles[i].classList.remove('hit', 'miss', 'show');
-      });
-    }, 480);
+    flashTimer = setTimeout(clearFlash, 480);
   }
 
   function submitWord() {
@@ -1267,6 +1330,7 @@
       }
       flash(cells.length ? cells : game.puzzle.paths[word], 'hit');
       renderAll();
+      announceHelp();
       saveGame();
       checkFinished();
       setTimeout(function () {
@@ -1449,8 +1513,80 @@
 
   /* -------------------------------------------------------------- render */
 
+  /* Squaredle-style help that arrives as you get on with it: where words
+     start, then how busy each letter is, then how each word opens. */
+  var HELP_TIERS = [
+    { key: 'starts', at: 1 / 3, note: 'the board shows how many words <b>start</b> on each letter' },
+    { key: 'uses', at: 1 / 2, note: 'the board shows how many words <b>run through</b> each letter' },
+    { key: 'opens', at: 2 / 3, note: 'the list shows how each remaining word <b>opens</b>' }
+  ];
+
+  function foundCount() {
+    var got = 0;
+    game.puzzle.required.forEach(function (w) { if (game.found[w]) got++; });
+    return got;
+  }
+
+  function helpState() {
+    var total = game.puzzle.required.length, got = foundCount();
+    var state = { next: null };
+    HELP_TIERS.forEach(function (tier) {
+      var at = Math.ceil(total * tier.at);
+      state[tier.key] = got >= at || game.over;
+      if (!state[tier.key] && !state.next) state.next = { tier: tier, more: at - got };
+    });
+    return state;
+  }
+
+  function announceHelp() {
+    var state = helpState();
+    HELP_TIERS.forEach(function (tier) {
+      if (!state[tier.key] || game.helpSeen[tier.key]) return;
+      game.helpSeen[tier.key] = true;
+      toast('New help: ' + tier.note.replace(/<\/?b>/g, ''));
+    });
+  }
+
+  /* What the list gives away once that tier is reached: the opening letter,
+     two for longer words, and a glimpse of the ending for the longest. */
+  function opening(word, opens) {
+    if (!opens) return { lead: 0, tail: 0 };
+    if (word.length >= 9) return { lead: 2, tail: 2 };
+    if (word.length >= 6) return { lead: 2, tail: 0 };
+    return { lead: 1, tail: 0 };
+  }
+
+  function renderTileHints() {
+    var state = helpState(), size = game.puzzle.size, starts = [], uses = [], i;
+    for (i = 0; i < size * size; i++) { starts.push(0); uses.push(0); }
+    game.puzzle.required.forEach(function (word) {
+      if (game.found[word]) return;
+      (game.puzzle.starts[word] || []).forEach(function (c) { starts[c]++; });
+      (game.puzzle.uses[word] || []).forEach(function (c) { uses[c]++; });
+    });
+    for (i = 0; i < tiles.length; i++) {
+      if (!tiles[i]) continue;
+      if (state.starts && starts[i]) tiles[i].dataset.starts = starts[i];
+      else tiles[i].removeAttribute('data-starts');
+      if (state.uses && uses[i]) tiles[i].dataset.uses = uses[i];
+      else tiles[i].removeAttribute('data-uses');
+    }
+  }
+
+  function renderLadder() {
+    var state = helpState();
+    if (!state.next || game.over) {
+      el.ladder.hidden = true;
+      return;
+    }
+    el.ladder.hidden = false;
+    el.ladder.innerHTML = '<b>' + state.next.more + ' more</b> and ' + state.next.tier.note + '.';
+  }
+
   function renderAll() {
     renderStats();
+    renderTileHints();
+    renderLadder();
     renderGroups();
     renderBonus();
     renderEnd();
@@ -1519,9 +1655,14 @@
       span.title = 'Show where it is';
       span.addEventListener('click', function () { showPath(word); });
     } else {
-      var shown = game.revealed[word] || 0;
-      span.className = 'slot' + (shown ? ' hinted' : '');
-      span.textContent = word.slice(0, shown) + new Array(word.length - shown + 1).join('•');
+      var asked = game.revealed[word] || 0;
+      var auto = opening(word, helpState().opens);
+      var lead = Math.max(asked, auto.lead);
+      var tail = Math.min(auto.tail, Math.max(0, word.length - 1 - lead));
+      span.className = 'slot' + (asked > auto.lead ? ' hinted' : '');
+      span.textContent = word.slice(0, lead) +
+        new Array(word.length - lead - tail + 1).join('•') +
+        (tail ? word.slice(word.length - tail) : '');
     }
     return span;
   }
