@@ -89,6 +89,7 @@ async function centre(page, i) {
 
   check(await page.locator('.tile').count() === 16, '4×4 grid has 16 tiles');
   check((await found(page)) === '0/' + words.length, `starts at 0/${words.length}`);
+  check((await page.locator('.tile.spent').count()) === 0, 'no letter starts out used up');
   check((await page.locator('#board').textContent()).toLowerCase() ===
     puzzle.grid.join(''), 'the rendered letters match the generated grid');
   await shot(page, '1-start');
@@ -325,6 +326,10 @@ async function centre(page, i) {
 
     check((await page.locator('.tile[data-starts]').count()) === 0,
       'no counts on the board before the first tier');
+    const liveCells = puzzle.grid.filter(Boolean).length;
+    const spentNow = async () => page.locator('.tile.spent').count();
+    const usedUp = () => puzzle.grid.reduce((n, letter, cell) => n + (letter &&
+      words.every(w => gotten.has(w) || puzzle.uses[w].indexOf(cell) === -1) ? 1 : 0), 0);
     check(/more and/.test(await page.locator('#ladder').textContent()),
       'the ladder says what is coming next');
 
@@ -336,9 +341,18 @@ async function centre(page, i) {
     check((await page.locator('.tile[data-uses]').count()) === 0,
       'the busier count is not out yet');
 
+    check((await spentNow()) === usedUp(), 'letters fade exactly when the list is done with them');
+
     await playUpTo(mark[1]);
     check((await page.locator('.tile[data-uses]').count()) > 0, 'use counts appear at halfway');
     check((await sumOf('uses')) === owed('uses'), 'and they add up too');
+    check((await spentNow()) === usedUp(), 'and more letters have faded by halfway');
+
+    // Turning the board rebuilds the tiles: the marks have to come back.
+    await turn(page, '#turn-right');
+    check((await sumOf('starts')) === owed('starts'), 'the counts survive a turn');
+    check((await spentNow()) === usedUp(), 'and so does the fading');
+    await turn(page, '#turn-left');
 
     // Counts must be about what is left, so they fall as words are found.
     const beforeOne = await sumOf('starts');
@@ -368,6 +382,8 @@ async function centre(page, i) {
     for (const w of queue) await typeWord(page, w);
   }
   check((await found(page)) === words.length + '/' + words.length, 'every word can be found');
+  check((await page.locator('.tile.spent').count()) === puzzle.grid.filter(Boolean).length,
+    'a cleared grid has faded away entirely');
   check(await page.locator('#endcard').isVisible(), 'the end card appears');
   check(/cleared/i.test(await page.locator('#endcard').textContent()), 'it reports a cleared grid');
   await shot(page, '3-cleared');

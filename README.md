@@ -34,7 +34,9 @@ are real words you can trace that are too obscure for the list: worth finding, b
 needed to finish the grid. A hint reveals one more letter of the word you are closest to.
 
 Every letter in the grid appears in at least one listed word — the generator will not hand
-you a grid with a dead square in it.
+you a grid with a dead square in it. As you clear the list, letters that no remaining word
+runs through fade out, so a finished grid has faded away entirely. A faded letter still
+works: bonus words may want it, the list is simply done with it.
 
 | Difficulty | Grid | Vocabulary | Words to find |
 | --- | --- | --- | --- |

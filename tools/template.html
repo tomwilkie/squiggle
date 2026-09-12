@@ -259,6 +259,12 @@
     border-radius: 3px;
     background: var(--sunk);
   }
+  /* Nothing on the list runs through this letter any more. */
+  .tile.spent {
+    background: transparent;
+    border-color: var(--line);
+    color: var(--muted);
+  }
   .tile.on {
     background: var(--trace);
     border-color: var(--trace);
@@ -567,7 +573,9 @@
       <li>Stuck staring at it? Turn the board with ↺ and ↻ (or <b class="tag">[</b> and
         <b class="tag">]</b>) — the letters stay upright, but words you kept missing
         downwards start reading across.</li>
-      <li>Every letter in the grid appears in at least one word on the list, so nothing is dead weight.</li>
+      <li>Every letter in the grid appears in at least one word on the list, so nothing is dead
+        weight. Once every word running through a letter has been found, that letter fades —
+        you can still use it for bonus words, but the list is done with it.</li>
     </ul>
 
     <h3>The list and the bonuses</h3>
@@ -1186,6 +1194,7 @@
       game.turns = (game.turns + (direction > 0 ? 1 : 3)) % 4;
       drawBoard();
       turning = false;
+      renderTileHints();
       renderTrace();
       saveGame();
     }
@@ -1563,6 +1572,10 @@
       else tiles[i].removeAttribute('data-starts');
       if (state.uses && uses[i]) tiles[i].dataset.uses = uses[i];
       else tiles[i].removeAttribute('data-uses');
+      // Used up: every word on the list that ran through here is found. The
+      // letter still works — bonus words may want it — it just fades out.
+      if (uses[i]) tiles[i].classList.remove('spent');
+      else tiles[i].classList.add('spent');
     }
   }
 
