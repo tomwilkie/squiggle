@@ -51,7 +51,12 @@ async function playLine(page, word, line) {
   const page = await browser.newPage({ viewport: { width: 900, height: 1100 } });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  // The web font is a progressive enhancement; this box has no network.
+  const ignorable = t => /fonts\.(googleapis|gstatic)\.com|ERR_CONNECTION|ERR_NAME_NOT_RESOLVED/.test(t);
+  page.on('console', m => { if (m.type() === 'error' && !ignorable(m.text())) errors.push(m.text()); });
+  page.on('requestfailed', r => {
+    if (!/fonts\.(googleapis|gstatic)\.com/.test(r.url())) errors.push('request failed: ' + r.url());
+  });
 
   const seed = 20240925;
   const diff = G.DIFFICULTIES.find(d => d.id === 'medium');
@@ -83,6 +88,14 @@ async function playLine(page, word, line) {
 
   // Play the real words.
   await playLine(page, puzzle.lines[0].answer, puzzle.lines[0]);
+
+  // A reload must bring the game back exactly as it was.
+  await page.reload();
+  await page.waitForSelector('.cell');
+  check((await page.locator('#log .log-row').count()) === 1, 'guess survives a reload');
+  check((await page.locator('.cell.mark-green').count()) === 5, 'greens survive a reload');
+  check((await page.locator('#stat-words').textContent()).startsWith('1/'),
+    'solved-word count survives a reload');
   check((await page.locator('#stat-words').textContent()).startsWith('1/'),
     'first word is marked solved');
   const greens = await page.locator('.cell.mark-green').count();

@@ -1,59 +1,64 @@
 <title>Squardle GB</title>
 <meta name="description" content="A British English word-grid puzzle: find the hidden words across and down.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
 <style>
   :root {
-    --bg: #f4f2ec;
-    --panel: #fffdf8;
-    --ink: #1e1f24;
-    --muted: #6b6c74;
-    --line: #d8d4c8;
-    --cell: #fffdf8;
-    --cell-edge: #c8c3b4;
-    --gap: #e9e6dd;
-    --green: #3f8f5e;
-    --orange: #cf8a24;
-    --red: #bc4d3c;
-    --dead: #9a9790;
-    --accent: #2a5d9f;
+    --bg: #eceeed;
+    --panel: #fbfcfb;
+    --ink: #15181a;
+    --muted: #5c6469;
+    --line: #d2d8d6;
+    --cell: #fbfcfb;
+    --cell-edge: #c3cac8;
+    --gap: #dfe3e1;
+    --green: #2f7d51;
+    --orange: #bd7a15;
+    --red: #ad4130;
+    --dead: #868e93;
+    --accent: #1f4f8b;
     --on-mark: #ffffff;
-    --shadow: 0 1px 2px rgba(30, 28, 20, .09), 0 6px 18px rgba(30, 28, 20, .06);
+    --font-ui: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+    --shadow: 0 1px 2px rgba(20, 30, 35, .08), 0 6px 16px rgba(20, 30, 35, .05);
     --radius: 10px;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #14161a;
-      --panel: #1c1f25;
-      --ink: #eceae4;
-      --muted: #9a9ca6;
-      --line: #2e323a;
-      --cell: #1c1f25;
-      --cell-edge: #3a3f49;
-      --gap: #191b20;
-      --green: #4a9d68;
-      --orange: #d1932f;
-      --red: #c4574a;
-      --dead: #4d525c;
-      --accent: #74a6ee;
-      --on-mark: #0f1114;
-      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 22px rgba(0, 0, 0, .28);
+      --bg: #101315;
+      --panel: #171b1e;
+      --ink: #e8eae9;
+      --muted: #949ba0;
+      --line: #2a3035;
+      --cell: #171b1e;
+      --cell-edge: #333b41;
+      --gap: #1e2326;
+      --green: #46946a;
+      --orange: #c98f31;
+      --red: #bd5747;
+      --dead: #464d53;
+      --accent: #6ea6ef;
+      --on-mark: #0c0f11;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 8px 22px rgba(0, 0, 0, .3);
     }
   }
   :root[data-theme="dark"] {
-    --bg: #14161a;
-    --panel: #1c1f25;
-    --ink: #eceae4;
-    --muted: #9a9ca6;
-    --line: #2e323a;
-    --cell: #1c1f25;
-    --cell-edge: #3a3f49;
-    --gap: #191b20;
-    --green: #4a9d68;
-    --orange: #d1932f;
-    --red: #c4574a;
-    --dead: #4d525c;
-    --accent: #74a6ee;
-    --on-mark: #0f1114;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 22px rgba(0, 0, 0, .28);
+    --bg: #101315;
+    --panel: #171b1e;
+    --ink: #e8eae9;
+    --muted: #949ba0;
+    --line: #2a3035;
+    --cell: #171b1e;
+    --cell-edge: #333b41;
+    --gap: #1e2326;
+    --green: #46946a;
+    --orange: #c98f31;
+    --red: #bd5747;
+    --dead: #464d53;
+    --accent: #6ea6ef;
+    --on-mark: #0c0f11;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 8px 22px rgba(0, 0, 0, .3);
   }
 
   * { box-sizing: border-box; }
@@ -65,7 +70,7 @@
     padding-right: 16px;
     background: var(--bg);
     color: var(--ink);
-    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font: 400 16px/1.55 var(--font-ui);
     -webkit-font-smoothing: antialiased;
   }
   .wrap { max-width: 560px; margin: 0 auto; }
@@ -73,16 +78,20 @@
   header { text-align: center; margin-bottom: 16px; }
   h1 {
     margin: 0;
-    font-size: clamp(26px, 8vw, 34px);
-    letter-spacing: -.02em;
-    font-weight: 800;
+    font-family: var(--font-display);
+    font-size: clamp(30px, 9vw, 42px);
+    font-weight: 600;
+    letter-spacing: -.015em;
+    text-wrap: balance;
   }
   h1 .gb {
-    font-size: .5em;
-    vertical-align: .45em;
-    letter-spacing: .08em;
+    font-family: var(--font-ui);
+    font-size: .32em;
+    font-weight: 700;
+    vertical-align: .85em;
+    letter-spacing: .1em;
     color: var(--on-mark);
-    background: var(--green);
+    background: var(--accent);
     border-radius: 5px;
     padding: 2px 6px;
     margin-left: 4px;
@@ -152,10 +161,10 @@
     min-width: 84px;
     box-shadow: var(--shadow);
   }
-  .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .stat b { display: block; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
   .stat small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
 
-  .board-wrap { display: flex; justify-content: center; }
+  .board-wrap { display: flex; justify-content: center; position: relative; }
   .board {
     display: grid;
     gap: 5px;
@@ -191,7 +200,7 @@
   .cell.mark-orange { background: var(--orange); border-color: var(--orange); color: var(--on-mark); }
   .cell.mark-red { background: var(--red); border-color: var(--red); color: var(--on-mark); }
   .cell.mark-grey { background: var(--dead); border-color: var(--dead); color: var(--on-mark); }
-  .cell.stale { opacity: .62; }
+  .cell.stale { opacity: .78; }
   .cell.reveal { border-color: var(--accent); color: var(--accent); background: var(--cell); }
   .cell.draft { border-color: var(--accent); background: var(--cell); color: var(--ink); }
   .cell.active { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -222,7 +231,7 @@
     text-align: center;
     box-shadow: var(--shadow);
   }
-  .endcard h2 { margin: 0 0 4px; font-size: 18px; }
+  .endcard h2 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 22px; }
   .endcard p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
   .endcard .words { font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
 
@@ -307,7 +316,7 @@
     overflow-y: auto;
     box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
   }
-  .modal-card h2 { margin: 0 0 10px; font-size: 20px; }
+  .modal-card h2 { margin: 0 0 10px; font-family: var(--font-display); font-weight: 600; font-size: 24px; }
   .modal-card h3 { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
   .modal-card p, .modal-card li { font-size: 14px; }
   .modal-card ul { padding-left: 18px; margin: 6px 0; }
@@ -322,11 +331,14 @@
   .swatch.r { background: var(--red); }
   .swatch.d { background: var(--dead); }
 
+  /* Sits over the top of the grid, where the player is already looking. */
   .toast {
-    position: fixed;
+    position: absolute;
     left: 50%;
-    top: 16px;
+    top: 10px;
     transform: translateX(-50%);
+    white-space: nowrap;
+    max-width: calc(100% - 24px);
     background: var(--ink);
     color: var(--bg);
     padding: 9px 16px;
@@ -337,6 +349,14 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
   }
   [hidden] { display: none !important; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cell:focus-visible { outline-offset: -4px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cell { transition: none; }
+    .cell.pop, .board.shake { animation: none; }
+  }
 
   @media (max-width: 420px) {
     .stat { min-width: 72px; padding: 5px 9px; }
@@ -364,7 +384,10 @@
     <div class="stat"><b id="stat-code">–</b><small>puzzle</small></div>
   </div>
 
-  <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="Puzzle grid"></div></div>
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="Puzzle grid"></div>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>
   <p class="hint" id="hint"></p>
 
   <div class="endcard" id="endcard" hidden></div>
@@ -414,8 +437,6 @@
     <p style="margin-top:14px"><button class="btn" id="help-close">Got it</button></p>
   </div>
 </div>
-
-<div class="toast" id="toast" hidden></div>
 
 <script type="application/json" id="word-data">__WORD_DATA__</script>
 
@@ -686,6 +707,7 @@
   }
 
   function toast(msg) {
+    if (game && game.replaying) return;
     el.toast.textContent = msg;
     el.toast.hidden = false;
     clearTimeout(toastTimer);
@@ -705,7 +727,7 @@
     return DIFFICULTIES[1];
   }
 
-  function newGame(diffId, seed) {
+  function newGame(diffId, seed, replay) {
     var diff = difficultyById(diffId);
     if (seed === undefined || seed === null || isNaN(seed)) {
       seed = Math.floor(Math.random() * 0xFFFFFFFF);
@@ -736,7 +758,50 @@
 
     drawBoard();
     selectLine(0);
+    if (replay && replay.length) replayGuesses(replay);
     renderAll();
+    saveGame();
+  }
+
+  /* A game is stored as its seed plus the words played, and rebuilt by playing
+     them again — no need to serialise the board itself. */
+  function replayGuesses(moves) {
+    game.replaying = true;
+    moves.forEach(function (move) {
+      for (var i = 0; i < game.puzzle.lines.length; i++) {
+        if (game.puzzle.lines[i].id !== move[0]) continue;
+        game.active = i;
+        game.draft = move[1].split('');
+        game.cursor = 0;
+        submit();
+        break;
+      }
+    });
+    game.replaying = false;
+    if (!game.over) selectLine(game.active);
+  }
+
+  function snapshot() {
+    if (!game) return null;
+    return {
+      d: game.diff.id,
+      s: game.puzzle.seed,
+      g: game.log.slice().reverse().map(function (e) { return [e.id, e.word]; })
+    };
+  }
+
+  function saveGame() {
+    var snap = snapshot();
+    if (snap) store('squardle-gb-game', JSON.stringify(snap));
+  }
+
+  function loadSave() {
+    try {
+      var raw = store('squardle-gb-game');
+      var snap = raw ? JSON.parse(raw) : null;
+      if (snap && snap.d && typeof snap.s === 'number' && snap.g) return snap;
+    } catch (e) { /* corrupt or unreadable: start fresh */ }
+    return null;
   }
 
   function drawBoard() {
@@ -890,6 +955,8 @@
       game.guessesLeft = 0;
       revealAll();
     }
+
+    saveGame();
 
     if (!game.over) {
       var next = game.active;
@@ -1151,9 +1218,19 @@
       seed = parseInt(m[2], 36);
     }
     setDifficultyButtons(diffId);
-    newGame(diffId, seed);
+
+    var saved = hot && hot.data && hot.data.d ? hot.data : loadSave();
+    if (saved && saved.d === diffId && (seed === undefined || saved.s === seed)) {
+      newGame(saved.d, saved.s, saved.g);
+    } else {
+      newGame(diffId, seed);
+    }
   }
 
-  boot();
+  /* Published as an Artifact, the page can be updated under a player's feet;
+     hand the runtime a snapshot so a game in progress survives that. */
+  var hot = window.claude && window.claude.hot ? window.claude.hot : null;
+  if (hot && hot.snapshot) hot.snapshot(snapshot);
+  if (hot && hot.ready) hot.ready(boot); else boot();
 }());
 </script>
