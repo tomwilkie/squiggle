@@ -19,6 +19,12 @@ touching squares that never reuses a square. Words must be four letters or longe
 across the letters, or type the word and press Enter; typing highlights the path as it
 goes, so you can see whether it exists.
 
+Tracing does not simply take whichever tile is under your finger. A diagonal drag runs
+along the edge of the two tiles between the corners, so those would be grabbed first — a
+tile is only taken when the pointer is inside a circle around its middle, which a straight
+diagonal misses. The gap between two pointer events is sampled as well, so a fast drag
+still collects every tile on the way.
+
 The panel lists a slot for every word you still need, grouped by length. **Bonus words**
 are real words you can trace that are too obscure for the list: worth finding, but not
 needed to finish the grid. A hint reveals one more letter of the word you are closest to.
@@ -33,9 +39,14 @@ you a grid with a dead square in it.
 | Hard | 5×5, 4 blanks | wider (SCOWL ≤ 35) | ~65 |
 | Expert | 6×6, 9 blanks | wider (SCOWL ≤ 35) | 100+ |
 
-Grids are seeded: the URL ends up as `index.html#medium-c28vq`, and that link always
-rebuilds the same grid. Your progress on a grid is saved, so a reload picks up where you
-left off.
+Grids are seeded. Click the grid code beside the board to copy a link that rebuilds that
+exact grid — `index.html#medium-c28vq` — and paste a bare code into the box in *How to
+play* if you are handed one on its own. Opening a link in a tab that already has the game
+running switches grids rather than doing nothing.
+
+Progress is kept per grid, not one slot for the whole game, so wandering off to another
+grid and coming back does not throw a session away. Picking a difficulty resumes the last
+unfinished grid you had there; *New grid* always deals a fresh one.
 
 ## How a grid is made
 

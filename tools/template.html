@@ -182,6 +182,10 @@
     letter-spacing: .07em;
   }
   .stat.is-bonus b { color: var(--bonus); }
+  .stat.as-button { font: inherit; color: var(--ink); cursor: pointer; }
+  .stat.as-button small { color: var(--accent); }
+  .stat.as-button:hover { border-color: var(--accent); }
+  .stat.as-button:active { transform: translateY(1px); }
 
   .board-wrap { position: relative; margin: 0 auto; width: 100%; max-width: var(--board-max, 440px); }
   .board {
@@ -380,6 +384,25 @@
   .modal-card p, .modal-card li { font-size: 14px; }
   .modal-card ul { padding-left: 18px; margin: 6px 0; }
   .modal-card b.tag { color: var(--ink); }
+  .modal-card code {
+    font-family: var(--font-slot);
+    font-size: 12.5px;
+    background: var(--sunk);
+    border-radius: 5px;
+    padding: 1px 5px;
+  }
+  .code-form { display: flex; gap: 8px; margin: 8px 0 0; }
+  .field {
+    flex: 1 1 auto;
+    min-width: 0;
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--ink);
+  }
 
   [hidden] { display: none !important; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -412,7 +435,8 @@
         <div class="stat"><b id="stat-found">–</b><small>found</small></div>
         <div class="stat is-bonus"><b id="stat-bonus">0</b><small>bonus</small></div>
         <div class="stat"><b id="stat-time">0:00</b><small>time</small></div>
-        <div class="stat"><b id="stat-code">–</b><small>grid</small></div>
+        <button class="stat as-button" id="share-btn" type="button"
+          title="Copy a link to this grid"><b id="stat-code">–</b><small>copy link</small></button>
       </div>
 
       <div class="board-wrap">
@@ -477,6 +501,20 @@
       finding, but they are not needed to finish the grid.</p>
     <p>Only British spellings count: <em>colour</em>, <em>realise</em>, <em>kerb</em>. Stuck? A hint
       reveals one more letter of the word you are closest to.</p>
+
+    <h3>Sharing a grid</h3>
+    <p>Every grid has a code — <code id="help-code">medium-c28vq</code> — shown beside the
+      board. Click the code to copy a link that opens this exact grid, or take it from here:</p>
+    <div class="code-form">
+      <input class="field" id="share-url" readonly aria-label="Link to this grid">
+      <button class="btn" id="share-copy" type="button">Copy</button>
+    </div>
+    <p style="margin-top:12px">Handed a code on its own? Paste it here:</p>
+    <form class="code-form" id="code-form">
+      <input class="field" id="code-input" placeholder="medium-c28vq"
+        aria-label="Grid code" autocomplete="off" spellcheck="false">
+      <button class="btn" type="submit">Play it</button>
+    </form>
 
     <h3>Difficulty</h3>
     <ul id="help-difficulty"></ul>
@@ -822,6 +860,10 @@
   };
 
   var game = null, tiles = [], toastTimer = null, flashTimer = null, tickTimer = null;
+
+  function gridCode() {
+    return game.diff.id + '-' + game.puzzle.seed.toString(36);
+  }
   var drag = false, path = [], typed = '';
 
   function store(key, value) {
@@ -906,23 +948,62 @@
     else checkFinished(true);
   }
 
-  function saveGame() {
-    if (!game) return;
+  /* Progress is kept per grid, not one slot for the whole game, so wandering
+     off to another grid and coming back does not throw a session away. */
+  var RECENT_LIMIT = 12;
+
+  function snapshotGame() {
+    if (!game) return null;
     var found = [], bonus = [], w;
     for (w in game.found) found.push(w);
     for (w in game.bonusFound) bonus.push(w);
-    store('squiggle-gb-game', JSON.stringify({
+    return {
       d: game.diff.id, s: game.puzzle.seed, f: found, b: bonus,
       r: game.revealed, h: game.hints, t: elapsedSeconds(), g: game.gaveUp
-    }));
+    };
   }
 
-  function loadSave() {
+  function saveKey(code) { return 'squiggle-gb-grid-' + code; }
+
+  function readJSON(key) {
     try {
-      var raw = store('squiggle-gb-game');
-      var snap = raw ? JSON.parse(raw) : null;
-      if (snap && snap.d && typeof snap.s === 'number') return snap;
-    } catch (e) { /* corrupt save: start fresh */ }
+      var raw = store(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function recentCodes() {
+    var list = readJSON('squiggle-gb-recent');
+    return Object.prototype.toString.call(list) === '[object Array]' ? list : [];
+  }
+
+  function saveGame() {
+    var snap = snapshotGame();
+    if (!snap) return;
+    var code = gridCode(), list = recentCodes().filter(function (c) { return c !== code; });
+    store(saveKey(code), JSON.stringify(snap));
+    list.unshift(code);
+    while (list.length > RECENT_LIMIT) {
+      var stale = list.pop();
+      try { window.localStorage.removeItem(saveKey(stale)); } catch (e) { /* fine */ }
+    }
+    store('squiggle-gb-recent', JSON.stringify(list));
+    store('squiggle-gb-last', code);
+  }
+
+  function loadSave(code) {
+    var snap = readJSON(saveKey(code));
+    return (snap && snap.d && typeof snap.s === 'number') ? snap : null;
+  }
+
+  /* The most recent grid of a difficulty that is still worth going back to. */
+  function unfinishedGrid(diffId) {
+    var list = recentCodes();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].indexOf(diffId + '-') !== 0) continue;
+      var snap = loadSave(list[i]);
+      if (snap && !snap.g && (snap.f || []).length) return snap;
+    }
     return null;
   }
 
@@ -1075,10 +1156,59 @@
 
   /* --------------------------------------------------------------- input */
 
-  function tileAt(x, y) {
-    var node = document.elementFromPoint(x, y);
-    if (!node || !node.dataset || node.dataset.i === undefined) return -1;
-    return +node.dataset.i;
+  /* Hit-testing is deliberately not "whichever tile is under the finger": a
+     diagonal drag passes along the edge of the two tiles in between, so those
+     would get picked up first. Instead a tile is only taken when the finger is
+     inside a circle around its middle, which a straight diagonal misses, and
+     the gap between two pointer events is sampled so a fast drag still lands
+     every tile on the way. */
+  var geom = null, lastPoint = null;
+
+  function measureTiles() {
+    geom = [];
+    for (var i = 0; i < tiles.length; i++) {
+      if (!tiles[i]) continue;
+      var box = tiles[i].getBoundingClientRect();
+      geom.push({
+        i: i, box: box,
+        cx: box.left + box.width / 2,
+        cy: box.top + box.height / 2,
+        r: box.width * 0.48
+      });
+    }
+  }
+
+  function tileUnder(x, y) {
+    if (!geom) measureTiles();
+    for (var k = 0; k < geom.length; k++) {
+      var g = geom[k];
+      if (x >= g.box.left && x <= g.box.right && y >= g.box.top && y <= g.box.bottom) return g.i;
+    }
+    return -1;
+  }
+
+  function tileNear(x, y) {
+    if (!geom) measureTiles();
+    var best = -1, bestDist = Infinity;
+    for (var k = 0; k < geom.length; k++) {
+      var g = geom[k], dx = x - g.cx, dy = y - g.cy, d = dx * dx + dy * dy;
+      if (d <= g.r * g.r && d < bestDist) { bestDist = d; best = g.i; }
+    }
+    return best;
+  }
+
+  function trackTo(x, y) {
+    var step = geom && geom.length ? Math.max(4, geom[0].r * 0.6) : 10;
+    if (lastPoint) {
+      var dx = x - lastPoint.x, dy = y - lastPoint.y;
+      var steps = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dy * dy) / step));
+      for (var n = 1; n <= steps; n++) {
+        extend(tileNear(lastPoint.x + dx * n / steps, lastPoint.y + dy * n / steps));
+      }
+    } else {
+      extend(tileNear(x, y));
+    }
+    lastPoint = { x: x, y: y };
   }
 
   function extend(idx) {
@@ -1101,24 +1231,28 @@
 
   el.board.addEventListener('pointerdown', function (ev) {
     if (!game || game.over) return;
-    var idx = tileAt(ev.clientX, ev.clientY);
+    measureTiles();
+    // Starting a trace is forgiving: anywhere in the tile will do.
+    var idx = tileUnder(ev.clientX, ev.clientY);
     if (idx < 0) return;
     ev.preventDefault();
     drag = true;
     typed = '';
     path = [];
+    lastPoint = { x: ev.clientX, y: ev.clientY };
     extend(idx);
   });
 
   document.addEventListener('pointermove', function (ev) {
     if (!drag) return;
     ev.preventDefault();
-    extend(tileAt(ev.clientX, ev.clientY));
+    trackTo(ev.clientX, ev.clientY);
   });
 
   document.addEventListener('pointerup', function () {
     if (!drag) return;
     drag = false;
+    lastPoint = null;
     if (path.length) submitWord();
   });
 
@@ -1170,8 +1304,10 @@
     var bonus = 0, w;
     for (w in game.bonusFound) bonus++;
     el['stat-bonus'].textContent = bonus;
-    el['stat-code'].textContent = game.diff.id.charAt(0).toUpperCase() + '-' +
+    el['stat-code'].textContent = gridCode().charAt(0).toUpperCase() + '-' +
       game.puzzle.seed.toString(36);
+    document.getElementById('help-code').textContent = gridCode();
+    document.getElementById('share-url').value = shareUrl();
     el['progress-label'].textContent = got + ' of ' + total +
       (game.hints ? ' · ' + game.hints + ' hint' + (game.hints === 1 ? '' : 's') : '');
     el['progress-bar'].style.width = (total ? (100 * got / total) : 0) + '%';
@@ -1282,6 +1418,76 @@
     el.endcard.appendChild(p);
   }
 
+  /* -------------------------------------------------------------- share */
+
+  function shareUrl() {
+    var base = String(window.location.href).split('#')[0];
+    // Inside an Artifact the page runs in a frame of its own, so prefer the
+    // address the reader actually has in their bar when we can see it.
+    var ref = document.referrer || '';
+    if (/^https:\/\/claude\.ai\//.test(ref)) base = ref.split('#')[0];
+    return base + '#' + gridCode();
+  }
+
+  function copyFallback(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function copyText(text, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); },
+        function () { done(copyFallback(text)); });
+    } else {
+      done(copyFallback(text));
+    }
+  }
+
+  function copyShareLink() {
+    if (!game) return;
+    copyText(shareUrl(), function (ok) {
+      if (ok) { toast('Link copied'); return; }
+      // Clipboard blocked: put the link where it can be copied by hand.
+      openHelp();
+      var field = document.getElementById('share-url');
+      field.focus();
+      field.select();
+      toast('Copy the link below');
+    });
+  }
+
+  document.getElementById('share-btn').addEventListener('click', function () {
+    this.blur();
+    copyShareLink();
+  });
+  document.getElementById('share-copy').addEventListener('click', function () {
+    this.blur();
+    copyShareLink();
+  });
+
+  document.getElementById('code-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var raw = document.getElementById('code-input').value.trim().toLowerCase();
+    var m = /(easy|medium|hard|expert)[-\s]*([0-9a-z]+)/.exec(raw);
+    if (!m) { toast('That is not a grid code'); return; }
+    el.help.hidden = true;
+    document.getElementById('code-input').value = '';
+    newGame(m[1], parseInt(m[2], 36));
+  });
+
   /* ------------------------------------------------------------- wiring */
 
   DIFFICULTIES.forEach(function (d) {
@@ -1292,7 +1498,9 @@
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', function () {
       b.blur();
-      newGame(d.id);
+      var resume = unfinishedGrid(d.id);
+      if (resume) newGame(resume.d, resume.s, resume);
+      else newGame(d.id);
     });
     el.difficulty.appendChild(b);
 
@@ -1312,9 +1520,14 @@
     this.blur();
     newGame(game ? game.diff.id : 'medium');
   });
+  function openHelp() {
+    if (game) document.getElementById('share-url').value = shareUrl();
+    el.help.hidden = false;
+  }
+
   document.getElementById('help-btn').addEventListener('click', function () {
     this.blur();
-    el.help.hidden = false;
+    openHelp();
   });
   document.getElementById('help-close').addEventListener('click', function () {
     el.help.hidden = true;
@@ -1348,41 +1561,46 @@
     toast('All the words are listed');
   });
 
-  window.addEventListener('resize', function () { if (game) renderTrace(); });
+  window.addEventListener('resize', function () {
+    geom = null;
+    if (game) renderTrace();
+  });
+  window.addEventListener('scroll', function () { geom = null; }, true);
+
+  /* A shared link pasted into a tab that is already open only changes the
+     fragment, which is not a page load — pick it up and switch grids. */
+  window.addEventListener('hashchange', function () {
+    var m = /^#?([a-z]+)-([0-9a-z]+)$/.exec(window.location.hash || '');
+    if (!m || !game) return;
+    var code = m[1] + '-' + m[2];
+    if (code === gridCode() || difficultyById(m[1]).id !== m[1]) return;
+    var seed = parseInt(m[2], 36) >>> 0;
+    newGame(m[1], seed, loadSave(m[1] + '-' + seed.toString(36)));
+  });
 
   /* Start: #difficulty-seed in the URL replays an exact grid. */
   function boot() {
+    if (hot && hot.data && hot.data.d) {       // carried across a republish
+      newGame(hot.data.d, hot.data.s, hot.data);
+      return;
+    }
     var hash = (window.location.hash || '').replace(/^#/, '');
     var m = /^([a-z]+)-([0-9a-z]+)$/.exec(hash);
-    var diffId = store('squiggle-gb-difficulty') || 'medium';
-    var seed;
     if (m && difficultyById(m[1]).id === m[1]) {
-      diffId = m[1];
-      seed = parseInt(m[2], 36);
+      var seed = parseInt(m[2], 36);
+      newGame(m[1], seed, loadSave(m[1] + '-' + (seed >>> 0).toString(36)));
+      return;
     }
-    var saved = hot && hot.data && hot.data.d ? hot.data : loadSave();
-    if (saved && saved.d === diffId && (seed === undefined || saved.s === seed)) {
-      newGame(saved.d, saved.s, saved);
-    } else {
-      newGame(diffId, seed);
-    }
+    var last = store('squiggle-gb-last');
+    var resume = last ? loadSave(last) : null;
+    if (resume) newGame(resume.d, resume.s, resume);
+    else newGame(store('squiggle-gb-difficulty') || 'medium');
   }
 
   /* Published as an Artifact the page can be updated under a player's feet,
      so hand the runtime a snapshot to restore a grid in progress. */
   var hot = window.claude && window.claude.hot ? window.claude.hot : null;
-  if (hot && hot.snapshot) {
-    hot.snapshot(function () {
-      if (!game) return null;
-      var found = [], bonus = [], w;
-      for (w in game.found) found.push(w);
-      for (w in game.bonusFound) bonus.push(w);
-      return {
-        d: game.diff.id, s: game.puzzle.seed, f: found, b: bonus,
-        r: game.revealed, h: game.hints, t: elapsedSeconds(), g: game.gaveUp
-      };
-    });
-  }
+  if (hot && hot.snapshot) hot.snapshot(snapshotGame);
   if (hot && hot.ready) hot.ready(boot); else boot();
 }());
 </script>

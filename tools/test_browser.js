@@ -50,6 +50,11 @@ async function dragWord(page, cells) {
 
 const found = page => page.locator('#stat-found').textContent();
 
+async function centre(page, i) {
+  const b = await page.locator(`.tile[data-i="${i}"]`).boundingBox();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height, box: b };
+}
+
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1100, height: 1000 } });
@@ -108,11 +113,88 @@ const found = page => page.locator('#stat-found').textContent();
   check((await found(page)) === '2/' + words.length, 'a dragged word counts');
   await shot(page, '2-playing');
 
+  // Dragging a diagonal must not pick up the tiles either side of the corner.
+  {
+    const a = await centre(page, 0), d = await centre(page, 5);
+    const corner = { x: a.box.x + a.box.width + 3, y: a.box.y + a.box.height + 3 };
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(corner.x, corner.y);
+    await page.mouse.move(d.x, d.y);
+    const on = await page.locator('.tile.on').count();
+    check(on === 2, `a corner-to-corner drag selects 2 tiles, not 3 (got ${on})`);
+    await page.mouse.up();
+    await page.waitForTimeout(60);
+  }
+
+  // ...but going deliberately through a tile still picks it up.
+  {
+    const a = await centre(page, 0), b = await centre(page, 1), d = await centre(page, 5);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y);
+    await page.mouse.move(d.x, d.y);
+    const on = await page.locator('.tile.on').count();
+    check(on === 3, `dragging through a tile's middle selects it (got ${on})`);
+    await page.mouse.up();
+    await page.waitForTimeout(60);
+  }
+
+  // A fast drag that jumps several tiles in one move still collects them all.
+  {
+    const a = await centre(page, 0), b = await centre(page, 3);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y);   // one event, three tiles away
+    const on = await page.locator('.tile.on').count();
+    check(on === 4, `a fast drag across a row collects every tile (got ${on})`);
+    await page.mouse.up();
+    await page.waitForTimeout(60);
+  }
+
+  // Sharing: the code copies a link, and a pasted code loads that grid.
+  {
+    await page.click('#share-btn');
+    await page.waitForTimeout(80);
+    const toasted = await page.locator('#toast').isVisible();
+    check(toasted, 'clicking the grid code reports a copy');
+    check((await page.locator('#share-url').inputValue()).endsWith('#medium-' + seed.toString(36)),
+      'the help dialog offers the same link to copy by hand');
+    let clip = null;
+    try { clip = await page.evaluate(() => navigator.clipboard.readText()); } catch (e) { /* blocked */ }
+    if (clip !== null) {
+      check(clip.endsWith('#medium-' + seed.toString(36)),
+        `the copied link carries the grid code (${clip.slice(-24)})`);
+    } else {
+      console.log('  --   clipboard not readable in this sandbox; link content unchecked');
+    }
+
+    const other = E.DIFFICULTIES.find(d => d.id === 'easy');
+    const otherSeed = 4242;
+    await page.click('#help-btn');
+    await page.fill('#code-input', other.id + '-' + otherSeed.toString(36));
+    await page.click('#code-form button[type="submit"]');
+    await page.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 15000 });
+    check((await page.locator('#stat-code').textContent()) === 'E-' + otherSeed.toString(36),
+      'a pasted grid code loads that grid');
+    check(page.url().endsWith('#easy-' + otherSeed.toString(36)), 'and the URL follows it');
+    check(await page.locator('#help').isHidden(), 'and the help dialog closes');
+
+    // Only the fragment changes here, which is not a page load: the page has
+    // to notice the new grid code by itself.
+    await page.goto('file://' + INDEX + '#medium-' + seed.toString(36));
+    await page.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 15000 });
+    check((await page.locator('#stat-code').textContent()) === 'M-' + seed.toString(36),
+      'a link opened in an already-open tab switches grid');
+    check((await found(page)) === '2/' + words.length, 'and brings that grid\'s progress back');
+  }
+
   // Bonus words are separate from the list.
   if (bonusWord) {
     await typeWord(page, bonusWord);
+    const bnote = await page.locator('#readout-note').textContent();
     check((await page.locator('#stat-bonus').textContent()) === '1',
-      `bonus word "${bonusWord}" counts as a bonus`);
+      `bonus word "${bonusWord}" counts as a bonus (page said: ${bnote})`);
     check((await found(page)) === '2/' + words.length, 'and not against the list');
   }
 
