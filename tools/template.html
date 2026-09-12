@@ -1,5 +1,5 @@
-<title>Squardle GB</title>
-<meta name="description" content="A British English word-grid puzzle: find the hidden words across and down.">
+<title>Squiggle GB</title>
+<meta name="description" content="A British English word hunt: trace adjacent letters to find every word hidden in the grid.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
@@ -7,20 +7,21 @@
   :root {
     --bg: #eceeed;
     --panel: #fbfcfb;
+    --sunk: #e3e7e6;
     --ink: #15181a;
     --muted: #5c6469;
     --line: #d2d8d6;
-    --cell: #fbfcfb;
-    --cell-edge: #c3cac8;
-    --gap: #dfe3e1;
-    --green: #2f7d51;
-    --orange: #bd7a15;
-    --red: #ad4130;
-    --dead: #868e93;
+    --tile: #fbfcfb;
+    --tile-edge: #c3cac8;
     --accent: #1f4f8b;
-    --on-mark: #ffffff;
+    --trace: #c8811b;
+    --good: #2f7d51;
+    --bonus: #6d4d9c;
+    --bad: #ad4130;
+    --on-solid: #ffffff;
     --font-ui: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+    --font-slot: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
     --shadow: 0 1px 2px rgba(20, 30, 35, .08), 0 6px 16px rgba(20, 30, 35, .05);
     --radius: 10px;
   }
@@ -28,36 +29,36 @@
     :root:not([data-theme="light"]) {
       --bg: #101315;
       --panel: #171b1e;
+      --sunk: #14181a;
       --ink: #e8eae9;
       --muted: #949ba0;
       --line: #2a3035;
-      --cell: #171b1e;
-      --cell-edge: #333b41;
-      --gap: #1e2326;
-      --green: #46946a;
-      --orange: #c98f31;
-      --red: #bd5747;
-      --dead: #464d53;
+      --tile: #1b2023;
+      --tile-edge: #333b41;
       --accent: #6ea6ef;
-      --on-mark: #0c0f11;
+      --trace: #daa03f;
+      --good: #46946a;
+      --bonus: #a07fd4;
+      --bad: #bd5747;
+      --on-solid: #0c0f11;
       --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 8px 22px rgba(0, 0, 0, .3);
     }
   }
   :root[data-theme="dark"] {
     --bg: #101315;
     --panel: #171b1e;
+    --sunk: #14181a;
     --ink: #e8eae9;
     --muted: #949ba0;
     --line: #2a3035;
-    --cell: #171b1e;
-    --cell-edge: #333b41;
-    --gap: #1e2326;
-    --green: #46946a;
-    --orange: #c98f31;
-    --red: #bd5747;
-    --dead: #464d53;
+    --tile: #1b2023;
+    --tile-edge: #333b41;
     --accent: #6ea6ef;
-    --on-mark: #0c0f11;
+    --trace: #daa03f;
+    --good: #46946a;
+    --bonus: #a07fd4;
+    --bad: #bd5747;
+    --on-solid: #0c0f11;
     --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 8px 22px rgba(0, 0, 0, .3);
   }
 
@@ -73,9 +74,9 @@
     font: 400 16px/1.55 var(--font-ui);
     -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 560px; margin: 0 auto; }
+  .wrap { max-width: 1000px; margin: 0 auto; }
 
-  header { text-align: center; margin-bottom: 16px; }
+  header { text-align: center; margin-bottom: 14px; }
   h1 {
     margin: 0;
     font-family: var(--font-display);
@@ -86,17 +87,17 @@
   }
   h1 .gb {
     font-family: var(--font-ui);
-    font-size: .32em;
+    font-size: .3em;
     font-weight: 700;
     vertical-align: .85em;
     letter-spacing: .1em;
-    color: var(--on-mark);
+    color: var(--on-solid);
     background: var(--accent);
     border-radius: 5px;
     padding: 2px 6px;
-    margin-left: 4px;
+    margin-left: 5px;
   }
-  .tagline { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .tagline { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 
   .controls {
     display: flex;
@@ -104,7 +105,6 @@
     gap: 8px;
     align-items: center;
     justify-content: center;
-    margin-bottom: 10px;
   }
   .seg {
     display: flex;
@@ -126,7 +126,7 @@
     border-radius: 7px;
     cursor: pointer;
   }
-  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-solid); }
   .seg button:hover:not([aria-pressed="true"]) { color: var(--ink); }
 
   .btn {
@@ -141,160 +141,213 @@
     cursor: pointer;
     box-shadow: var(--shadow);
   }
-  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled { opacity: .5; cursor: default; }
 
-  .blurb { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .blurb { text-align: center; color: var(--muted); font-size: 13px; margin: 10px 0 16px; }
 
-  .status {
+  .game { display: grid; gap: 22px; align-items: start; }
+  @media (min-width: 900px) {
+    .game { grid-template-columns: minmax(340px, 460px) 1fr; }
+  }
+
+  .statbar {
     display: flex;
+    gap: 8px;
     justify-content: center;
-    gap: 10px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     flex-wrap: wrap;
   }
   .stat {
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    padding: 6px 12px;
+    padding: 5px 11px;
     text-align: center;
-    min-width: 84px;
+    min-width: 74px;
     box-shadow: var(--shadow);
   }
-  .stat b { display: block; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-  .stat small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
-
-  .board-wrap { display: flex; justify-content: center; position: relative; }
-  .board {
-    display: grid;
-    gap: 5px;
-    width: 100%;
-    max-width: var(--board-max, 420px);
-    touch-action: manipulation;
+  .stat b {
+    display: block;
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.01em;
   }
-  .cell {
+  .stat small {
+    display: block;
+    color: var(--muted);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+  }
+  .stat.is-bonus b { color: var(--bonus); }
+
+  .board-wrap { position: relative; margin: 0 auto; width: 100%; max-width: var(--board-max, 440px); }
+  .board {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .tile {
+    position: relative;
     aspect-ratio: 1 / 1;
     display: grid;
     place-items: center;
-    border: 2px solid var(--cell-edge);
-    border-radius: 8px;
-    background: var(--cell);
-    font-size: var(--cell-font, 26px);
+    border: 2px solid var(--tile-edge);
+    border-radius: 10px;
+    background: var(--tile);
+    font-size: var(--tile-font, 28px);
     font-weight: 700;
     text-transform: uppercase;
     color: var(--ink);
     cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-    transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+    transition: transform .08s ease, background-color .12s ease, border-color .12s ease, color .12s ease;
   }
-  .cell.gap { border: 0; background: transparent; cursor: default; }
-  .cell.gap::after {
+  .tile.blank { border: 0; background: transparent; cursor: default; }
+  .tile.blank::after {
     content: "";
-    width: 22%;
-    height: 22%;
-    border-radius: 50%;
-    background: var(--gap);
+    width: 26%;
+    height: 26%;
+    border-radius: 3px;
+    background: var(--sunk);
   }
-  .cell.mark-green { background: var(--green); border-color: var(--green); color: var(--on-mark); }
-  .cell.mark-orange { background: var(--orange); border-color: var(--orange); color: var(--on-mark); }
-  .cell.mark-red { background: var(--red); border-color: var(--red); color: var(--on-mark); }
-  .cell.mark-grey { background: var(--dead); border-color: var(--dead); color: var(--on-mark); }
-  .cell.stale { opacity: .78; }
-  .cell.reveal { border-color: var(--accent); color: var(--accent); background: var(--cell); }
-  .cell.draft { border-color: var(--accent); background: var(--cell); color: var(--ink); }
-  .cell.active { box-shadow: inset 0 0 0 2px var(--accent); }
-  .cell.cursor { border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--accent); }
-  .cell.pop { animation: pop .12s ease; }
-  @keyframes pop { 50% { transform: scale(1.07); } }
-  .board.shake { animation: shake .32s ease; }
-  @keyframes shake {
-    25% { transform: translateX(-5px); }
-    50% { transform: translateX(5px); }
-    75% { transform: translateX(-3px); }
+  .tile.on {
+    background: var(--trace);
+    border-color: var(--trace);
+    color: var(--on-solid);
+    transform: scale(1.04);
+    z-index: 2;
+  }
+  .tile.hit { background: var(--good); border-color: var(--good); color: var(--on-solid); }
+  .tile.miss { background: var(--bad); border-color: var(--bad); color: var(--on-solid); }
+  .tile.show { background: var(--accent); border-color: var(--accent); color: var(--on-solid); }
+  .trace-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    overflow: visible;
+  }
+  .trace-layer polyline {
+    fill: none;
+    stroke: var(--trace);
+    stroke-width: 7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: .55;
   }
 
-  .hint {
+  .readout {
+    margin: 14px auto 0;
+    min-height: 54px;
+    display: grid;
+    place-items: center;
     text-align: center;
-    color: var(--muted);
-    font-size: 12.5px;
-    margin: 10px 0 0;
-    min-height: 1.5em;
   }
+  .readout .word {
+    font-size: clamp(20px, 6vw, 28px);
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    min-height: 1.2em;
+  }
+  .readout .note { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+  .readout.state-good .word { color: var(--good); }
+  .readout.state-bonus .word { color: var(--bonus); }
+  .readout.state-bad .word { color: var(--bad); }
+  .readout.state-dupe .word { color: var(--muted); }
+
+  .actions { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+
+  .panel { display: grid; gap: 16px; }
+  .progress-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .progress-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .progress-head span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; border-radius: 99px; background: var(--sunk); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--good); border-radius: 99px; transition: width .25s ease; }
+
+  .groups { display: grid; gap: 12px; }
+  .group-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .group-head b { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .group-head span { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .slots { display: flex; flex-wrap: wrap; gap: 5px; }
+  .slot {
+    font-family: var(--font-slot);
+    font-size: 12.5px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: var(--sunk);
+    color: var(--muted);
+    border: 1px solid transparent;
+  }
+  .slot.found {
+    background: var(--good);
+    color: var(--on-solid);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .slot.found:hover { filter: brightness(1.08); }
+  .slot.bonus { background: var(--bonus); color: var(--on-solid); font-weight: 600; cursor: pointer; }
+  .slot.hinted { border-color: var(--accent); color: var(--ink); }
+  .slot.given { background: transparent; border-color: var(--line); color: var(--muted); cursor: pointer; }
 
   .endcard {
-    margin: 14px 0 0;
     background: var(--panel);
     border: 1px solid var(--line);
+    border-left: 4px solid var(--good);
     border-radius: var(--radius);
-    padding: 14px;
-    text-align: center;
+    padding: 14px 16px;
     box-shadow: var(--shadow);
   }
   .endcard h2 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 22px; }
-  .endcard p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
-  .endcard .words { font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
+  .endcard p { margin: 0; color: var(--muted); font-size: 14px; }
 
-  .keyboard { margin: 16px auto 0; max-width: 500px; display: grid; gap: 6px; }
-  .krow { display: flex; gap: 5px; justify-content: center; }
-  .key {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 12px 2px;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    background: var(--panel);
-    color: var(--ink);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    text-transform: uppercase;
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
+  .toast {
+    position: absolute;
+    left: 50%;
+    top: 10px;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 8px 15px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    z-index: 5;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
   }
-  .key.wide { flex: 1.6 1 auto; font-size: 12px; }
-  .key.state-placed { background: var(--green); border-color: var(--green); color: var(--on-mark); }
-  .key.state-present { background: var(--orange); border-color: var(--orange); color: var(--on-mark); }
-  .key.state-absent { background: var(--dead); border-color: var(--dead); color: var(--on-mark); opacity: .8; }
 
-  .history { margin-top: 22px; }
-  .history h2 {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    color: var(--muted);
-    margin: 0 0 8px;
-  }
-  .log { display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
-  .log-row { display: flex; align-items: center; gap: 8px; }
-  .log-row .tag {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--muted);
-    width: 34px;
-    flex: none;
-    letter-spacing: .04em;
-  }
-  .chips { display: flex; gap: 3px; flex-wrap: wrap; }
-  .chip {
-    width: 22px;
-    height: 22px;
-    border-radius: 5px;
+  .loading {
+    position: absolute;
+    inset: 0;
     display: grid;
     place-items: center;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--on-mark);
-    background: var(--dead);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 14px;
+    z-index: 6;
+    border-radius: 12px;
   }
-  .chip.mark-green { background: var(--green); }
-  .chip.mark-orange { background: var(--orange); }
-  .chip.mark-red { background: var(--red); }
-  .empty-log { color: var(--muted); font-size: 13px; }
 
-  footer { margin-top: 26px; text-align: center; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+  footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
   footer a { color: inherit; }
 
   .modal {
@@ -310,127 +363,120 @@
     background: var(--panel);
     border-radius: 14px;
     padding: 20px;
-    max-width: 460px;
+    max-width: 480px;
     width: 100%;
     max-height: 86vh;
     overflow-y: auto;
     box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
   }
   .modal-card h2 { margin: 0 0 10px; font-family: var(--font-display); font-weight: 600; font-size: 24px; }
-  .modal-card h3 { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .modal-card h3 {
+    margin: 18px 0 6px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--muted);
+  }
   .modal-card p, .modal-card li { font-size: 14px; }
   .modal-card ul { padding-left: 18px; margin: 6px 0; }
-  .legend { display: grid; gap: 8px; margin: 8px 0; }
-  .legend div { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-  .swatch {
-    width: 26px; height: 26px; border-radius: 6px; flex: none;
-    display: grid; place-items: center; font-weight: 700; font-size: 13px; color: var(--on-mark);
-  }
-  .swatch.g { background: var(--green); }
-  .swatch.o { background: var(--orange); }
-  .swatch.r { background: var(--red); }
-  .swatch.d { background: var(--dead); }
+  .modal-card b.tag { color: var(--ink); }
 
-  /* Sits over the top of the grid, where the player is already looking. */
-  .toast {
-    position: absolute;
-    left: 50%;
-    top: 10px;
-    transform: translateX(-50%);
-    white-space: nowrap;
-    max-width: calc(100% - 24px);
-    background: var(--ink);
-    color: var(--bg);
-    padding: 9px 16px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 600;
-    z-index: 30;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
-  }
   [hidden] { display: none !important; }
-
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .cell:focus-visible { outline-offset: -4px; }
 
   @media (prefers-reduced-motion: reduce) {
-    .cell { transition: none; }
-    .cell.pop, .board.shake { animation: none; }
+    .tile, .bar i { transition: none; }
   }
-
   @media (max-width: 420px) {
-    .stat { min-width: 72px; padding: 5px 9px; }
-    .key { padding: 11px 1px; font-size: 13px; }
-    .chip { width: 19px; height: 19px; font-size: 11px; }
+    .stat { min-width: 66px; padding: 4px 8px; }
+    .stat b { font-size: 16px; }
   }
 </style>
 
 <div class="wrap">
   <header>
-    <h1>Squardle<span class="gb">GB</span></h1>
-    <p class="tagline">Hidden words across and down. British spelling throughout.</p>
+    <h1>Squiggle<span class="gb">GB</span></h1>
+    <p class="tagline">Trace your way through the grid. British spelling throughout.</p>
   </header>
 
   <div class="controls">
     <div class="seg" id="difficulty" role="group" aria-label="Difficulty"></div>
-    <button class="btn" id="new-game">New puzzle</button>
+    <button class="btn" id="new-game">New grid</button>
     <button class="btn" id="help-btn">How to play</button>
   </div>
   <p class="blurb" id="blurb"></p>
 
-  <div class="status">
-    <div class="stat"><b id="stat-guesses">–</b><small>guesses</small></div>
-    <div class="stat"><b id="stat-words">–</b><small>words</small></div>
-    <div class="stat"><b id="stat-code">–</b><small>puzzle</small></div>
+  <div class="game">
+    <div class="play">
+      <div class="statbar">
+        <div class="stat"><b id="stat-found">–</b><small>found</small></div>
+        <div class="stat is-bonus"><b id="stat-bonus">0</b><small>bonus</small></div>
+        <div class="stat"><b id="stat-time">0:00</b><small>time</small></div>
+        <div class="stat"><b id="stat-code">–</b><small>grid</small></div>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" id="board" role="application" aria-label="Letter grid"></div>
+        <svg class="trace-layer" id="trace" aria-hidden="true"><polyline id="trace-line" points=""></polyline></svg>
+        <div class="toast" id="toast" role="status" hidden></div>
+        <div class="loading" id="loading">Building a grid…</div>
+      </div>
+
+      <div class="readout" id="readout">
+        <div class="word" id="readout-word"></div>
+        <div class="note" id="readout-note">Trace or type a word of four letters or more.</div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="hint-btn">Hint</button>
+        <button class="btn" id="reveal-btn">Give up</button>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div>
+        <div class="progress-head">
+          <h2>Words to find</h2>
+          <span id="progress-label">–</span>
+        </div>
+        <div class="bar"><i id="progress-bar" style="width:0%"></i></div>
+      </div>
+      <div class="endcard" id="endcard" hidden></div>
+      <div class="groups" id="groups"></div>
+      <div id="bonus-block" hidden>
+        <div class="group-head"><b>Bonus words</b><span id="bonus-count"></span></div>
+        <div class="slots" id="bonus-slots"></div>
+      </div>
+    </aside>
   </div>
-
-  <div class="board-wrap">
-    <div class="board" id="board" role="grid" aria-label="Puzzle grid"></div>
-    <div class="toast" id="toast" role="status" hidden></div>
-  </div>
-  <p class="hint" id="hint"></p>
-
-  <div class="endcard" id="endcard" hidden></div>
-
-  <div class="keyboard" id="keyboard"></div>
-
-  <section class="history">
-    <h2>Your guesses</h2>
-    <div class="log" id="log"></div>
-  </section>
 
   <footer>
-    Word lists derived from <a href="http://wordlist.sourceforge.net/" target="_blank" rel="noopener">SCOWL</a>
-    (British English), copyright 2000–2020 Kevin Atkinson, used under the SCOWL permissive licence.
+    A Squaredle-style word hunt. Word lists derived from
+    <a href="http://wordlist.sourceforge.net/" target="_blank" rel="noopener">SCOWL</a> (British English),
+    copyright 2000–2020 Kevin Atkinson, used under the SCOWL permissive licence.
   </footer>
 </div>
 
 <div class="modal" id="help" hidden>
   <div class="modal-card">
     <h2>How to play</h2>
-    <p>Every <b id="help-across">row and column</b> of the grid hides a word. Pick a line, type a word into it,
-      and the colours tell you how close you were.</p>
+    <p>Find every word hidden in the grid. Letters join in any direction — across, down or
+      diagonally — and a word is a path through touching letters that never reuses a square.</p>
 
-    <h3>Playing a word</h3>
+    <h3>Entering a word</h3>
     <ul>
-      <li>Tap a cell to choose a line. Tap a crossing cell again to switch between across and down.</li>
-      <li>Type the word, then press <b>Enter</b>. Only words in the British English dictionary are accepted.</li>
-      <li>Nothing is pre-filled: type the whole word every time, so you can play a
-        probe word that ignores what you already know.</li>
+      <li>Drag across the letters, or type the word and press Enter. Typing highlights the path
+        as it goes, so you can see whether it exists.</li>
+      <li>Words must be four letters or longer.</li>
+      <li>Every letter in the grid appears in at least one word on the list, so nothing is dead weight.</li>
     </ul>
 
-    <h3>The colours</h3>
-    <div class="legend">
-      <div><span class="swatch g">A</span> Right letter, right place. It is locked in.</div>
-      <div><span class="swatch o">A</span> That letter is elsewhere in <em>this</em> word.</div>
-      <div><span class="swatch r">A</span> Not in this word, but it does appear somewhere else in the grid.</div>
-      <div><span class="swatch d">A</span> That letter is nowhere in the grid at all.</div>
-    </div>
-    <p>Red is the interesting one: it tells you a letter belongs to one of the crossing words.</p>
-
-    <h3>Guesses</h3>
-    <p>You start with a fixed number of guesses, and every word you complete earns you one back.
-      Finish the whole grid before you run out.</p>
+    <h3>The list and the bonuses</h3>
+    <p>The panel shows a slot for every word you still need, grouped by length. <b class="tag">Bonus
+      words</b> are real words you can trace that are too obscure for the list — they are worth
+      finding, but they are not needed to finish the grid.</p>
+    <p>Only British spellings count: <em>colour</em>, <em>realise</em>, <em>kerb</em>. Stuck? A hint
+      reveals one more letter of the word you are closest to.</p>
 
     <h3>Difficulty</h3>
     <ul id="help-difficulty"></ul>
@@ -444,28 +490,61 @@
 (function () {
   'use strict';
 
-  var DATA = JSON.parse(document.getElementById('word-data').textContent);
+  var RAW = JSON.parse(document.getElementById('word-data').textContent);
 
   var DIFFICULTIES = [
-    {
-      id: 'easy', label: 'Easy', size: 3, tier: 35, guesses: 10,
-      blurb: '3×3 grid · 4 three-letter words · everyday vocabulary'
-    },
-    {
-      id: 'medium', label: 'Medium', size: 5, tier: 20, guesses: 12,
-      blurb: '5×5 grid · 6 five-letter words · the most common words'
-    },
-    {
-      id: 'hard', label: 'Hard', size: 5, tier: 50, guesses: 10,
-      blurb: '5×5 grid · 6 five-letter words · the wider dictionary'
-    },
-    {
-      id: 'fiendish', label: 'Fiendish', size: 7, tier: 35, guesses: 16,
-      blurb: '7×7 grid · 8 seven-letter words · everyday vocabulary'
-    }
+    { id: 'easy', label: 'Easy', size: 4, holes: 0, tier: 20, min: 10, max: 28,
+      blurb: '4×4 grid · everyday words only · around 20 to find' },
+    { id: 'medium', label: 'Medium', size: 4, holes: 0, tier: 35, min: 22, max: 45,
+      blurb: '4×4 grid · the wider vocabulary · around 35 to find' },
+    { id: 'hard', label: 'Hard', size: 5, holes: 4, tier: 35, min: 45, max: 90,
+      blurb: '5×5 grid with gaps · around 60 to find' },
+    { id: 'expert', label: 'Expert', size: 6, holes: 9, tier: 35, min: 80, max: 200,
+      blurb: '6×6 grid with gaps · well over 100 to find' }
   ];
 
-  /* ---8<--- GENERATOR --- pure puzzle logic, exercised by tools/test_generator.js */
+  /* ---8<--- ENGINE --- pure puzzle logic, exercised by tools/test_engine.js */
+
+  var A = 97;
+  var WORDS = [];        // every word the game knows, shortest tier first
+  var TIER = [];         // its SCOWL commonness tier (99 = bonus-only variant)
+  var MASK = null;       // bitmask of the letters each word uses
+  var DICT = null;       // membership test for "is that a word at all?"
+  var CUM = null;        // cumulative letter frequencies, for filling blank cells
+  var ANCHORS = null;    // the words long enough and common enough to build around
+
+  function initData() {
+    if (DICT) return;
+    RAW.tiers.forEach(function (t) {
+      (RAW.words[String(t)] || '').split(' ').forEach(function (w) {
+        if (w) { WORDS.push(w); TIER.push(t); }
+      });
+    });
+    (RAW.bonus || '').split(' ').forEach(function (w) {
+      if (w) { WORDS.push(w); TIER.push(99); }
+    });
+    MASK = new Int32Array(WORDS.length);
+    DICT = Object.create(null);
+    var freq = [], i, j;
+    for (i = 0; i < 26; i++) freq.push(0);
+    for (i = 0; i < WORDS.length; i++) {
+      var w = WORDS[i], m = 0;
+      for (j = 0; j < w.length; j++) {
+        var k = w.charCodeAt(j) - A;
+        m |= 1 << k;
+        if (TIER[i] <= 35) freq[k]++;
+      }
+      MASK[i] = m;
+      DICT[w] = true;
+    }
+    ANCHORS = [];
+    for (i = 0; i < WORDS.length; i++) if (TIER[i] <= 35) ANCHORS.push(WORDS[i]);
+    var total = 0;
+    for (i = 0; i < 26; i++) total += freq[i];
+    CUM = [];
+    var acc = 0;
+    for (i = 0; i < 26; i++) { acc += freq[i] / total; CUM.push(acc); }
+  }
 
   function mulberry32(a) {
     return function () {
@@ -476,248 +555,288 @@
     };
   }
 
-  var lexCache = {};
-  function lexicon(n) {
-    var key = String(n);
-    if (lexCache[key]) return lexCache[key];
-    var tiers = {}, all = [];
-    DATA.tiers.forEach(function (t) {
-      var arr = (DATA.answers[key][t] || '').split(' ').filter(Boolean);
-      tiers[t] = arr;
-      all = all.concat(arr);
-    });
-    var valid = Object.create(null);
-    all.concat((DATA.extra[key] || '').split(' ').filter(Boolean)).forEach(function (w) {
-      valid[w] = true;
-    });
-    lexCache[key] = { tiers: tiers, valid: valid };
-    return lexCache[key];
-  }
-
-  /* Every word of this length that the game will accept as a guess. */
-  function isWord(w) {
-    return lexicon(w.length).valid[w] === true;
-  }
-
-  /* Words allowed as answers: everything up to the difficulty's commonness tier. */
-  function answerPool(n, maxTier) {
-    var lex = lexicon(n), out = [];
-    DATA.tiers.forEach(function (t) {
-      if (t <= maxTier) out = out.concat(lex.tiers[t]);
-    });
-    return out;
-  }
-
-  /* Index words by the letters that sit on the grid's shared (even) positions,
-     plus the set of all prefixes of those keys, so a partly-filled grid can be
-     pruned the moment a column becomes impossible. */
-  var idxCache = {};
-  function crossIndex(n, tier) {
-    var ck = n + ':' + tier;
-    if (idxCache[ck]) return idxCache[ck];
-    var pool = answerPool(n, tier);
-    var byKey = Object.create(null), prefixes = Object.create(null);
-    for (var i = 0; i < pool.length; i++) {
-      var w = pool[i], key = '';
-      for (var c = 0; c < n; c += 2) key += w.charAt(c);
-      if (byKey[key]) byKey[key].push(w); else byKey[key] = [w];
-      for (var L = 1; L <= key.length; L++) prefixes[key.slice(0, L)] = true;
+  function shuffle(list, rng) {
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1)), t = list[i];
+      list[i] = list[j];
+      list[j] = t;
     }
-    idxCache[ck] = { pool: pool, byKey: byKey, prefixes: prefixes };
-    return idxCache[ck];
+    return list;
   }
 
-  /* Interlock k across words with k down words. Returns {rows, cols} or null. */
-  function generateGrid(n, tier, rng) {
-    var idx = crossIndex(n, tier), pool = idx.pool, k = (n + 1) / 2;
-    var rows = [], used = Object.create(null), budget = 400000;
+  function randomLetter(rng) {
+    var r = rng();
+    for (var i = 0; i < 26; i++) if (r <= CUM[i]) return String.fromCharCode(A + i);
+    return 'e';
+  }
 
-    function feasible(w, depth) {
-      for (var c = 0; c < n; c += 2) {
-        var key = '';
-        for (var d = 0; d < depth; d++) key += rows[d].charAt(c);
-        key += w.charAt(c);
-        if (!idx.prefixes[key]) return false;
-      }
-      return true;
+  /* A stranded cell needs a letter its neighbours can actually work with, so
+     lean vowel when it is surrounded by consonants and the other way round. */
+  var VOWEL_POOL = 'aaaeeeeiioou';
+  var CONSONANT_POOL = 'rrssttllnndcmpghbfkvw';
+
+  function repairLetter(cell, grid, nb, rng) {
+    var vowels = 0, others = 0;
+    for (var i = 0; i < nb[cell].length; i++) {
+      var ch = grid[nb[cell][i]];
+      if (!ch) continue;
+      if ('aeiou'.indexOf(ch) >= 0) vowels++; else others++;
     }
+    var pool = (vowels / Math.max(1, vowels + others)) < 0.38 ? VOWEL_POOL : CONSONANT_POOL;
+    return pool.charAt(Math.floor(rng() * pool.length));
+  }
 
-    function pickColumns() {
-      var cols = [], taken = Object.create(null);
-      rows.forEach(function (w) { taken[w] = true; });
-      for (var c = 0; c < n; c += 2) {
-        var key = '';
-        for (var d = 0; d < k; d++) key += rows[d].charAt(c);
-        var cands = idx.byKey[key];
-        if (!cands) return null;
-        var start = Math.floor(rng() * cands.length), found = null;
-        for (var i = 0; i < cands.length; i++) {
-          var w = cands[(start + i) % cands.length];
-          if (!taken[w]) { found = w; break; }
+  /* Eight-way neighbours of every live cell. */
+  function neighbours(size, live) {
+    var nb = [], r, c, dr, dc;
+    for (r = 0; r < size; r++) {
+      for (c = 0; c < size; c++) {
+        var list = [];
+        for (dr = -1; dr <= 1; dr++) {
+          for (dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            var nr = r + dr, nc = c + dc;
+            if (nr < 0 || nc < 0 || nr >= size || nc >= size) continue;
+            if (live[nr * size + nc]) list.push(nr * size + nc);
+          }
         }
-        if (!found) return null;
-        taken[found] = true;
-        cols.push(found);
+        nb.push(list);
       }
-      return cols;
     }
-
-    function rec(depth, cap) {
-      if (depth === k) return pickColumns();
-      var start = Math.floor(rng() * pool.length), tried = 0;
-      for (var i = 0; i < pool.length && tried < cap; i++) {
-        if (budget-- <= 0) return null;
-        var w = pool[(start + i) % pool.length];
-        if (used[w] || !feasible(w, depth)) continue;
-        tried++;
-        used[w] = true;
-        rows.push(w);
-        var cols = rec(depth + 1, depth === 0 ? cap : Math.max(6, cap >> 1));
-        if (cols) return cols;
-        rows.pop();
-        used[w] = false;
-      }
-      return null;
-    }
-
-    var cols = rec(0, 60);
-    return cols ? { rows: rows.slice(), cols: cols } : null;
+    return nb;
   }
 
-  function buildSolution(n, rows, cols) {
-    var grid = [], r, c;
-    for (r = 0; r < n; r++) {
-      grid.push([]);
-      for (c = 0; c < n; c++) grid[r].push(null);
+  /* Blanked-out cells, arranged so the letters that remain still touch. */
+  function punchHoles(size, holes, rng) {
+    var n = size * size, live = [], i;
+    for (i = 0; i < n; i++) live.push(true);
+    if (!holes) return live;
+    for (var attempt = 0; attempt < 200; attempt++) {
+      for (i = 0; i < n; i++) live[i] = true;
+      var order = [];
+      for (i = 0; i < n; i++) order.push(i);
+      shuffle(order, rng).slice(0, holes).forEach(function (i) { live[i] = false; });
+      var nb = neighbours(size, live), count = 0, start = -1;
+      for (i = 0; i < n; i++) if (live[i]) { count++; if (start < 0) start = i; }
+      var seen = Object.create(null), stack = [start], reached = 0;
+      seen[start] = true;
+      while (stack.length) {
+        var cur = stack.pop();
+        reached++;
+        nb[cur].forEach(function (j) {
+          if (!seen[j]) { seen[j] = true; stack.push(j); }
+        });
+      }
+      if (reached === count) return live;
     }
-    for (var i = 0; i < rows.length; i++) {
-      for (c = 0; c < n; c++) grid[i * 2][c] = rows[i].charAt(c);
-    }
-    for (var j = 0; j < cols.length; j++) {
-      for (r = 0; r < n; r++) grid[r][j * 2] = cols[j].charAt(r);
-    }
-    return grid;
+    return live;
   }
 
-  function buildLines(n, grid) {
-    var lines = [], k = (n + 1) / 2, i, c, r, cells;
-    for (i = 0; i < k; i++) {
-      cells = [];
-      for (c = 0; c < n; c++) cells.push([i * 2, c]);
-      lines.push({ id: 'A' + (i + 1), dir: 'across', label: 'Across ' + (i + 1), cells: cells });
+  /* Lay a word along a self-avoiding walk, so the grid has a long word in it. */
+  function placeWord(word, size, live, nb, rng) {
+    var cells = [], i, budget = 20000;
+    for (i = 0; i < size * size; i++) if (live[i]) cells.push(i);
+    shuffle(cells, rng);
+    for (var s = 0; s < cells.length; s++) {
+      var path = [cells[s]], used = Object.create(null);
+      used[cells[s]] = true;
+      if (walk(path, used)) return path;
     }
-    for (i = 0; i < k; i++) {
-      cells = [];
-      for (r = 0; r < n; r++) cells.push([r, i * 2]);
-      lines.push({ id: 'D' + (i + 1), dir: 'down', label: 'Down ' + (i + 1), cells: cells });
+    return null;
+
+    function walk(path, used) {
+      if (path.length === word.length) return true;
+      if (budget-- <= 0) return false;
+      var options = shuffle(nb[path[path.length - 1]].slice(), rng);
+      for (var i = 0; i < options.length; i++) {
+        var j = options[i];
+        if (used[j]) continue;
+        used[j] = true;
+        path.push(j);
+        if (walk(path, used)) return true;
+        path.pop();
+        delete used[j];
+      }
+      return false;
     }
-    lines.forEach(function (line) {
-      line.answer = line.cells.map(function (p) { return grid[p[0]][p[1]]; }).join('');
-      var mine = Object.create(null);
-      line.cells.forEach(function (p) { mine[p[0] + ',' + p[1]] = true; });
-      var outside = Object.create(null);
-      for (var rr = 0; rr < n; rr++) {
-        for (var cc = 0; cc < n; cc++) {
-          if (grid[rr][cc] && !mine[rr + ',' + cc]) outside[grid[rr][cc]] = true;
+  }
+
+  /* A trie of just the words whose letters the grid could possibly supply.
+     Repairing a cell usually leaves the set of letters alone, so the same trie
+     comes back again and again — by far the most expensive thing here. */
+  var TRIE_CACHE = Object.create(null), TRIE_KEYS = [];
+
+  function buildTrie(gridMask, maxLen) {
+    var key = gridMask + ':' + maxLen;
+    if (TRIE_CACHE[key]) return TRIE_CACHE[key];
+    var root = {};
+    for (var i = 0; i < WORDS.length; i++) {
+      if ((MASK[i] & ~gridMask) !== 0) continue;
+      var w = WORDS[i];
+      if (w.length > maxLen) continue;
+      var node = root;
+      for (var j = 0; j < w.length; j++) {
+        var c = w.charAt(j);
+        node = node[c] || (node[c] = {});
+      }
+      node.$ = i;
+    }
+    TRIE_CACHE[key] = root;
+    TRIE_KEYS.push(key);
+    if (TRIE_KEYS.length > 24) delete TRIE_CACHE[TRIE_KEYS.shift()];
+    return root;
+  }
+
+  /* Every word that can be traced on the grid, with the path that spells it. */
+  function solveGrid(grid, size, nb, root) {
+    var found = {}, used = new Uint8Array(size * size), path = [];
+    function dfs(idx, node) {
+      var next = node[grid[idx]];
+      if (!next) return;
+      used[idx] = 1;
+      path.push(idx);
+      if (next.$ !== undefined) {
+        var w = WORDS[next.$];
+        if (!found[w]) found[w] = { path: path.slice(), tier: TIER[next.$] };
+      }
+      for (var i = 0; i < nb[idx].length; i++) {
+        if (!used[nb[idx][i]]) dfs(nb[idx][i], next);
+      }
+      used[idx] = 0;
+      path.pop();
+    }
+    for (var i = 0; i < size * size; i++) if (grid[i]) dfs(i, root);
+    return found;
+  }
+
+  /* A path spelling exactly this string, or null. Used to light up typing. */
+  function findPath(grid, size, nb, text) {
+    var used = new Uint8Array(size * size), path = [];
+    function dfs(idx, depth) {
+      if (grid[idx] !== text.charAt(depth)) return false;
+      used[idx] = 1;
+      path.push(idx);
+      if (depth === text.length - 1) return true;
+      for (var i = 0; i < nb[idx].length; i++) {
+        if (!used[nb[idx][i]] && dfs(nb[idx][i], depth + 1)) return true;
+      }
+      used[idx] = 0;
+      path.pop();
+      return false;
+    }
+    if (!text) return null;
+    for (var i = 0; i < size * size; i++) {
+      if (grid[i] && dfs(i, 0)) return path;
+    }
+    return null;
+  }
+
+  function byLengthThenAlpha(a, b) {
+    return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
+  }
+
+  /* Build a grid: holes, an anchor word, random letters, then repair any cell
+     that no listed word passes through. */
+  function generate(diff, seed) {
+    initData();
+    var rng = mulberry32(seed >>> 0), i;
+
+    for (var attempt = 0; attempt < 40; attempt++) {
+      var live = punchHoles(diff.size, diff.holes, rng);
+      var nb = neighbours(diff.size, live);
+      var cellCount = 0;
+      for (i = 0; i < live.length; i++) if (live[i]) cellCount++;
+
+      var target = Math.min(11, cellCount, Math.max(6, Math.round(cellCount * 0.6)));
+      var anchor = null, anchorPath = null;
+      for (var t = 0; t < 60 && !anchorPath; t++) {
+        var cand = ANCHORS[Math.floor(rng() * ANCHORS.length)];
+        if (Math.abs(cand.length - target) > 2) continue;
+        anchor = cand;
+        anchorPath = placeWord(cand, diff.size, live, nb, rng);
+      }
+      if (!anchorPath) continue;
+
+      var grid = [];
+      for (i = 0; i < diff.size * diff.size; i++) grid.push(null);
+      anchorPath.forEach(function (cell, k) { grid[cell] = anchor.charAt(k); });
+      var onAnchor = Object.create(null);
+      anchorPath.forEach(function (cell) { onAnchor[cell] = true; });
+      for (i = 0; i < grid.length; i++) if (live[i] && !grid[i]) grid[i] = randomLetter(rng);
+
+      for (var repair = 0; repair < 25; repair++) {
+        var mask = 0;
+        for (i = 0; i < grid.length; i++) {
+          if (grid[i]) mask |= 1 << (grid[i].charCodeAt(0) - A);
         }
+        var solved = solveGrid(grid, diff.size, nb, buildTrie(mask, cellCount));
+        var required = [], bonus = [], covered = Object.create(null), word;
+        for (word in solved) {
+          if (solved[word].tier <= diff.tier) {
+            required.push(word);
+            solved[word].path.forEach(function (cell) { covered[cell] = true; });
+          } else {
+            bonus.push(word);
+          }
+        }
+        var stranded = [];
+        for (i = 0; i < grid.length; i++) if (live[i] && !covered[i]) stranded.push(i);
+
+        if (!stranded.length) {
+          if (required.length >= diff.min && required.length <= diff.max) {
+            required.sort(byLengthThenAlpha);
+            var paths = Object.create(null), bonusSet = Object.create(null);
+            for (word in solved) paths[word] = solved[word].path;
+            bonus.forEach(function (w) { bonusSet[w] = true; });
+            return {
+              diffId: diff.id, seed: seed >>> 0, size: diff.size,
+              live: live, grid: grid, nb: nb, anchor: anchor,
+              required: required, paths: paths, bonus: bonusSet,
+              bonusCount: bonus.length
+            };
+          }
+          break;  // right letters, wrong number of words: start over
+        }
+        var movable = stranded.filter(function (cell) { return !onAnchor[cell]; });
+        if (!movable.length) break;
+        movable.forEach(function (cell) { grid[cell] = repairLetter(cell, grid, nb, rng); });
       }
-      line.outside = outside;
-    });
-    return lines;
+    }
+    return null;
   }
 
-  /* green: right letter, right place.  orange: elsewhere in this word.
-     red: not in this word, but somewhere else in the grid.  grey: nowhere. */
-  function scoreGuess(guess, answer, outside) {
-    var n = answer.length, marks = new Array(n), counts = Object.create(null), i, ch;
-    for (i = 0; i < n; i++) {
-      ch = answer.charAt(i);
-      counts[ch] = (counts[ch] || 0) + 1;
-    }
-    for (i = 0; i < n; i++) {
-      if (guess.charAt(i) === answer.charAt(i)) {
-        marks[i] = 'green';
-        counts[guess.charAt(i)]--;
-      }
-    }
-    for (i = 0; i < n; i++) {
-      if (marks[i]) continue;
-      ch = guess.charAt(i);
-      if (counts[ch] > 0) { marks[i] = 'orange'; counts[ch]--; }
-      else marks[i] = outside[ch] ? 'red' : 'grey';
-    }
-    return marks;
-  }
+  /* ---8<--- END ENGINE --- */
 
-  function makePuzzle(diff, seed) {
-    var rng = mulberry32(seed), built = null, tier = diff.tier;
-    var ladder = DATA.tiers.filter(function (t) { return t >= diff.tier; });
-    for (var attempt = 0; attempt < 6 && !built; attempt++) {
-      built = generateGrid(diff.size, tier, rng);
-      if (!built) tier = ladder[Math.min(attempt + 1, ladder.length - 1)];
-    }
-    if (!built) return null;
-    var grid = buildSolution(diff.size, built.rows, built.cols);
-    return {
-      size: diff.size,
-      seed: seed,
-      tier: tier,
-      grid: grid,
-      lines: buildLines(diff.size, grid),
-      words: built.rows.concat(built.cols)
-    };
-  }
+  var el = {};
+  ['difficulty', 'blurb', 'stat-found', 'stat-bonus', 'stat-time', 'stat-code', 'board',
+   'trace', 'trace-line', 'toast', 'loading', 'readout', 'readout-word', 'readout-note',
+   'hint-btn', 'reveal-btn', 'progress-label', 'progress-bar', 'groups', 'bonus-block',
+   'bonus-count', 'bonus-slots', 'endcard', 'help', 'new-game'].forEach(function (id) {
+    el[id] = document.getElementById(id);
+  });
 
-  /* ---8<--- END GENERATOR --- */
-
-  /* ---------------------------------------------------------------- view */
-
-  var el = {
-    board: document.getElementById('board'),
-    difficulty: document.getElementById('difficulty'),
-    blurb: document.getElementById('blurb'),
-    guesses: document.getElementById('stat-guesses'),
-    words: document.getElementById('stat-words'),
-    code: document.getElementById('stat-code'),
-    hint: document.getElementById('hint'),
-    endcard: document.getElementById('endcard'),
-    keyboard: document.getElementById('keyboard'),
-    log: document.getElementById('log'),
-    toast: document.getElementById('toast'),
-    help: document.getElementById('help')
+  var BOARD = {
+    4: { max: '400px', font: 'clamp(24px, 11vw, 40px)' },
+    5: { max: '460px', font: 'clamp(19px, 8.5vw, 34px)' },
+    6: { max: '520px', font: 'clamp(16px, 7vw, 30px)' }
   };
 
-  var BOARD_STYLE = {
-    3: { max: '300px', font: 'clamp(20px, 10vw, 38px)' },
-    5: { max: '420px', font: 'clamp(15px, 6.5vw, 28px)' },
-    7: { max: '520px', font: 'clamp(12px, 4.6vw, 22px)' }
-  };
-  var KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
-
-  var game = null;
-  var cells = {};
-  var toastTimer = null;
+  var game = null, tiles = [], toastTimer = null, flashTimer = null, tickTimer = null;
+  var drag = false, path = [], typed = '';
 
   function store(key, value) {
     try {
       if (value === undefined) return window.localStorage.getItem(key);
       window.localStorage.setItem(key, value);
-    } catch (e) { /* private browsing, blocked storage: not important */ }
+    } catch (e) { /* storage can be blocked; the game just will not resume */ }
     return null;
   }
 
   function toast(msg) {
-    if (game && game.replaying) return;
     el.toast.textContent = msg;
     el.toast.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.toast.hidden = true; }, 1800);
-  }
-
-  function shake() {
-    el.board.classList.remove('shake');
-    void el.board.offsetWidth;
-    el.board.classList.add('shake');
+    toastTimer = setTimeout(function () { el.toast.hidden = true; }, 1600);
   }
 
   function difficultyById(id) {
@@ -727,411 +846,440 @@
     return DIFFICULTIES[1];
   }
 
-  function newGame(diffId, seed, replay) {
+  function newGame(diffId, seed, saved) {
     var diff = difficultyById(diffId);
-    if (seed === undefined || seed === null || isNaN(seed)) {
-      seed = Math.floor(Math.random() * 0xFFFFFFFF);
-    }
-    var puzzle = makePuzzle(diff, seed >>> 0);
-    if (!puzzle) { toast('Could not build a puzzle — try again'); return; }
+    el.loading.hidden = false;
+    setDifficultyButtons(diff.id);
+    el.blurb.textContent = diff.blurb;
 
-    game = {
-      diff: diff,
-      puzzle: puzzle,
-      state: Object.create(null),     // "r,c" -> {letter, mark, solved}
-      keys: Object.create(null),      // letter -> placed | present | absent
-      guessesLeft: diff.guesses,
-      guessesUsed: 0,
-      log: [],
-      solvedLines: Object.create(null),
-      active: 0,
-      cursor: 0,
-      draft: [],
-      over: false,
-      won: false
-    };
-
-    store('squardle-gb-difficulty', diff.id);
-    try {
-      window.location.hash = diff.id + '-' + (seed >>> 0).toString(36);
-    } catch (e) { /* ignore */ }
-
-    drawBoard();
-    selectLine(0);
-    if (replay && replay.length) replayGuesses(replay);
-    renderAll();
-    saveGame();
-  }
-
-  /* A game is stored as its seed plus the words played, and rebuilt by playing
-     them again — no need to serialise the board itself. */
-  function replayGuesses(moves) {
-    game.replaying = true;
-    moves.forEach(function (move) {
-      for (var i = 0; i < game.puzzle.lines.length; i++) {
-        if (game.puzzle.lines[i].id !== move[0]) continue;
-        game.active = i;
-        game.draft = move[1].split('');
-        game.cursor = 0;
-        submit();
-        break;
+    // Let the "building" message paint before the generator blocks the thread.
+    setTimeout(function () {
+      if (seed === undefined || seed === null || isNaN(seed)) {
+        seed = Math.floor(Math.random() * 0xFFFFFFFF);
       }
-    });
-    game.replaying = false;
-    if (!game.over) selectLine(game.active);
+      var puzzle = generate(diff, seed);
+      if (!puzzle) {
+        el.loading.hidden = true;
+        toast('That grid would not come out — try again');
+        return;
+      }
+      game = {
+        diff: diff,
+        puzzle: puzzle,
+        found: Object.create(null),
+        bonusFound: Object.create(null),
+        revealed: Object.create(null),
+        hints: 0,
+        elapsed: 0,
+        startedAt: Date.now(),
+        over: false,
+        gaveUp: false
+      };
+      if (saved) restoreInto(saved);
+
+      store('squiggle-gb-difficulty', diff.id);
+      try {
+        window.location.hash = diff.id + '-' + (seed >>> 0).toString(36);
+      } catch (e) { /* ignore */ }
+
+      clearInput();
+      drawBoard();
+      renderAll();
+      el.loading.hidden = true;
+      startClock();
+      saveGame();
+    }, 20);
   }
 
-  function snapshot() {
-    if (!game) return null;
-    return {
-      d: game.diff.id,
-      s: game.puzzle.seed,
-      g: game.log.slice().reverse().map(function (e) { return [e.id, e.word]; })
-    };
+  function restoreInto(saved) {
+    (saved.f || []).forEach(function (w) {
+      if (game.puzzle.paths[w]) game.found[w] = true;
+    });
+    (saved.b || []).forEach(function (w) {
+      if (game.puzzle.bonus[w]) game.bonusFound[w] = true;
+    });
+    game.revealed = saved.r || Object.create(null);
+    game.hints = saved.h || 0;
+    game.elapsed = saved.t || 0;
+    game.startedAt = Date.now();
+    if (saved.g) giveUp(true);
+    else checkFinished(true);
   }
 
   function saveGame() {
-    var snap = snapshot();
-    if (snap) store('squardle-gb-game', JSON.stringify(snap));
+    if (!game) return;
+    var found = [], bonus = [], w;
+    for (w in game.found) found.push(w);
+    for (w in game.bonusFound) bonus.push(w);
+    store('squiggle-gb-game', JSON.stringify({
+      d: game.diff.id, s: game.puzzle.seed, f: found, b: bonus,
+      r: game.revealed, h: game.hints, t: elapsedSeconds(), g: game.gaveUp
+    }));
   }
 
   function loadSave() {
     try {
-      var raw = store('squardle-gb-game');
+      var raw = store('squiggle-gb-game');
       var snap = raw ? JSON.parse(raw) : null;
-      if (snap && snap.d && typeof snap.s === 'number' && snap.g) return snap;
-    } catch (e) { /* corrupt or unreadable: start fresh */ }
+      if (snap && snap.d && typeof snap.s === 'number') return snap;
+    } catch (e) { /* corrupt save: start fresh */ }
     return null;
   }
 
+  function elapsedSeconds() {
+    if (!game) return 0;
+    if (game.over) return game.elapsed;
+    return game.elapsed + Math.floor((Date.now() - game.startedAt) / 1000);
+  }
+
+  function startClock() {
+    clearInterval(tickTimer);
+    tickTimer = setInterval(function () {
+      if (game && !game.over) renderClock();
+    }, 1000);
+  }
+
+  function renderClock() {
+    var s = elapsedSeconds();
+    el['stat-time'].textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+  }
+
   function drawBoard() {
-    var n = game.puzzle.size, style = BOARD_STYLE[n];
+    var size = game.puzzle.size, style = BOARD[size];
     el.board.innerHTML = '';
-    el.board.style.setProperty('--board-max', style.max);
-    el.board.style.setProperty('--cell-font', style.font);
-    el.board.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
-    cells = {};
-    for (var r = 0; r < n; r++) {
-      for (var c = 0; c < n; c++) {
-        var div = document.createElement('div');
-        var blocked = (r % 2 === 1 && c % 2 === 1);
-        div.className = 'cell' + (blocked ? ' gap' : '');
-        if (!blocked) {
-          div.setAttribute('role', 'gridcell');
-          div.dataset.r = r;
-          div.dataset.c = c;
-          cells[r + ',' + c] = div;
-          div.addEventListener('click', onCellClick);
-        }
-        el.board.appendChild(div);
+    el.board.style.gridTemplateColumns = 'repeat(' + size + ', 1fr)';
+    el.board.style.setProperty('--tile-font', style.font);
+    el.board.parentNode.style.setProperty('--board-max', style.max);
+    tiles = [];
+    for (var i = 0; i < size * size; i++) {
+      var div = document.createElement('div');
+      var letter = game.puzzle.grid[i];
+      div.className = 'tile' + (letter ? '' : ' blank');
+      if (letter) {
+        div.textContent = letter.toUpperCase();
+        div.dataset.i = i;
       }
+      el.board.appendChild(div);
+      tiles.push(letter ? div : null);
     }
   }
 
-  function lineAt(r, c, dir) {
-    var lines = game.puzzle.lines;
-    for (var i = 0; i < lines.length; i++) {
-      if (lines[i].dir !== dir) continue;
-      var cs = lines[i].cells;
-      for (var j = 0; j < cs.length; j++) {
-        if (cs[j][0] === r && cs[j][1] === c) return i;
-      }
-    }
-    return -1;
+  function clearInput() {
+    path = [];
+    typed = '';
+    renderTrace();
+    renderReadout('', '');
   }
 
-  function onCellClick(ev) {
-    if (game.over) return;
-    var r = +ev.currentTarget.dataset.r, c = +ev.currentTarget.dataset.c;
-    var across = lineAt(r, c, 'across'), down = lineAt(r, c, 'down');
-    var pick;
-    if (across >= 0 && down >= 0) {
-      pick = (game.active === across) ? down : (game.active === down ? across
-        : (game.puzzle.lines[game.active].dir === 'down' ? down : across));
+  function renderTrace() {
+    for (var i = 0; i < tiles.length; i++) {
+      if (tiles[i]) tiles[i].classList.remove('on');
+    }
+    path.forEach(function (i) { if (tiles[i]) tiles[i].classList.add('on'); });
+
+    var pts = path.map(function (i) {
+      var t = tiles[i];
+      return (t.offsetLeft + t.offsetWidth / 2) + ',' + (t.offsetTop + t.offsetHeight / 2);
+    }).join(' ');
+    el.trace.setAttribute('viewBox', '0 0 ' + el.board.offsetWidth + ' ' + el.board.offsetHeight);
+    el.trace.style.width = el.board.offsetWidth + 'px';
+    el.trace.style.height = el.board.offsetHeight + 'px';
+    el['trace-line'].setAttribute('points', pts);
+  }
+
+  function currentWord() {
+    if (typed) return typed;
+    return path.map(function (i) { return game.puzzle.grid[i]; }).join('');
+  }
+
+  function renderReadout(state, note) {
+    var word = currentWord();
+    el['readout-word'].textContent = word.toUpperCase();
+    el.readout.className = 'readout' + (state ? ' state-' + state : '');
+    el['readout-note'].textContent = note !== undefined && note !== ''
+      ? note
+      : (word ? word.length + ' letters' : 'Trace or type a word of four letters or more.');
+  }
+
+  function flash(cells, cls) {
+    clearTimeout(flashTimer);
+    cells.forEach(function (i) { if (tiles[i]) tiles[i].classList.add(cls); });
+    flashTimer = setTimeout(function () {
+      cells.forEach(function (i) {
+        if (tiles[i]) tiles[i].classList.remove('hit', 'miss', 'show');
+      });
+    }, 480);
+  }
+
+  function submitWord() {
+    var word = currentWord();
+    var cells = path.slice();
+    if (!word) return;
+    if (game.over) { clearInput(); return; }
+
+    if (word.length < 4) {
+      renderReadout('bad', 'Too short — four letters or more.');
+    } else if (game.found[word] || game.bonusFound[word]) {
+      renderReadout('dupe', 'Already found.');
+    } else if (game.puzzle.paths[word]) {
+      var isBonus = !!game.puzzle.bonus[word];
+      if (isBonus) {
+        game.bonusFound[word] = true;
+        renderReadout('bonus', 'Bonus word!');
+      } else {
+        game.found[word] = true;
+        renderReadout('good', 'Found it!');
+      }
+      flash(cells.length ? cells : game.puzzle.paths[word], 'hit');
+      renderAll();
+      saveGame();
+      checkFinished();
+      setTimeout(function () {
+        if (currentWord() === word) clearInput();
+      }, 700);
+      path = [];
+      typed = '';
+      renderTrace();
+      return;
+    } else if (DICT[word]) {
+      renderReadout('bad', 'A word, but not on this grid.');
+      if (cells.length) flash(cells, 'miss');
     } else {
-      pick = across >= 0 ? across : down;
+      renderReadout('bad', 'Not in the British English dictionary.');
+      if (cells.length) flash(cells, 'miss');
     }
-    var line = game.puzzle.lines[pick], pos = 0;
-    for (var i = 0; i < line.cells.length; i++) {
-      if (line.cells[i][0] === r && line.cells[i][1] === c) pos = i;
+    path = [];
+    typed = '';
+    renderTrace();
+  }
+
+  function checkFinished(quiet) {
+    var total = game.puzzle.required.length, got = 0;
+    game.puzzle.required.forEach(function (w) { if (game.found[w]) got++; });
+    if (got === total && !game.over) {
+      game.elapsed = elapsedSeconds();
+      game.over = true;
+      renderAll();
+      if (!quiet) toast('Grid cleared!');
     }
-    selectLine(pick, pos);
+  }
+
+  function giveUp(quiet) {
+    if (game.over && !quiet) return;
+    game.elapsed = elapsedSeconds();
+    game.over = true;
+    game.gaveUp = true;
     renderAll();
+    saveGame();
   }
 
-  function solvedAt(r, c) {
-    var s = game.state[r + ',' + c];
-    return s && s.solved ? s.letter : null;
+  /* --------------------------------------------------------------- input */
+
+  function tileAt(x, y) {
+    var node = document.elementFromPoint(x, y);
+    if (!node || !node.dataset || node.dataset.i === undefined) return -1;
+    return +node.dataset.i;
   }
 
-  /* A guess is always typed in full: nothing is pre-filled, so you are free to
-     play a probe word that ignores the letters you have already pinned down. */
-  function selectLine(index, pos) {
-    game.active = index;
-    game.draft = [];
-    for (var i = 0; i < game.puzzle.size; i++) game.draft.push(null);
-    game.cursor = pos === undefined ? 0 : pos;
-  }
-
-  function advance(from, step) {
-    var i = from + step;
-    if (i < 0) return 0;
-    if (i >= game.puzzle.size) return game.puzzle.size - 1;
-    return i;
-  }
-
-  function typeLetter(ch) {
-    if (game.over) return;
-    game.draft[game.cursor] = ch;
-    game.cursor = advance(game.cursor, 1);
-    renderBoard();
-  }
-
-  function backspace() {
-    if (game.over) return;
-    if (game.draft[game.cursor]) {
-      game.draft[game.cursor] = null;
-    } else if (game.cursor > 0) {
-      game.cursor = advance(game.cursor, -1);
-      game.draft[game.cursor] = null;
-    }
-    renderBoard();
-  }
-
-  function submit() {
-    if (game.over) return;
-    var word = '';
-    for (var i = 0; i < game.draft.length; i++) {
-      if (!game.draft[i]) { toast('Not enough letters'); shake(); return; }
-      word += game.draft[i];
-    }
-    if (!isWord(word)) {
-      toast('Not in the British English dictionary');
-      shake();
+  function extend(idx) {
+    if (idx < 0 || game.over) return;
+    if (path.length && path[path.length - 2] === idx) {
+      path.pop();                       // dragging back undoes the last step
+      renderTrace();
+      renderReadout('', '');
       return;
     }
-    var line = game.puzzle.lines[game.active];
-    var marks = scoreGuess(word, line.answer, line.outside);
-
-    game.guessesUsed++;
-    game.guessesLeft--;
-    game.log.unshift({ id: line.id, word: word, marks: marks });
-
-    line.cells.forEach(function (p, i) {
-      var key = p[0] + ',' + p[1], prev = game.state[key], mark = marks[i];
-      if (prev && prev.solved) return;
-      game.state[key] = {
-        letter: word.charAt(i),
-        mark: mark,
-        solved: mark === 'green'
-      };
-      var ch = word.charAt(i);
-      var rank = { absent: 0, present: 1, placed: 2 };
-      var next = mark === 'green' ? 'placed' : (mark === 'grey' ? 'absent' : 'present');
-      if (!game.keys[ch] || rank[next] > rank[game.keys[ch]]) game.keys[ch] = next;
-    });
-
-    var bonus = 0;
-    game.puzzle.lines.forEach(function (ln) {
-      if (game.solvedLines[ln.id]) return;
-      var done = ln.cells.every(function (p) { return solvedAt(p[0], p[1]); });
-      if (done) {
-        game.solvedLines[ln.id] = true;
-        bonus++;
-      }
-    });
-    if (bonus > 0) {
-      game.guessesLeft += bonus;
-      toast(bonus === 1 ? 'Word solved — +1 guess' : bonus + ' words solved — +' + bonus + ' guesses');
+    if (path.indexOf(idx) !== -1) return;
+    if (path.length) {
+      var last = path[path.length - 1];
+      if (game.puzzle.nb[last].indexOf(idx) === -1) return;
     }
-
-    var total = game.puzzle.lines.length;
-    var solvedCount = Object.keys(game.solvedLines).length;
-    if (solvedCount === total) {
-      game.over = true;
-      game.won = true;
-    } else if (game.guessesLeft <= 0) {
-      game.over = true;
-      game.guessesLeft = 0;
-      revealAll();
-    }
-
-    saveGame();
-
-    if (!game.over) {
-      var next = game.active;
-      if (game.solvedLines[line.id]) {
-        for (var k = 1; k <= game.puzzle.lines.length; k++) {
-          var cand = (game.active + k) % game.puzzle.lines.length;
-          if (!game.solvedLines[game.puzzle.lines[cand].id]) { next = cand; break; }
-        }
-      }
-      selectLine(next);
-    }
-    renderAll();
+    path.push(idx);
+    renderTrace();
+    renderReadout('', '');
   }
 
-  function revealAll() {
-    var n = game.puzzle.size;
-    for (var r = 0; r < n; r++) {
-      for (var c = 0; c < n; c++) {
-        if (r % 2 === 1 && c % 2 === 1) continue;
-        var key = r + ',' + c, cur = game.state[key];
-        if (!cur || !cur.solved) {
-          game.state[key] = { letter: game.puzzle.grid[r][c], mark: 'reveal', solved: false };
-        }
-      }
+  el.board.addEventListener('pointerdown', function (ev) {
+    if (!game || game.over) return;
+    var idx = tileAt(ev.clientX, ev.clientY);
+    if (idx < 0) return;
+    ev.preventDefault();
+    drag = true;
+    typed = '';
+    path = [];
+    extend(idx);
+  });
+
+  document.addEventListener('pointermove', function (ev) {
+    if (!drag) return;
+    ev.preventDefault();
+    extend(tileAt(ev.clientX, ev.clientY));
+  });
+
+  document.addEventListener('pointerup', function () {
+    if (!drag) return;
+    drag = false;
+    if (path.length) submitWord();
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (!game) return;
+    if (!el.help.hidden) {
+      if (ev.key === 'Escape') el.help.hidden = true;
+      return;
     }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    var k = ev.key;
+    if (/^[a-zA-Z]$/.test(k)) {
+      ev.preventDefault();
+      typed = (typed || currentWord()) + k.toLowerCase();
+      syncTypedPath();
+    } else if (k === 'Backspace') {
+      ev.preventDefault();
+      typed = (typed || currentWord()).slice(0, -1);
+      syncTypedPath();
+    } else if (k === 'Enter') {
+      ev.preventDefault();
+      submitWord();
+    } else if (k === 'Escape') {
+      ev.preventDefault();
+      clearInput();
+    }
+  });
+
+  function syncTypedPath() {
+    var p = findPath(game.puzzle.grid, game.puzzle.size, game.puzzle.nb, typed);
+    path = p ? p.slice() : [];
+    renderTrace();
+    renderReadout('', typed && !p ? 'No path spells that.' : '');
   }
+
+  /* -------------------------------------------------------------- render */
 
   function renderAll() {
-    renderBoard();
-    renderStatus();
-    renderKeyboard();
-    renderLog();
+    renderStats();
+    renderGroups();
+    renderBonus();
     renderEnd();
   }
 
-  function renderBoard() {
-    var n = game.puzzle.size, line = game.puzzle.lines[game.active];
-    var activeKeys = Object.create(null);
-    if (!game.over) {
-      line.cells.forEach(function (p, i) { activeKeys[p[0] + ',' + p[1]] = i; });
-    }
-    for (var r = 0; r < n; r++) {
-      for (var c = 0; c < n; c++) {
-        var div = cells[r + ',' + c];
-        if (!div) continue;
-        var key = r + ',' + c, st = game.state[key];
-        var classes = ['cell'];
-        var text = '';
-        var pos = activeKeys[key];
-        if (pos !== undefined && game.draft[pos]) {
-          classes.push('draft');
-          text = game.draft[pos];
-        } else if (st && st.solved) {
-          classes.push('mark-green');
-          text = st.letter;
-        } else if (st) {
-          classes.push(st.mark === 'reveal' ? 'reveal' : 'mark-' + st.mark, 'stale');
-          text = st.letter;
-        }
-        if (pos !== undefined) {
-          classes.push('active');
-          if (pos === game.cursor) classes.push('cursor');
-        }
-        div.className = classes.join(' ');
-        if (div.textContent !== text.toUpperCase()) {
-          div.textContent = text.toUpperCase();
-          if (text) {
-            div.classList.remove('pop');
-            void div.offsetWidth;
-            div.classList.add('pop');
-          }
-        }
-      }
-    }
+  function renderStats() {
+    var total = game.puzzle.required.length, got = 0;
+    game.puzzle.required.forEach(function (w) { if (game.found[w]) got++; });
+    el['stat-found'].textContent = got + '/' + total;
+    var bonus = 0, w;
+    for (w in game.bonusFound) bonus++;
+    el['stat-bonus'].textContent = bonus;
+    el['stat-code'].textContent = game.diff.id.charAt(0).toUpperCase() + '-' +
+      game.puzzle.seed.toString(36);
+    el['progress-label'].textContent = got + ' of ' + total +
+      (game.hints ? ' · ' + game.hints + ' hint' + (game.hints === 1 ? '' : 's') : '');
+    el['progress-bar'].style.width = (total ? (100 * got / total) : 0) + '%';
+    el['hint-btn'].disabled = game.over;
+    el['reveal-btn'].disabled = game.over;
+    renderClock();
   }
 
-  function renderStatus() {
-    el.guesses.textContent = game.guessesLeft;
-    el.words.textContent = Object.keys(game.solvedLines).length + '/' + game.puzzle.lines.length;
-    el.code.textContent = game.diff.id.charAt(0).toUpperCase() + '-' + game.puzzle.seed.toString(36);
-    el.blurb.textContent = game.diff.blurb;
-    if (game.over) {
-      el.hint.textContent = '';
+  function renderGroups() {
+    var groups = {}, order = [];
+    game.puzzle.required.forEach(function (w) {
+      if (!groups[w.length]) { groups[w.length] = []; order.push(w.length); }
+      groups[w.length].push(w);
+    });
+    el.groups.innerHTML = '';
+    order.forEach(function (len) {
+      var list = groups[len], got = 0;
+      list.forEach(function (w) { if (game.found[w]) got++; });
+
+      var block = document.createElement('div');
+      var head = document.createElement('div');
+      head.className = 'group-head';
+      head.innerHTML = '<b>' + len + ' letters</b><span>' + got + '/' + list.length + '</span>';
+      block.appendChild(head);
+
+      var slots = document.createElement('div');
+      slots.className = 'slots';
+      list.forEach(function (w) {
+        slots.appendChild(slotFor(w));
+      });
+      block.appendChild(slots);
+      el.groups.appendChild(block);
+    });
+  }
+
+  function slotFor(word) {
+    var span = document.createElement('span');
+    if (game.found[word]) {
+      span.className = 'slot found';
+      span.textContent = word;
+      span.title = 'Show where it is';
+      span.addEventListener('click', function () { showPath(word); });
+    } else if (game.over) {
+      span.className = 'slot given';
+      span.textContent = word;
+      span.title = 'Show where it is';
+      span.addEventListener('click', function () { showPath(word); });
     } else {
-      var line = game.puzzle.lines[game.active];
-      el.hint.textContent = 'Playing ' + line.label.toLowerCase() +
-        ' — type a ' + game.puzzle.size + '-letter word, then Enter.';
+      var shown = game.revealed[word] || 0;
+      span.className = 'slot' + (shown ? ' hinted' : '');
+      span.textContent = word.slice(0, shown) + new Array(word.length - shown + 1).join('•');
     }
+    return span;
   }
 
-  function renderKeyboard() {
-    if (!el.keyboard.childNodes.length) {
-      KEY_ROWS.forEach(function (row, idx) {
-        var div = document.createElement('div');
-        div.className = 'krow';
-        if (idx === 2) div.appendChild(makeKey('Enter', 'wide'));
-        row.split('').forEach(function (ch) { div.appendChild(makeKey(ch, '')); });
-        if (idx === 2) div.appendChild(makeKey('⌫', 'wide'));
-        el.keyboard.appendChild(div);
-      });
-    }
-    var keys = el.keyboard.querySelectorAll('.key[data-key]');
-    for (var i = 0; i < keys.length; i++) {
-      var ch = keys[i].dataset.key;
-      if (ch.length !== 1) continue;
-      var state = game.keys[ch];
-      keys[i].className = 'key' + (state ? ' state-' + state : '');
-    }
-  }
-
-  function makeKey(label, extra) {
-    var b = document.createElement('button');
-    b.className = 'key' + (extra ? ' ' + extra : '');
-    b.type = 'button';
-    b.textContent = label;
-    b.dataset.key = label;
-    b.addEventListener('click', function () {
-      b.blur();  // otherwise the next physical Enter re-clicks this key
-      if (label === 'Enter') submit();
-      else if (label === '⌫') backspace();
-      else typeLetter(label);
+  function renderBonus() {
+    var list = [], w;
+    for (w in game.bonusFound) list.push(w);
+    list.sort(byLengthThenAlpha);
+    el['bonus-block'].hidden = list.length === 0;
+    el['bonus-count'].textContent = list.length + ' found';
+    el['bonus-slots'].innerHTML = '';
+    list.forEach(function (word) {
+      var span = document.createElement('span');
+      span.className = 'slot bonus';
+      span.textContent = word;
+      span.title = 'Show where it is';
+      span.addEventListener('click', function () { showPath(word); });
+      el['bonus-slots'].appendChild(span);
     });
-    return b;
   }
 
-  function renderLog() {
-    el.log.innerHTML = '';
-    if (!game.log.length) {
-      var p = document.createElement('div');
-      p.className = 'empty-log';
-      p.textContent = 'No guesses yet.';
-      el.log.appendChild(p);
-      return;
-    }
-    game.log.forEach(function (entry) {
-      var row = document.createElement('div');
-      row.className = 'log-row';
-      var tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = entry.id;
-      row.appendChild(tag);
-      var chips = document.createElement('span');
-      chips.className = 'chips';
-      entry.word.split('').forEach(function (ch, i) {
-        var chip = document.createElement('span');
-        chip.className = 'chip mark-' + entry.marks[i];
-        chip.textContent = ch;
-        chips.appendChild(chip);
-      });
-      row.appendChild(chips);
-      el.log.appendChild(row);
-    });
+  function showPath(word) {
+    var p = game.puzzle.paths[word];
+    if (!p) return;
+    path = p.slice();
+    typed = '';
+    renderTrace();
+    renderReadout('', 'Showing ' + word.toUpperCase());
+    flash(p, 'show');
+    setTimeout(function () {
+      if (currentWord() === word) clearInput();
+    }, 900);
   }
 
   function renderEnd() {
     if (!game.over) { el.endcard.hidden = true; return; }
+    var s = game.elapsed, time = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+    var bonus = 0, w;
+    for (w in game.bonusFound) bonus++;
+    var got = 0;
+    game.puzzle.required.forEach(function (x) { if (game.found[x]) got++; });
     el.endcard.hidden = false;
     el.endcard.innerHTML = '';
     var h = document.createElement('h2');
     var p = document.createElement('p');
-    if (game.won) {
-      h.textContent = 'Solved!';
-      p.textContent = 'All ' + game.puzzle.lines.length + ' words in ' + game.guessesUsed +
-        ' guess' + (game.guessesUsed === 1 ? '' : 'es') + '.';
+    if (game.gaveUp) {
+      h.textContent = 'Grid revealed';
+      p.textContent = 'You had ' + got + ' of ' + game.puzzle.required.length +
+        ' words. The rest are below — click any one to see where it hides.';
     } else {
-      h.textContent = 'Out of guesses';
-      p.innerHTML = 'The grid was: <span class="words">' + game.puzzle.words.join(', ') + '</span>';
+      h.textContent = 'Grid cleared!';
+      p.textContent = 'All ' + game.puzzle.required.length + ' words in ' + time +
+        (game.hints ? ', with ' + game.hints + ' hint' + (game.hints === 1 ? '' : 's') : '') +
+        (bonus ? ', plus ' + bonus + ' bonus word' + (bonus === 1 ? '' : 's') : '') + '.';
     }
-    var btn = document.createElement('button');
-    btn.className = 'btn';
-    btn.textContent = 'New puzzle';
-    btn.addEventListener('click', function () { this.blur(); newGame(game.diff.id); });
     el.endcard.appendChild(h);
     el.endcard.appendChild(p);
-    el.endcard.appendChild(btn);
   }
 
   /* ------------------------------------------------------------- wiring */
@@ -1144,10 +1292,13 @@
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', function () {
       b.blur();
-      setDifficultyButtons(d.id);
       newGame(d.id);
     });
     el.difficulty.appendChild(b);
+
+    var li = document.createElement('li');
+    li.innerHTML = '<b class="tag">' + d.label + '</b> — ' + d.blurb + '.';
+    document.getElementById('help-difficulty').appendChild(li);
   });
 
   function setDifficultyButtons(id) {
@@ -1157,11 +1308,12 @@
     }
   }
 
-  document.getElementById('new-game').addEventListener('click', function () {
+  el['new-game'].addEventListener('click', function () {
     this.blur();
-    newGame(game.diff.id);
+    newGame(game ? game.diff.id : 'medium');
   });
   document.getElementById('help-btn').addEventListener('click', function () {
+    this.blur();
     el.help.hidden = false;
   });
   document.getElementById('help-close').addEventListener('click', function () {
@@ -1171,66 +1323,66 @@
     if (ev.target === el.help) el.help.hidden = true;
   });
 
-  var helpList = document.getElementById('help-difficulty');
-  DIFFICULTIES.forEach(function (d) {
-    var li = document.createElement('li');
-    li.innerHTML = '<b>' + d.label + '</b> — ' + d.blurb + ', ' + d.guesses + ' guesses.';
-    helpList.appendChild(li);
+  el['hint-btn'].addEventListener('click', function () {
+    this.blur();
+    if (!game || game.over) return;
+    var best = null;
+    game.puzzle.required.forEach(function (w) {
+      if (game.found[w]) return;
+      var shown = game.revealed[w] || 0;
+      if (shown >= w.length - 1) return;
+      if (!best || shown > (game.revealed[best] || 0) ||
+        (shown === (game.revealed[best] || 0) && w.length < best.length)) best = w;
+    });
+    if (!best) { toast('Nothing left to hint at'); return; }
+    game.revealed[best] = (game.revealed[best] || 0) + 1;
+    game.hints++;
+    renderAll();
+    saveGame();
   });
 
-  document.addEventListener('keydown', function (ev) {
-    if (!el.help.hidden) {
-      if (ev.key === 'Escape') el.help.hidden = true;
-      return;
-    }
-    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    var k = ev.key;
-    if (k === 'Enter') { ev.preventDefault(); submit(); }
-    else if (k === 'Backspace') { ev.preventDefault(); backspace(); }
-    else if (/^[a-zA-Z]$/.test(k)) { ev.preventDefault(); typeLetter(k.toLowerCase()); }
-    else if (k === 'ArrowRight' || k === 'ArrowDown') {
-      ev.preventDefault();
-      game.cursor = advance(game.cursor, 1);
-      renderBoard();
-    } else if (k === 'ArrowLeft' || k === 'ArrowUp') {
-      ev.preventDefault();
-      game.cursor = advance(game.cursor, -1);
-      renderBoard();
-    } else if (k === 'Tab') {
-      ev.preventDefault();
-      var n = game.puzzle.lines.length;
-      for (var i = 1; i <= n; i++) {
-        var cand = (game.active + i) % n;
-        if (!game.solvedLines[game.puzzle.lines[cand].id]) { selectLine(cand); break; }
-      }
-      renderAll();
-    }
+  el['reveal-btn'].addEventListener('click', function () {
+    this.blur();
+    if (!game || game.over) return;
+    giveUp();
+    toast('All the words are listed');
   });
 
-  /* Start: #difficulty-seed in the URL replays an exact puzzle. */
+  window.addEventListener('resize', function () { if (game) renderTrace(); });
+
+  /* Start: #difficulty-seed in the URL replays an exact grid. */
   function boot() {
     var hash = (window.location.hash || '').replace(/^#/, '');
     var m = /^([a-z]+)-([0-9a-z]+)$/.exec(hash);
-    var diffId = store('squardle-gb-difficulty') || 'medium';
+    var diffId = store('squiggle-gb-difficulty') || 'medium';
     var seed;
     if (m && difficultyById(m[1]).id === m[1]) {
       diffId = m[1];
       seed = parseInt(m[2], 36);
     }
-    setDifficultyButtons(diffId);
-
     var saved = hot && hot.data && hot.data.d ? hot.data : loadSave();
     if (saved && saved.d === diffId && (seed === undefined || saved.s === seed)) {
-      newGame(saved.d, saved.s, saved.g);
+      newGame(saved.d, saved.s, saved);
     } else {
       newGame(diffId, seed);
     }
   }
 
-  /* Published as an Artifact, the page can be updated under a player's feet;
-     hand the runtime a snapshot so a game in progress survives that. */
+  /* Published as an Artifact the page can be updated under a player's feet,
+     so hand the runtime a snapshot to restore a grid in progress. */
   var hot = window.claude && window.claude.hot ? window.claude.hot : null;
-  if (hot && hot.snapshot) hot.snapshot(snapshot);
+  if (hot && hot.snapshot) {
+    hot.snapshot(function () {
+      if (!game) return null;
+      var found = [], bonus = [], w;
+      for (w in game.found) found.push(w);
+      for (w in game.bonusFound) bonus.push(w);
+      return {
+        d: game.diff.id, s: game.puzzle.seed, f: found, b: bonus,
+        r: game.revealed, h: game.hints, t: elapsedSeconds(), g: game.gaveUp
+      };
+    });
+  }
   if (hot && hot.ready) hot.ready(boot); else boot();
 }());
 </script>

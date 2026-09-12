@@ -19,12 +19,13 @@ TIERS = [20, 35, 50, 70]
 # american-*, canadian-*, british_z-* (the -ize spellings), plus every
 # proper-name, upper-case, abbreviation, contraction and special list.
 ANSWER_CATS = ["english-words", "british-words"]
-GUESS_CATS = ANSWER_CATS + [
-    "british_variant_1-words", "british_variant_2-words",
-    "variant_1-words", "variant_2-words",
-]
+# Only the *British* variant lists: SCOWL's plain "variant_N-words" lists carry
+# American spellings (color, favorite), which have no business here.
+GUESS_CATS = ANSWER_CATS + ["british_variant_1-words", "british_variant_2-words"]
 
-LENGTHS = [3, 5, 7]
+# Squaredle-style play: words are four letters or longer, and a word can be no
+# longer than the number of cells in the biggest grid.
+LENGTHS = list(range(4, 17))
 WORD_RE = re.compile(r"^[a-z]+$")
 
 
@@ -55,19 +56,16 @@ def main():
     answers = collect(final_dir, ANSWER_CATS)
     guesses = collect(final_dir, GUESS_CATS)
 
-    out = {"tiers": TIERS, "answers": {}, "extra": {}}
-    for n in LENGTHS:
-        by_tier = {str(t): [] for t in TIERS}
-        for word, tier in answers.items():
-            if len(word) == n:
-                by_tier[str(tier)].append(word)
-        for t in by_tier:
-            by_tier[t].sort()
-        out["answers"][str(n)] = {t: " ".join(v) for t, v in by_tier.items()}
-        # Words that are legal guesses but never used as answers.
-        extra = sorted(w for w, _ in guesses.items()
-                       if len(w) == n and w not in answers)
-        out["extra"][str(n)] = " ".join(extra)
+    # One flat list per tier, sorted, whatever the length: the game filters by
+    # what will fit on the grid, not by a fixed word length.
+    out = {"tiers": TIERS, "words": {}}
+    by_tier = {str(t): [] for t in TIERS}
+    for word, tier in answers.items():
+        by_tier[str(tier)].append(word)
+    # Words only the variant lists know about are never required, only bonuses.
+    bonus_only = sorted(w for w in guesses if w not in answers)
+    out["words"] = {t: " ".join(sorted(v)) for t, v in by_tier.items()}
+    out["bonus"] = " ".join(bonus_only)
 
     json.dump(out, sys.stdout, separators=(",", ":"))
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* End-to-end smoke test: loads index.html in Chromium, plays a whole puzzle
-   with the keyboard, and checks the page reports a win.
+/* End-to-end smoke test: loads index.html in Chromium, plays a grid by typing
+   and by dragging, and checks what the page reports.
 
    Needs Playwright:  NODE_PATH=$(npm root -g) node tools/test_browser.js
    Optional flag: --screenshots DIR */
@@ -15,40 +15,44 @@ const shotArg = process.argv.indexOf('--screenshots');
 const SHOTS = shotArg > -1 ? process.argv[shotArg + 1] : null;
 
 const html = fs.readFileSync(INDEX, 'utf8');
-const data = JSON.parse(
+const RAW = JSON.parse(
   html.match(/<script type="application\/json" id="word-data">([\s\S]*?)<\/script>/)[1]);
-const src = html.slice(html.indexOf('var DIFFICULTIES'),
-  html.indexOf('/* ---8<--- END GENERATOR --- */'));
-const G = new Function('DATA', src + '\nreturn {DIFFICULTIES, makePuzzle};')(data);
+const src = html.slice(html.indexOf('var DIFFICULTIES'), html.indexOf('/* ---8<--- END ENGINE --- */'));
+const E = new Function('RAW', src + '\nreturn {DIFFICULTIES, generate, initData};')(RAW);
 
 let failures = 0;
 function check(cond, msg) {
   console.log((cond ? '  ok   ' : '  FAIL ') + msg);
   if (!cond) failures++;
 }
+const shot = (page, name) =>
+  SHOTS ? page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true }) : Promise.resolve();
 
-async function shot(page, name) {
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true });
-}
-
-async function selectLine(page, line) {
-  // Click a cell that belongs to this line only, so the direction is unambiguous.
-  const [r, c] = line.dir === 'across'
-    ? [line.cells[0][0], 1]
-    : [1, line.cells[0][1]];
-  await page.click(`.cell[data-r="${r}"][data-c="${c}"]`);
-  for (let i = 0; i < line.answer.length; i++) await page.keyboard.press('ArrowLeft');
-}
-
-async function playLine(page, word, line) {
-  await selectLine(page, line);
+async function typeWord(page, word) {
   for (const ch of word) await page.keyboard.press(ch);
   await page.keyboard.press('Enter');
+  await page.waitForTimeout(60);
 }
+
+async function dragWord(page, cells) {
+  const boxes = [];
+  for (const i of cells) {
+    boxes.push(await page.locator(`.tile[data-i="${i}"]`).boundingBox());
+  }
+  await page.mouse.move(boxes[0].x + boxes[0].width / 2, boxes[0].y + boxes[0].height / 2);
+  await page.mouse.down();
+  for (const b of boxes.slice(1)) {
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(60);
+}
+
+const found = page => page.locator('#stat-found').textContent();
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 900, height: 1100 } });
+  const page = await browser.newPage({ viewport: { width: 1100, height: 1000 } });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   // The web font is a progressive enhancement; this box has no network.
@@ -58,77 +62,101 @@ async function playLine(page, word, line) {
     if (!/fonts\.(googleapis|gstatic)\.com/.test(r.url())) errors.push('request failed: ' + r.url());
   });
 
-  const seed = 20240925;
-  const diff = G.DIFFICULTIES.find(d => d.id === 'medium');
-  const puzzle = G.makePuzzle(diff, seed);
-  console.log('medium puzzle: ' + puzzle.words.join(' '));
+  const seed = 20260214;
+  const diff = E.DIFFICULTIES.find(d => d.id === 'medium');
+  const puzzle = E.generate(diff, seed);
+  const words = puzzle.required;
+  const bonusWord = Object.keys(puzzle.bonus).sort((a, b) => b.length - a.length)[0];
+  console.log(`medium grid: ${puzzle.grid.join('')} — ${words.length} words, anchor "${puzzle.anchor}"`);
 
   await page.goto('file://' + INDEX + '#medium-' + seed.toString(36));
-  await page.waitForSelector('.cell');
+  await page.waitForSelector('.tile[data-i]');
 
-  check(await page.locator('.cell').count() === 25, '5×5 board has 25 cells');
-  check(await page.locator('.cell.gap').count() === 4, 'board has 4 blocked cells');
-  check((await page.locator('#stat-guesses').textContent()) === String(diff.guesses),
-    'starts with ' + diff.guesses + ' guesses');
+  check(await page.locator('.tile').count() === 16, '4×4 grid has 16 tiles');
+  check((await found(page)) === '0/' + words.length, `starts at 0/${words.length}`);
+  check((await page.locator('#board').textContent()).toLowerCase() ===
+    puzzle.grid.join(''), 'the rendered letters match the generated grid');
   await shot(page, '1-start');
 
-  // A word that is not in the dictionary must be rejected.
-  await selectLine(page, puzzle.lines[0]);
-  for (const ch of 'zzzzz') await page.keyboard.press(ch);
-  await page.keyboard.press('Enter');
-  check(await page.locator('#toast').isVisible(), 'nonsense word is rejected');
-  check((await page.locator('#stat-guesses').textContent()) === String(diff.guesses),
-    'rejected word costs no guess');
-  for (let i = 0; i < 5; i++) await page.keyboard.press('Backspace');
+  // Typing lights up the path as you go.
+  const probe = words[words.length - 1];
+  for (const ch of probe.slice(0, 3)) await page.keyboard.press(ch);
+  check(await page.locator('.tile.on').count() === 3, 'typing highlights a path');
+  check((await page.locator('#readout-word').textContent()).toLowerCase() === probe.slice(0, 3),
+    'the readout shows what is typed');
+  await page.keyboard.press('Escape');
+  check(await page.locator('.tile.on').count() === 0, 'Escape clears the trace');
 
-  // An American spelling must be rejected where the British one is accepted.
-  check(!(await page.evaluate(() => !!JSON.parse(
-    document.getElementById('word-data').textContent).answers['5']['20'].match(/\bcolor\b/))),
-    'US "color" is not in the answer pool');
+  // Typed words.
+  await typeWord(page, words[0]);
+  check((await found(page)) === '1/' + words.length, 'a typed word counts');
+  check(await page.locator('.slot.found').count() === 1, 'the word fills its slot');
+  await typeWord(page, words[0]);
+  check((await page.locator('#readout-note').textContent()).includes('Already found'),
+    'the same word twice is refused');
+  check((await found(page)) === '1/' + words.length, 'and does not count twice');
 
-  // Play the real words.
-  await playLine(page, puzzle.lines[0].answer, puzzle.lines[0]);
+  await typeWord(page, 'zzzz');
+  check((await page.locator('#readout-note').textContent()).includes('dictionary'),
+    'nonsense is refused as not a word');
+  await typeWord(page, 'quiz');
+  const note = await page.locator('#readout-note').textContent();
+  check(/not on this grid|Already found|Found it/.test(note), 'a real word off the grid is named as such');
 
-  // A reload must bring the game back exactly as it was.
-  await page.reload();
-  await page.waitForSelector('.cell');
-  check((await page.locator('#log .log-row').count()) === 1, 'guess survives a reload');
-  check((await page.locator('.cell.mark-green').count()) === 5, 'greens survive a reload');
-  check((await page.locator('#stat-words').textContent()).startsWith('1/'),
-    'solved-word count survives a reload');
-  check((await page.locator('#stat-words').textContent()).startsWith('1/'),
-    'first word is marked solved');
-  const greens = await page.locator('.cell.mark-green').count();
-  check(greens === 5, 'solved word leaves 5 green cells (got ' + greens + ')');
-  await shot(page, '2-first-word');
+  // Dragged words.
+  await dragWord(page, puzzle.paths[words[1]]);
+  check((await found(page)) === '2/' + words.length, 'a dragged word counts');
+  await shot(page, '2-playing');
 
-  for (let i = 1; i < puzzle.lines.length; i++) {
-    await playLine(page, puzzle.lines[i].answer, puzzle.lines[i]);
+  // Bonus words are separate from the list.
+  if (bonusWord) {
+    await typeWord(page, bonusWord);
+    check((await page.locator('#stat-bonus').textContent()) === '1',
+      `bonus word "${bonusWord}" counts as a bonus`);
+    check((await found(page)) === '2/' + words.length, 'and not against the list');
   }
 
-  check(await page.locator('#endcard').isVisible(), 'end card is shown');
-  const endText = await page.locator('#endcard').textContent();
-  check(/Solved!/.test(endText), 'reports a win: ' + JSON.stringify(endText.slice(0, 60)));
-  check((await page.locator('#stat-words').textContent()) === '6/6', 'all six words found');
-  check(await page.locator('.cell.mark-green').count() === 21, 'all 21 letters are green');
-  await shot(page, '3-solved');
+  // Hints reveal one letter at a time.
+  await page.click('#hint-btn');
+  check(await page.locator('.slot.hinted').count() === 1, 'a hint marks one slot');
+  check(/1 hint/.test(await page.locator('#progress-label').textContent()), 'hints are counted');
 
-  // Other difficulties must build and render.
-  for (const id of ['easy', 'hard', 'fiendish']) {
+  // State survives a reload.
+  await page.reload();
+  await page.waitForSelector('.tile[data-i]');
+  check((await found(page)) === '2/' + words.length, 'progress survives a reload');
+  check(await page.locator('.slot.hinted').count() === 1, 'the hint survives a reload');
+  check((await page.locator('#stat-bonus').textContent()) === (bonusWord ? '1' : '0'),
+    'bonus words survive a reload');
+
+  // Finish the grid.
+  for (const w of words.slice(2)) await typeWord(page, w);
+  check((await found(page)) === words.length + '/' + words.length, 'every word can be found');
+  check(await page.locator('#endcard').isVisible(), 'the end card appears');
+  check(/cleared/i.test(await page.locator('#endcard').textContent()), 'it reports a cleared grid');
+  await shot(page, '3-cleared');
+
+  // Other difficulties build and render.
+  for (const id of ['easy', 'hard', 'expert']) {
     await page.click(`#difficulty button[data-diff="${id}"]`);
-    await page.waitForTimeout(150);
-    const n = G.DIFFICULTIES.find(d => d.id === id).size;
-    check(await page.locator('.cell').count() === n * n, id + ' renders a ' + n + '×' + n + ' board');
+    await page.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 15000 });
+    const n = E.DIFFICULTIES.find(d => d.id === id).size;
+    check(await page.locator('.tile').count() === n * n, `${id} renders a ${n}×${n} grid`);
     await shot(page, '4-' + id);
   }
 
-  // Mobile width.
+  // Give up lists the lot.
+  await page.click('#reveal-btn');
+  const listed = await page.locator('.slot.given').count();
+  check(listed > 0, `giving up lists the ${listed} unfound words`);
+
+  // Phone width.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click('#difficulty button[data-diff="medium"]');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 15000 });
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  check(overflow <= 0, 'no horizontal overflow at 390px (got ' + overflow + ')');
+  check(overflow <= 0, `no horizontal overflow at 390px (got ${overflow})`);
   await shot(page, '5-mobile');
 
   check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors[0] : ''));

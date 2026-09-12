@@ -1,70 +1,75 @@
-# Squardle GB
+# Squiggle GB
 
-A single-page word-grid puzzle in the spirit of [Squardle](https://fubargames.se/squardle/),
-with two differences that were the point of building it:
+A single-page word hunt in the style of [Squaredle](https://squaredle.app): find every
+word hidden in a grid of letters by tracing a path through touching squares. Two things
+make it worth building rather than just playing the original:
 
-* **it plays in British English** — the answers and the accepted guesses come from the
-  British word lists in SCOWL, so it is `colour`, `realise` and `kerb`, and `color` is
-  not a word here;
-* **it generates puzzles at four difficulties**, from a 3×3 grid of three-letter words
-  to a 7×7 grid of eight seven-letter words.
+* **it plays in British English** — every word comes from the British lists in SCOWL, so
+  `colour`, `realise` and `kerb` are in and `color`, `favorite` and `realize` are not;
+* **it generates grids at four difficulties**, from a gentle 4×4 of everyday words to a
+  6×6 with well over a hundred words to find.
 
 `index.html` is the whole game: one file, no build step, no network access, no
 dependencies. Open it in a browser and play.
 
 ## How it plays
 
-Every row and column of the grid hides a word — six of them on the standard 5×5 board,
-where the four odd/odd cells are blocked out. Pick a line, type a word into it, press
-Enter, and the colours tell you how close you were:
+Letters join in any direction — across, down or diagonally — and a word is a path through
+touching squares that never reuses a square. Words must be four letters or longer. Drag
+across the letters, or type the word and press Enter; typing highlights the path as it
+goes, so you can see whether it exists.
 
-| Colour | Meaning |
-| --- | --- |
-| 🟩 green | right letter, right place — it is locked in |
-| 🟧 orange | that letter is elsewhere in *this* word |
-| 🟥 red | not in this word, but it does appear somewhere else in the grid |
-| ⬛ grey | that letter is nowhere in the grid |
+The panel lists a slot for every word you still need, grouped by length. **Bonus words**
+are real words you can trace that are too obscure for the list: worth finding, but not
+needed to finish the grid. A hint reveals one more letter of the word you are closest to.
 
-Red is what makes the grid a grid rather than six separate Wordles: it tells you a
-letter belongs to one of the crossing words.
+Every letter in the grid appears in at least one listed word — the generator will not hand
+you a grid with a dead square in it.
 
-Nothing is pre-filled, so you are free to spend a guess on a probe word that ignores
-what you already know. Every word you complete earns a guess back.
+| Difficulty | Grid | Vocabulary | Words to find |
+| --- | --- | --- | --- |
+| Easy | 4×4 | everyday only (SCOWL ≤ 20) | ~20 |
+| Medium | 4×4 | wider (SCOWL ≤ 35) | ~35 |
+| Hard | 5×5, 4 blanks | wider (SCOWL ≤ 35) | ~65 |
+| Expert | 6×6, 9 blanks | wider (SCOWL ≤ 35) | 100+ |
 
-| Difficulty | Grid | Words | Vocabulary | Guesses |
-| --- | --- | --- | --- | --- |
-| Easy | 3×3 | 4 × 3 letters | everyday (SCOWL ≤ 35) | 10 |
-| Medium | 5×5 | 6 × 5 letters | the most common words (SCOWL ≤ 20) | 12 |
-| Hard | 5×5 | 6 × 5 letters | the wider dictionary (SCOWL ≤ 50) | 10 |
-| Fiendish | 7×7 | 8 × 7 letters | everyday (SCOWL ≤ 35) | 16 |
+Grids are seeded: the URL ends up as `index.html#medium-c28vq`, and that link always
+rebuilds the same grid. Your progress on a grid is saved, so a reload picks up where you
+left off.
 
-Guesses are always checked against the full British list for that word length
-(SCOWL ≤ 70), whatever the difficulty — the tier only decides which words can be
-*answers*.
+## How a grid is made
 
-Puzzles are seeded: the URL ends up as `index.html#medium-c1tzx`, and that link always
-replays the same grid.
+1. **Blank out** the right number of squares, keeping the letters that remain in one
+   connected blob.
+2. **Lay an anchor word** — around 60% of the squares, capped at eleven letters — along a
+   self-avoiding walk, so every grid has a long word running through it.
+3. **Fill the rest** with letters drawn from the frequency of letters in common words.
+4. **Solve it**: index the dictionary by which letters each word needs, keep only the words
+   this grid could possibly spell, and walk that trie over the grid to enumerate every
+   traceable word, with the path that spells it.
+5. **Repair**: any square that no listed word passes through gets a fresh letter — leaning
+   vowel when its neighbours are all consonants, and the other way round — and the grid is
+   solved again. Squares carrying the anchor word are left alone.
+6. **Accept** only when nothing is stranded and the word count lands in the band for that
+   difficulty; otherwise start over.
 
-## How a grid is generated
-
-The across words fix the letters at the even positions of every down word, so the
-generator indexes the answer pool by "letters at positions 0, 2, 4 …", keeps the set of
-all prefixes of those keys, and backtracks over the across words — dropping a candidate
-the moment it leaves a column with no possible word. Every grid therefore comes out of
-the dictionary itself rather than a hand-made puzzle bank, and a 7×7 takes a few
-milliseconds.
+A 4×4 takes about 20ms, a 6×6 about 200ms.
 
 ## The dictionary
 
-The word data is built from [SCOWL](http://wordlist.sourceforge.net/) (Spell Checker
-Oriented Word Lists), copyright 2000–2020 Kevin Atkinson, used under its permissive
-licence — see `tools/COPYRIGHT-SCOWL.txt`.
+Built from [SCOWL](http://wordlist.sourceforge.net/) (Spell Checker Oriented Word Lists),
+copyright 2000–2020 Kevin Atkinson, used under its permissive licence — see
+`tools/COPYRIGHT-SCOWL.txt`. 112,245 words ship in the page.
 
-Only the `english-words` and `british-words` lists are used for answers, so American
-spellings are excluded by construction; British variants (`british_variant_*`) are
-accepted as guesses as well. Proper names, abbreviations, contractions, Roman numerals
-and the `-ize` (`british_z`) spellings are all left out. SCOWL's size levels double as
-a commonness ranking, which is what the difficulty tiers are built on.
+Only the `english-words` and `british-words` lists supply words to find, so American
+spellings are excluded by construction; the `british_variant_*` lists are accepted as
+bonus words. SCOWL's plain `variant_*` lists are deliberately *not* used — they carry
+American spellings. Proper names, abbreviations, contractions, Roman numerals and the
+`-ize` (`british_z`) spellings are all left out.
+
+SCOWL's size levels double as a commonness ranking: a word at level ≤ 20 is everyday, ≤ 35
+is familiar, and anything rarer is only ever a bonus. That ranking is what the difficulty
+tiers are built on.
 
 ## Rebuilding
 
@@ -86,9 +91,11 @@ python3 tools/build.py
 ## Tests
 
 ```sh
-node tools/test_generator.js 100          # generator + scoring, run against index.html
-NODE_PATH=$(npm root -g) node tools/test_browser.js   # plays a full puzzle in Chromium
+node tools/test_engine.js 15                          # generator + solver
+NODE_PATH=$(npm root -g) node tools/test_browser.js   # plays a grid in Chromium
 ```
 
-Both tests read the built `index.html` — the generator test pulls the puzzle logic
-straight out of the shipped page — so they check what actually ships rather than a copy.
+Both read the built `index.html` and pull the engine straight out of the shipped page, so
+they check what actually ships rather than a copy. The engine test verifies that every
+listed word really is traceable, that no square is dead weight, that grids are reproducible
+from their seed, and that the dictionary is British.
