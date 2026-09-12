@@ -1,0 +1,1159 @@
+<title>Squardle GB</title>
+<meta name="description" content="A British English word-grid puzzle: find the hidden words across and down.">
+<style>
+  :root {
+    --bg: #f4f2ec;
+    --panel: #fffdf8;
+    --ink: #1e1f24;
+    --muted: #6b6c74;
+    --line: #d8d4c8;
+    --cell: #fffdf8;
+    --cell-edge: #c8c3b4;
+    --gap: #e9e6dd;
+    --green: #3f8f5e;
+    --orange: #cf8a24;
+    --red: #bc4d3c;
+    --dead: #9a9790;
+    --accent: #2a5d9f;
+    --on-mark: #ffffff;
+    --shadow: 0 1px 2px rgba(30, 28, 20, .09), 0 6px 18px rgba(30, 28, 20, .06);
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a;
+      --panel: #1c1f25;
+      --ink: #eceae4;
+      --muted: #9a9ca6;
+      --line: #2e323a;
+      --cell: #1c1f25;
+      --cell-edge: #3a3f49;
+      --gap: #191b20;
+      --green: #4a9d68;
+      --orange: #d1932f;
+      --red: #c4574a;
+      --dead: #4d525c;
+      --accent: #74a6ee;
+      --on-mark: #0f1114;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 22px rgba(0, 0, 0, .28);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a;
+    --panel: #1c1f25;
+    --ink: #eceae4;
+    --muted: #9a9ca6;
+    --line: #2e323a;
+    --cell: #1c1f25;
+    --cell-edge: #3a3f49;
+    --gap: #191b20;
+    --green: #4a9d68;
+    --orange: #d1932f;
+    --red: #c4574a;
+    --dead: #4d525c;
+    --accent: #74a6ee;
+    --on-mark: #0f1114;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 22px rgba(0, 0, 0, .28);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    padding-block: 20px 40px;
+    padding-left: 16px;
+    padding-right: 16px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 16px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(26px, 8vw, 34px);
+    letter-spacing: -.02em;
+    font-weight: 800;
+  }
+  h1 .gb {
+    font-size: .5em;
+    vertical-align: .45em;
+    letter-spacing: .08em;
+    color: var(--on-mark);
+    background: var(--green);
+    border-radius: 5px;
+    padding: 2px 6px;
+    margin-left: 4px;
+  }
+  .tagline { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .seg {
+    display: flex;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 3px;
+    gap: 3px;
+    box-shadow: var(--shadow);
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .seg button:hover:not([aria-pressed="true"]) { color: var(--ink); }
+
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .blurb { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+
+  .status {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 6px 12px;
+    text-align: center;
+    min-width: 84px;
+    box-shadow: var(--shadow);
+  }
+  .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .stat small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+
+  .board-wrap { display: flex; justify-content: center; }
+  .board {
+    display: grid;
+    gap: 5px;
+    width: 100%;
+    max-width: var(--board-max, 420px);
+    touch-action: manipulation;
+  }
+  .cell {
+    aspect-ratio: 1 / 1;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--cell-edge);
+    border-radius: 8px;
+    background: var(--cell);
+    font-size: var(--cell-font, 26px);
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+  }
+  .cell.gap { border: 0; background: transparent; cursor: default; }
+  .cell.gap::after {
+    content: "";
+    width: 22%;
+    height: 22%;
+    border-radius: 50%;
+    background: var(--gap);
+  }
+  .cell.mark-green { background: var(--green); border-color: var(--green); color: var(--on-mark); }
+  .cell.mark-orange { background: var(--orange); border-color: var(--orange); color: var(--on-mark); }
+  .cell.mark-red { background: var(--red); border-color: var(--red); color: var(--on-mark); }
+  .cell.mark-grey { background: var(--dead); border-color: var(--dead); color: var(--on-mark); }
+  .cell.stale { opacity: .62; }
+  .cell.reveal { border-color: var(--accent); color: var(--accent); background: var(--cell); }
+  .cell.draft { border-color: var(--accent); background: var(--cell); color: var(--ink); }
+  .cell.active { box-shadow: inset 0 0 0 2px var(--accent); }
+  .cell.cursor { border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--accent); }
+  .cell.pop { animation: pop .12s ease; }
+  @keyframes pop { 50% { transform: scale(1.07); } }
+  .board.shake { animation: shake .32s ease; }
+  @keyframes shake {
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-3px); }
+  }
+
+  .hint {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12.5px;
+    margin: 10px 0 0;
+    min-height: 1.5em;
+  }
+
+  .endcard {
+    margin: 14px 0 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .endcard h2 { margin: 0 0 4px; font-size: 18px; }
+  .endcard p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+  .endcard .words { font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
+
+  .keyboard { margin: 16px auto 0; max-width: 500px; display: grid; gap: 6px; }
+  .krow { display: flex; gap: 5px; justify-content: center; }
+  .key {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 12px 2px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .key.wide { flex: 1.6 1 auto; font-size: 12px; }
+  .key.state-placed { background: var(--green); border-color: var(--green); color: var(--on-mark); }
+  .key.state-present { background: var(--orange); border-color: var(--orange); color: var(--on-mark); }
+  .key.state-absent { background: var(--dead); border-color: var(--dead); color: var(--on-mark); opacity: .8; }
+
+  .history { margin-top: 22px; }
+  .history h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  .log { display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+  .log-row { display: flex; align-items: center; gap: 8px; }
+  .log-row .tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    width: 34px;
+    flex: none;
+    letter-spacing: .04em;
+  }
+  .chips { display: flex; gap: 3px; flex-wrap: wrap; }
+  .chip {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--on-mark);
+    background: var(--dead);
+  }
+  .chip.mark-green { background: var(--green); }
+  .chip.mark-orange { background: var(--orange); }
+  .chip.mark-red { background: var(--red); }
+  .empty-log { color: var(--muted); font-size: 13px; }
+
+  footer { margin-top: 26px; text-align: center; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+  footer a { color: inherit; }
+
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 12, 14, .55);
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    z-index: 20;
+  }
+  .modal-card {
+    background: var(--panel);
+    border-radius: 14px;
+    padding: 20px;
+    max-width: 460px;
+    width: 100%;
+    max-height: 86vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
+  }
+  .modal-card h2 { margin: 0 0 10px; font-size: 20px; }
+  .modal-card h3 { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .modal-card p, .modal-card li { font-size: 14px; }
+  .modal-card ul { padding-left: 18px; margin: 6px 0; }
+  .legend { display: grid; gap: 8px; margin: 8px 0; }
+  .legend div { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .swatch {
+    width: 26px; height: 26px; border-radius: 6px; flex: none;
+    display: grid; place-items: center; font-weight: 700; font-size: 13px; color: var(--on-mark);
+  }
+  .swatch.g { background: var(--green); }
+  .swatch.o { background: var(--orange); }
+  .swatch.r { background: var(--red); }
+  .swatch.d { background: var(--dead); }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    top: 16px;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 30;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+  }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 420px) {
+    .stat { min-width: 72px; padding: 5px 9px; }
+    .key { padding: 11px 1px; font-size: 13px; }
+    .chip { width: 19px; height: 19px; font-size: 11px; }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Squardle<span class="gb">GB</span></h1>
+    <p class="tagline">Hidden words across and down. British spelling throughout.</p>
+  </header>
+
+  <div class="controls">
+    <div class="seg" id="difficulty" role="group" aria-label="Difficulty"></div>
+    <button class="btn" id="new-game">New puzzle</button>
+    <button class="btn" id="help-btn">How to play</button>
+  </div>
+  <p class="blurb" id="blurb"></p>
+
+  <div class="status">
+    <div class="stat"><b id="stat-guesses">–</b><small>guesses</small></div>
+    <div class="stat"><b id="stat-words">–</b><small>words</small></div>
+    <div class="stat"><b id="stat-code">–</b><small>puzzle</small></div>
+  </div>
+
+  <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="Puzzle grid"></div></div>
+  <p class="hint" id="hint"></p>
+
+  <div class="endcard" id="endcard" hidden></div>
+
+  <div class="keyboard" id="keyboard"></div>
+
+  <section class="history">
+    <h2>Your guesses</h2>
+    <div class="log" id="log"></div>
+  </section>
+
+  <footer>
+    Word lists derived from <a href="http://wordlist.sourceforge.net/" target="_blank" rel="noopener">SCOWL</a>
+    (British English), copyright 2000–2020 Kevin Atkinson, used under the SCOWL permissive licence.
+  </footer>
+</div>
+
+<div class="modal" id="help" hidden>
+  <div class="modal-card">
+    <h2>How to play</h2>
+    <p>Every <b id="help-across">row and column</b> of the grid hides a word. Pick a line, type a word into it,
+      and the colours tell you how close you were.</p>
+
+    <h3>Playing a word</h3>
+    <ul>
+      <li>Tap a cell to choose a line. Tap a crossing cell again to switch between across and down.</li>
+      <li>Type the word, then press <b>Enter</b>. Only words in the British English dictionary are accepted.</li>
+      <li>Nothing is pre-filled: type the whole word every time, so you can play a
+        probe word that ignores what you already know.</li>
+    </ul>
+
+    <h3>The colours</h3>
+    <div class="legend">
+      <div><span class="swatch g">A</span> Right letter, right place. It is locked in.</div>
+      <div><span class="swatch o">A</span> That letter is elsewhere in <em>this</em> word.</div>
+      <div><span class="swatch r">A</span> Not in this word, but it does appear somewhere else in the grid.</div>
+      <div><span class="swatch d">A</span> That letter is nowhere in the grid at all.</div>
+    </div>
+    <p>Red is the interesting one: it tells you a letter belongs to one of the crossing words.</p>
+
+    <h3>Guesses</h3>
+    <p>You start with a fixed number of guesses, and every word you complete earns you one back.
+      Finish the whole grid before you run out.</p>
+
+    <h3>Difficulty</h3>
+    <ul id="help-difficulty"></ul>
+    <p style="margin-top:14px"><button class="btn" id="help-close">Got it</button></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script type="application/json" id="word-data">__WORD_DATA__</script>
+
+<script>
+(function () {
+  'use strict';
+
+  var DATA = JSON.parse(document.getElementById('word-data').textContent);
+
+  var DIFFICULTIES = [
+    {
+      id: 'easy', label: 'Easy', size: 3, tier: 35, guesses: 10,
+      blurb: '3×3 grid · 4 three-letter words · everyday vocabulary'
+    },
+    {
+      id: 'medium', label: 'Medium', size: 5, tier: 20, guesses: 12,
+      blurb: '5×5 grid · 6 five-letter words · the most common words'
+    },
+    {
+      id: 'hard', label: 'Hard', size: 5, tier: 50, guesses: 10,
+      blurb: '5×5 grid · 6 five-letter words · the wider dictionary'
+    },
+    {
+      id: 'fiendish', label: 'Fiendish', size: 7, tier: 35, guesses: 16,
+      blurb: '7×7 grid · 8 seven-letter words · everyday vocabulary'
+    }
+  ];
+
+  /* ---8<--- GENERATOR --- pure puzzle logic, exercised by tools/test_generator.js */
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  var lexCache = {};
+  function lexicon(n) {
+    var key = String(n);
+    if (lexCache[key]) return lexCache[key];
+    var tiers = {}, all = [];
+    DATA.tiers.forEach(function (t) {
+      var arr = (DATA.answers[key][t] || '').split(' ').filter(Boolean);
+      tiers[t] = arr;
+      all = all.concat(arr);
+    });
+    var valid = Object.create(null);
+    all.concat((DATA.extra[key] || '').split(' ').filter(Boolean)).forEach(function (w) {
+      valid[w] = true;
+    });
+    lexCache[key] = { tiers: tiers, valid: valid };
+    return lexCache[key];
+  }
+
+  /* Every word of this length that the game will accept as a guess. */
+  function isWord(w) {
+    return lexicon(w.length).valid[w] === true;
+  }
+
+  /* Words allowed as answers: everything up to the difficulty's commonness tier. */
+  function answerPool(n, maxTier) {
+    var lex = lexicon(n), out = [];
+    DATA.tiers.forEach(function (t) {
+      if (t <= maxTier) out = out.concat(lex.tiers[t]);
+    });
+    return out;
+  }
+
+  /* Index words by the letters that sit on the grid's shared (even) positions,
+     plus the set of all prefixes of those keys, so a partly-filled grid can be
+     pruned the moment a column becomes impossible. */
+  var idxCache = {};
+  function crossIndex(n, tier) {
+    var ck = n + ':' + tier;
+    if (idxCache[ck]) return idxCache[ck];
+    var pool = answerPool(n, tier);
+    var byKey = Object.create(null), prefixes = Object.create(null);
+    for (var i = 0; i < pool.length; i++) {
+      var w = pool[i], key = '';
+      for (var c = 0; c < n; c += 2) key += w.charAt(c);
+      if (byKey[key]) byKey[key].push(w); else byKey[key] = [w];
+      for (var L = 1; L <= key.length; L++) prefixes[key.slice(0, L)] = true;
+    }
+    idxCache[ck] = { pool: pool, byKey: byKey, prefixes: prefixes };
+    return idxCache[ck];
+  }
+
+  /* Interlock k across words with k down words. Returns {rows, cols} or null. */
+  function generateGrid(n, tier, rng) {
+    var idx = crossIndex(n, tier), pool = idx.pool, k = (n + 1) / 2;
+    var rows = [], used = Object.create(null), budget = 400000;
+
+    function feasible(w, depth) {
+      for (var c = 0; c < n; c += 2) {
+        var key = '';
+        for (var d = 0; d < depth; d++) key += rows[d].charAt(c);
+        key += w.charAt(c);
+        if (!idx.prefixes[key]) return false;
+      }
+      return true;
+    }
+
+    function pickColumns() {
+      var cols = [], taken = Object.create(null);
+      rows.forEach(function (w) { taken[w] = true; });
+      for (var c = 0; c < n; c += 2) {
+        var key = '';
+        for (var d = 0; d < k; d++) key += rows[d].charAt(c);
+        var cands = idx.byKey[key];
+        if (!cands) return null;
+        var start = Math.floor(rng() * cands.length), found = null;
+        for (var i = 0; i < cands.length; i++) {
+          var w = cands[(start + i) % cands.length];
+          if (!taken[w]) { found = w; break; }
+        }
+        if (!found) return null;
+        taken[found] = true;
+        cols.push(found);
+      }
+      return cols;
+    }
+
+    function rec(depth, cap) {
+      if (depth === k) return pickColumns();
+      var start = Math.floor(rng() * pool.length), tried = 0;
+      for (var i = 0; i < pool.length && tried < cap; i++) {
+        if (budget-- <= 0) return null;
+        var w = pool[(start + i) % pool.length];
+        if (used[w] || !feasible(w, depth)) continue;
+        tried++;
+        used[w] = true;
+        rows.push(w);
+        var cols = rec(depth + 1, depth === 0 ? cap : Math.max(6, cap >> 1));
+        if (cols) return cols;
+        rows.pop();
+        used[w] = false;
+      }
+      return null;
+    }
+
+    var cols = rec(0, 60);
+    return cols ? { rows: rows.slice(), cols: cols } : null;
+  }
+
+  function buildSolution(n, rows, cols) {
+    var grid = [], r, c;
+    for (r = 0; r < n; r++) {
+      grid.push([]);
+      for (c = 0; c < n; c++) grid[r].push(null);
+    }
+    for (var i = 0; i < rows.length; i++) {
+      for (c = 0; c < n; c++) grid[i * 2][c] = rows[i].charAt(c);
+    }
+    for (var j = 0; j < cols.length; j++) {
+      for (r = 0; r < n; r++) grid[r][j * 2] = cols[j].charAt(r);
+    }
+    return grid;
+  }
+
+  function buildLines(n, grid) {
+    var lines = [], k = (n + 1) / 2, i, c, r, cells;
+    for (i = 0; i < k; i++) {
+      cells = [];
+      for (c = 0; c < n; c++) cells.push([i * 2, c]);
+      lines.push({ id: 'A' + (i + 1), dir: 'across', label: 'Across ' + (i + 1), cells: cells });
+    }
+    for (i = 0; i < k; i++) {
+      cells = [];
+      for (r = 0; r < n; r++) cells.push([r, i * 2]);
+      lines.push({ id: 'D' + (i + 1), dir: 'down', label: 'Down ' + (i + 1), cells: cells });
+    }
+    lines.forEach(function (line) {
+      line.answer = line.cells.map(function (p) { return grid[p[0]][p[1]]; }).join('');
+      var mine = Object.create(null);
+      line.cells.forEach(function (p) { mine[p[0] + ',' + p[1]] = true; });
+      var outside = Object.create(null);
+      for (var rr = 0; rr < n; rr++) {
+        for (var cc = 0; cc < n; cc++) {
+          if (grid[rr][cc] && !mine[rr + ',' + cc]) outside[grid[rr][cc]] = true;
+        }
+      }
+      line.outside = outside;
+    });
+    return lines;
+  }
+
+  /* green: right letter, right place.  orange: elsewhere in this word.
+     red: not in this word, but somewhere else in the grid.  grey: nowhere. */
+  function scoreGuess(guess, answer, outside) {
+    var n = answer.length, marks = new Array(n), counts = Object.create(null), i, ch;
+    for (i = 0; i < n; i++) {
+      ch = answer.charAt(i);
+      counts[ch] = (counts[ch] || 0) + 1;
+    }
+    for (i = 0; i < n; i++) {
+      if (guess.charAt(i) === answer.charAt(i)) {
+        marks[i] = 'green';
+        counts[guess.charAt(i)]--;
+      }
+    }
+    for (i = 0; i < n; i++) {
+      if (marks[i]) continue;
+      ch = guess.charAt(i);
+      if (counts[ch] > 0) { marks[i] = 'orange'; counts[ch]--; }
+      else marks[i] = outside[ch] ? 'red' : 'grey';
+    }
+    return marks;
+  }
+
+  function makePuzzle(diff, seed) {
+    var rng = mulberry32(seed), built = null, tier = diff.tier;
+    var ladder = DATA.tiers.filter(function (t) { return t >= diff.tier; });
+    for (var attempt = 0; attempt < 6 && !built; attempt++) {
+      built = generateGrid(diff.size, tier, rng);
+      if (!built) tier = ladder[Math.min(attempt + 1, ladder.length - 1)];
+    }
+    if (!built) return null;
+    var grid = buildSolution(diff.size, built.rows, built.cols);
+    return {
+      size: diff.size,
+      seed: seed,
+      tier: tier,
+      grid: grid,
+      lines: buildLines(diff.size, grid),
+      words: built.rows.concat(built.cols)
+    };
+  }
+
+  /* ---8<--- END GENERATOR --- */
+
+  /* ---------------------------------------------------------------- view */
+
+  var el = {
+    board: document.getElementById('board'),
+    difficulty: document.getElementById('difficulty'),
+    blurb: document.getElementById('blurb'),
+    guesses: document.getElementById('stat-guesses'),
+    words: document.getElementById('stat-words'),
+    code: document.getElementById('stat-code'),
+    hint: document.getElementById('hint'),
+    endcard: document.getElementById('endcard'),
+    keyboard: document.getElementById('keyboard'),
+    log: document.getElementById('log'),
+    toast: document.getElementById('toast'),
+    help: document.getElementById('help')
+  };
+
+  var BOARD_STYLE = {
+    3: { max: '300px', font: 'clamp(20px, 10vw, 38px)' },
+    5: { max: '420px', font: 'clamp(15px, 6.5vw, 28px)' },
+    7: { max: '520px', font: 'clamp(12px, 4.6vw, 22px)' }
+  };
+  var KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+
+  var game = null;
+  var cells = {};
+  var toastTimer = null;
+
+  function store(key, value) {
+    try {
+      if (value === undefined) return window.localStorage.getItem(key);
+      window.localStorage.setItem(key, value);
+    } catch (e) { /* private browsing, blocked storage: not important */ }
+    return null;
+  }
+
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.hidden = true; }, 1800);
+  }
+
+  function shake() {
+    el.board.classList.remove('shake');
+    void el.board.offsetWidth;
+    el.board.classList.add('shake');
+  }
+
+  function difficultyById(id) {
+    for (var i = 0; i < DIFFICULTIES.length; i++) {
+      if (DIFFICULTIES[i].id === id) return DIFFICULTIES[i];
+    }
+    return DIFFICULTIES[1];
+  }
+
+  function newGame(diffId, seed) {
+    var diff = difficultyById(diffId);
+    if (seed === undefined || seed === null || isNaN(seed)) {
+      seed = Math.floor(Math.random() * 0xFFFFFFFF);
+    }
+    var puzzle = makePuzzle(diff, seed >>> 0);
+    if (!puzzle) { toast('Could not build a puzzle — try again'); return; }
+
+    game = {
+      diff: diff,
+      puzzle: puzzle,
+      state: Object.create(null),     // "r,c" -> {letter, mark, solved}
+      keys: Object.create(null),      // letter -> placed | present | absent
+      guessesLeft: diff.guesses,
+      guessesUsed: 0,
+      log: [],
+      solvedLines: Object.create(null),
+      active: 0,
+      cursor: 0,
+      draft: [],
+      over: false,
+      won: false
+    };
+
+    store('squardle-gb-difficulty', diff.id);
+    try {
+      window.location.hash = diff.id + '-' + (seed >>> 0).toString(36);
+    } catch (e) { /* ignore */ }
+
+    drawBoard();
+    selectLine(0);
+    renderAll();
+  }
+
+  function drawBoard() {
+    var n = game.puzzle.size, style = BOARD_STYLE[n];
+    el.board.innerHTML = '';
+    el.board.style.setProperty('--board-max', style.max);
+    el.board.style.setProperty('--cell-font', style.font);
+    el.board.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+    cells = {};
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        var div = document.createElement('div');
+        var blocked = (r % 2 === 1 && c % 2 === 1);
+        div.className = 'cell' + (blocked ? ' gap' : '');
+        if (!blocked) {
+          div.setAttribute('role', 'gridcell');
+          div.dataset.r = r;
+          div.dataset.c = c;
+          cells[r + ',' + c] = div;
+          div.addEventListener('click', onCellClick);
+        }
+        el.board.appendChild(div);
+      }
+    }
+  }
+
+  function lineAt(r, c, dir) {
+    var lines = game.puzzle.lines;
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].dir !== dir) continue;
+      var cs = lines[i].cells;
+      for (var j = 0; j < cs.length; j++) {
+        if (cs[j][0] === r && cs[j][1] === c) return i;
+      }
+    }
+    return -1;
+  }
+
+  function onCellClick(ev) {
+    if (game.over) return;
+    var r = +ev.currentTarget.dataset.r, c = +ev.currentTarget.dataset.c;
+    var across = lineAt(r, c, 'across'), down = lineAt(r, c, 'down');
+    var pick;
+    if (across >= 0 && down >= 0) {
+      pick = (game.active === across) ? down : (game.active === down ? across
+        : (game.puzzle.lines[game.active].dir === 'down' ? down : across));
+    } else {
+      pick = across >= 0 ? across : down;
+    }
+    var line = game.puzzle.lines[pick], pos = 0;
+    for (var i = 0; i < line.cells.length; i++) {
+      if (line.cells[i][0] === r && line.cells[i][1] === c) pos = i;
+    }
+    selectLine(pick, pos);
+    renderAll();
+  }
+
+  function solvedAt(r, c) {
+    var s = game.state[r + ',' + c];
+    return s && s.solved ? s.letter : null;
+  }
+
+  /* A guess is always typed in full: nothing is pre-filled, so you are free to
+     play a probe word that ignores the letters you have already pinned down. */
+  function selectLine(index, pos) {
+    game.active = index;
+    game.draft = [];
+    for (var i = 0; i < game.puzzle.size; i++) game.draft.push(null);
+    game.cursor = pos === undefined ? 0 : pos;
+  }
+
+  function advance(from, step) {
+    var i = from + step;
+    if (i < 0) return 0;
+    if (i >= game.puzzle.size) return game.puzzle.size - 1;
+    return i;
+  }
+
+  function typeLetter(ch) {
+    if (game.over) return;
+    game.draft[game.cursor] = ch;
+    game.cursor = advance(game.cursor, 1);
+    renderBoard();
+  }
+
+  function backspace() {
+    if (game.over) return;
+    if (game.draft[game.cursor]) {
+      game.draft[game.cursor] = null;
+    } else if (game.cursor > 0) {
+      game.cursor = advance(game.cursor, -1);
+      game.draft[game.cursor] = null;
+    }
+    renderBoard();
+  }
+
+  function submit() {
+    if (game.over) return;
+    var word = '';
+    for (var i = 0; i < game.draft.length; i++) {
+      if (!game.draft[i]) { toast('Not enough letters'); shake(); return; }
+      word += game.draft[i];
+    }
+    if (!isWord(word)) {
+      toast('Not in the British English dictionary');
+      shake();
+      return;
+    }
+    var line = game.puzzle.lines[game.active];
+    var marks = scoreGuess(word, line.answer, line.outside);
+
+    game.guessesUsed++;
+    game.guessesLeft--;
+    game.log.unshift({ id: line.id, word: word, marks: marks });
+
+    line.cells.forEach(function (p, i) {
+      var key = p[0] + ',' + p[1], prev = game.state[key], mark = marks[i];
+      if (prev && prev.solved) return;
+      game.state[key] = {
+        letter: word.charAt(i),
+        mark: mark,
+        solved: mark === 'green'
+      };
+      var ch = word.charAt(i);
+      var rank = { absent: 0, present: 1, placed: 2 };
+      var next = mark === 'green' ? 'placed' : (mark === 'grey' ? 'absent' : 'present');
+      if (!game.keys[ch] || rank[next] > rank[game.keys[ch]]) game.keys[ch] = next;
+    });
+
+    var bonus = 0;
+    game.puzzle.lines.forEach(function (ln) {
+      if (game.solvedLines[ln.id]) return;
+      var done = ln.cells.every(function (p) { return solvedAt(p[0], p[1]); });
+      if (done) {
+        game.solvedLines[ln.id] = true;
+        bonus++;
+      }
+    });
+    if (bonus > 0) {
+      game.guessesLeft += bonus;
+      toast(bonus === 1 ? 'Word solved — +1 guess' : bonus + ' words solved — +' + bonus + ' guesses');
+    }
+
+    var total = game.puzzle.lines.length;
+    var solvedCount = Object.keys(game.solvedLines).length;
+    if (solvedCount === total) {
+      game.over = true;
+      game.won = true;
+    } else if (game.guessesLeft <= 0) {
+      game.over = true;
+      game.guessesLeft = 0;
+      revealAll();
+    }
+
+    if (!game.over) {
+      var next = game.active;
+      if (game.solvedLines[line.id]) {
+        for (var k = 1; k <= game.puzzle.lines.length; k++) {
+          var cand = (game.active + k) % game.puzzle.lines.length;
+          if (!game.solvedLines[game.puzzle.lines[cand].id]) { next = cand; break; }
+        }
+      }
+      selectLine(next);
+    }
+    renderAll();
+  }
+
+  function revealAll() {
+    var n = game.puzzle.size;
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (r % 2 === 1 && c % 2 === 1) continue;
+        var key = r + ',' + c, cur = game.state[key];
+        if (!cur || !cur.solved) {
+          game.state[key] = { letter: game.puzzle.grid[r][c], mark: 'reveal', solved: false };
+        }
+      }
+    }
+  }
+
+  function renderAll() {
+    renderBoard();
+    renderStatus();
+    renderKeyboard();
+    renderLog();
+    renderEnd();
+  }
+
+  function renderBoard() {
+    var n = game.puzzle.size, line = game.puzzle.lines[game.active];
+    var activeKeys = Object.create(null);
+    if (!game.over) {
+      line.cells.forEach(function (p, i) { activeKeys[p[0] + ',' + p[1]] = i; });
+    }
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        var div = cells[r + ',' + c];
+        if (!div) continue;
+        var key = r + ',' + c, st = game.state[key];
+        var classes = ['cell'];
+        var text = '';
+        var pos = activeKeys[key];
+        if (pos !== undefined && game.draft[pos]) {
+          classes.push('draft');
+          text = game.draft[pos];
+        } else if (st && st.solved) {
+          classes.push('mark-green');
+          text = st.letter;
+        } else if (st) {
+          classes.push(st.mark === 'reveal' ? 'reveal' : 'mark-' + st.mark, 'stale');
+          text = st.letter;
+        }
+        if (pos !== undefined) {
+          classes.push('active');
+          if (pos === game.cursor) classes.push('cursor');
+        }
+        div.className = classes.join(' ');
+        if (div.textContent !== text.toUpperCase()) {
+          div.textContent = text.toUpperCase();
+          if (text) {
+            div.classList.remove('pop');
+            void div.offsetWidth;
+            div.classList.add('pop');
+          }
+        }
+      }
+    }
+  }
+
+  function renderStatus() {
+    el.guesses.textContent = game.guessesLeft;
+    el.words.textContent = Object.keys(game.solvedLines).length + '/' + game.puzzle.lines.length;
+    el.code.textContent = game.diff.id.charAt(0).toUpperCase() + '-' + game.puzzle.seed.toString(36);
+    el.blurb.textContent = game.diff.blurb;
+    if (game.over) {
+      el.hint.textContent = '';
+    } else {
+      var line = game.puzzle.lines[game.active];
+      el.hint.textContent = 'Playing ' + line.label.toLowerCase() +
+        ' — type a ' + game.puzzle.size + '-letter word, then Enter.';
+    }
+  }
+
+  function renderKeyboard() {
+    if (!el.keyboard.childNodes.length) {
+      KEY_ROWS.forEach(function (row, idx) {
+        var div = document.createElement('div');
+        div.className = 'krow';
+        if (idx === 2) div.appendChild(makeKey('Enter', 'wide'));
+        row.split('').forEach(function (ch) { div.appendChild(makeKey(ch, '')); });
+        if (idx === 2) div.appendChild(makeKey('⌫', 'wide'));
+        el.keyboard.appendChild(div);
+      });
+    }
+    var keys = el.keyboard.querySelectorAll('.key[data-key]');
+    for (var i = 0; i < keys.length; i++) {
+      var ch = keys[i].dataset.key;
+      if (ch.length !== 1) continue;
+      var state = game.keys[ch];
+      keys[i].className = 'key' + (state ? ' state-' + state : '');
+    }
+  }
+
+  function makeKey(label, extra) {
+    var b = document.createElement('button');
+    b.className = 'key' + (extra ? ' ' + extra : '');
+    b.type = 'button';
+    b.textContent = label;
+    b.dataset.key = label;
+    b.addEventListener('click', function () {
+      b.blur();  // otherwise the next physical Enter re-clicks this key
+      if (label === 'Enter') submit();
+      else if (label === '⌫') backspace();
+      else typeLetter(label);
+    });
+    return b;
+  }
+
+  function renderLog() {
+    el.log.innerHTML = '';
+    if (!game.log.length) {
+      var p = document.createElement('div');
+      p.className = 'empty-log';
+      p.textContent = 'No guesses yet.';
+      el.log.appendChild(p);
+      return;
+    }
+    game.log.forEach(function (entry) {
+      var row = document.createElement('div');
+      row.className = 'log-row';
+      var tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = entry.id;
+      row.appendChild(tag);
+      var chips = document.createElement('span');
+      chips.className = 'chips';
+      entry.word.split('').forEach(function (ch, i) {
+        var chip = document.createElement('span');
+        chip.className = 'chip mark-' + entry.marks[i];
+        chip.textContent = ch;
+        chips.appendChild(chip);
+      });
+      row.appendChild(chips);
+      el.log.appendChild(row);
+    });
+  }
+
+  function renderEnd() {
+    if (!game.over) { el.endcard.hidden = true; return; }
+    el.endcard.hidden = false;
+    el.endcard.innerHTML = '';
+    var h = document.createElement('h2');
+    var p = document.createElement('p');
+    if (game.won) {
+      h.textContent = 'Solved!';
+      p.textContent = 'All ' + game.puzzle.lines.length + ' words in ' + game.guessesUsed +
+        ' guess' + (game.guessesUsed === 1 ? '' : 'es') + '.';
+    } else {
+      h.textContent = 'Out of guesses';
+      p.innerHTML = 'The grid was: <span class="words">' + game.puzzle.words.join(', ') + '</span>';
+    }
+    var btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = 'New puzzle';
+    btn.addEventListener('click', function () { this.blur(); newGame(game.diff.id); });
+    el.endcard.appendChild(h);
+    el.endcard.appendChild(p);
+    el.endcard.appendChild(btn);
+  }
+
+  /* ------------------------------------------------------------- wiring */
+
+  DIFFICULTIES.forEach(function (d) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = d.label;
+    b.dataset.diff = d.id;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function () {
+      b.blur();
+      setDifficultyButtons(d.id);
+      newGame(d.id);
+    });
+    el.difficulty.appendChild(b);
+  });
+
+  function setDifficultyButtons(id) {
+    var bs = el.difficulty.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].setAttribute('aria-pressed', String(bs[i].dataset.diff === id));
+    }
+  }
+
+  document.getElementById('new-game').addEventListener('click', function () {
+    this.blur();
+    newGame(game.diff.id);
+  });
+  document.getElementById('help-btn').addEventListener('click', function () {
+    el.help.hidden = false;
+  });
+  document.getElementById('help-close').addEventListener('click', function () {
+    el.help.hidden = true;
+  });
+  el.help.addEventListener('click', function (ev) {
+    if (ev.target === el.help) el.help.hidden = true;
+  });
+
+  var helpList = document.getElementById('help-difficulty');
+  DIFFICULTIES.forEach(function (d) {
+    var li = document.createElement('li');
+    li.innerHTML = '<b>' + d.label + '</b> — ' + d.blurb + ', ' + d.guesses + ' guesses.';
+    helpList.appendChild(li);
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (!el.help.hidden) {
+      if (ev.key === 'Escape') el.help.hidden = true;
+      return;
+    }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    var k = ev.key;
+    if (k === 'Enter') { ev.preventDefault(); submit(); }
+    else if (k === 'Backspace') { ev.preventDefault(); backspace(); }
+    else if (/^[a-zA-Z]$/.test(k)) { ev.preventDefault(); typeLetter(k.toLowerCase()); }
+    else if (k === 'ArrowRight' || k === 'ArrowDown') {
+      ev.preventDefault();
+      game.cursor = advance(game.cursor, 1);
+      renderBoard();
+    } else if (k === 'ArrowLeft' || k === 'ArrowUp') {
+      ev.preventDefault();
+      game.cursor = advance(game.cursor, -1);
+      renderBoard();
+    } else if (k === 'Tab') {
+      ev.preventDefault();
+      var n = game.puzzle.lines.length;
+      for (var i = 1; i <= n; i++) {
+        var cand = (game.active + i) % n;
+        if (!game.solvedLines[game.puzzle.lines[cand].id]) { selectLine(cand); break; }
+      }
+      renderAll();
+    }
+  });
+
+  /* Start: #difficulty-seed in the URL replays an exact puzzle. */
+  function boot() {
+    var hash = (window.location.hash || '').replace(/^#/, '');
+    var m = /^([a-z]+)-([0-9a-z]+)$/.exec(hash);
+    var diffId = store('squardle-gb-difficulty') || 'medium';
+    var seed;
+    if (m && difficultyById(m[1]).id === m[1]) {
+      diffId = m[1];
+      seed = parseInt(m[2], 36);
+    }
+    setDifficultyButtons(diffId);
+    newGame(diffId, seed);
+  }
+
+  boot();
+}());
+</script>
