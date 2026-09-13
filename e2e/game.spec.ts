@@ -239,6 +239,32 @@ test.describe('help', () => {
   });
 });
 
+test.describe('definitions', () => {
+  test('a word you have found says what it means, and where it was', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('easy', 7);
+
+    // Not every word is in WordNet, so take one that is.
+    const { define } = await import('../src/model/definitions');
+    const word = puzzle.required.find((candidate) => define(candidate) !== null);
+    expect(word, 'a defined word on this grid').toBeTruthy();
+    if (!word) return;
+    const meaning = define(word);
+
+    await game.type(word);
+    await page.locator('[data-slot="found"]').first().click();
+
+    const card = page.locator('#definition');
+    await expect(card).toContainText(word);
+    await expect(card).toContainText(meaning?.text.replace(/…$/, '') ?? '');
+    await expect(card).toContainText(meaning?.partOfSpeech ?? '');
+    expect(await game.lit()).toBeGreaterThan(0); // traced on the board as well
+
+    await page.click('#definition button');
+    await expect(card).toHaveCount(0);
+  });
+});
+
 test.describe('the theme', () => {
   test('follows the device until told otherwise, then sticks', async ({ page }) => {
     const game = new GamePage(page);

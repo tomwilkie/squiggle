@@ -54,11 +54,17 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode }
 
         <h3>The list and the bonuses</h3>
         <p>
-          The panel shows a slot for every word you still need, grouped by length.{' '}
-          <b className={styles.tag}>Bonus words</b> are real words you can trace that are too
-          obscure for the list — worth finding, but not needed to finish the grid. Only British
-          spellings count: <em>colour</em>, <em>realise</em>, <em>kerb</em>.
+          The panel shows a slot for every word you still need, grouped by length. If it is a word
+          in a British dictionary and it is on the grid, it is on the list — nothing real is left
+          off.
         </p>
+        <p>
+          <b className={styles.tag}>Bonus words</b> are what a British dictionary leaves out but you
+          might well spot anyway: American spellings, names and places, slang, abbreviations. They
+          are counted separately and never needed to finish a grid, so <em>colour</em> is on the
+          list and <em>color</em> is a bonus.
+        </p>
+        <p>Click any word you have found to see what it means, and where it was on the grid.</p>
 
         <h3>Help as you go</h3>
         <table className={styles.tiers}>

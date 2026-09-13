@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F8** for the rounds of feedback that followed.
+**F1**–**F9** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -31,6 +31,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R15 | Bonus words are things outside an English dictionary — slang, proper nouns, American spellings — not dictionary words the generator chose to leave off the list | F7                                                  |
 | R16 | The counts on the tiles should be bigger                                                                                                                        | F8                                                  |
 | R17 | A light / dark toggle                                                                                                                                           | F8                                                  |
+| R18 | Clicking a word in the list brings up its definition                                                                                                            | F9                                                  |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -146,6 +147,26 @@ they stay out of the tiles' text content and nothing downstream has to know abou
 The fade (R12) is the same per-tile count asking a different question, and is not gated
 behind a tier: the generator guarantees every letter starts out in at least one word, so the
 board can only fade as the list empties.
+
+## Definitions (R18)
+
+Clicking a word you have found does two things: traces it on the board, as it always did, and
+says what it means, in a card at the top of the panel.
+
+The definitions ship with the game. An API would have been less work, but the page runs in
+contexts that block outbound requests entirely, and a feature that only works on some
+deployments is worse than none. So `scripts/build_definitions.py` maps every word the game
+knows onto [WordNet](https://wordnet.princeton.edu/): as it stands, through WordNet's own
+exception lists, by stripping a suffix, and by undoing British spelling, which WordNet does
+not have (`colour` → `color`, `realised` → `realized`, `theatres` → `theaters`). The most
+common sense wins, examples are dropped, and anything past 90 characters is cut at a word
+boundary. That covers 97,926 of the 122,235 words; the rest say so plainly.
+
+The glosses are stored once and referenced by id from lists running parallel to the word
+lists, so the dozen words sharing a definition cost a few bytes each rather than a line
+apiece. At about 3MB it is more than twice the rest of the game, so it is loaded on the first
+lookup rather than at startup — its own chunk in the normal build, deferred inside the
+single-file one.
 
 ## Help you ask for
 

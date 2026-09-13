@@ -1,15 +1,17 @@
 import { bonusSlots, slotGroups, type GameState, type Slot } from '../model/game';
 import { help } from '../model/game';
 import { formatClock } from '../controller/useElapsed';
+import type { DefinitionController } from '../controller/useDefinition';
 import styles from './WordPanel.module.css';
 
 interface Props {
   readonly state: GameState;
   readonly found: number;
+  readonly definition: DefinitionController;
   readonly onShowWord: (word: string) => void;
 }
 
-export function WordPanel({ state, found, onShowWord }: Props) {
+export function WordPanel({ state, found, definition, onShowWord }: Props) {
   const total = state.puzzle.required.length;
   const open = help(state);
   const given = state.given.size;
@@ -34,6 +36,8 @@ export function WordPanel({ state, found, onShowWord }: Props) {
           </p>
         )}
       </div>
+
+      {definition.entry && <DefinitionCard definition={definition} />}
 
       {state.status !== 'playing' && <EndCard state={state} found={found} />}
 
@@ -121,6 +125,35 @@ function SlotChip({
         {slot.text}
       </button>
     </li>
+  );
+}
+
+function DefinitionCard({ definition }: { readonly definition: DefinitionController }) {
+  const entry = definition.entry;
+  if (!entry) return null;
+  const found = entry.definition;
+  return (
+    <div className={styles.definition} id="definition">
+      <div className={styles.definitionBody}>
+        <span className={styles.definitionWord}>{entry.word}</span>
+        {found && <span className={styles.partOfSpeech}>{found.partOfSpeech}</span>}
+        <p className={`${styles.definitionText} ${found ? '' : styles.missing}`}>
+          {found
+            ? found.text
+            : found === null
+              ? 'No definition to hand for that one.'
+              : 'Looking it up…'}
+        </p>
+      </div>
+      <button
+        type="button"
+        className={styles.dismiss}
+        aria-label="Close the definition"
+        onClick={definition.dismiss}
+      >
+        ×
+      </button>
+    </div>
   );
 }
 

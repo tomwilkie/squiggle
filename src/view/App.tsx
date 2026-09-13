@@ -3,6 +3,7 @@ import { copyText, shareUrl } from '../controller/clipboard';
 import { useElapsed, formatClock } from '../controller/useElapsed';
 import { useEntry } from '../controller/useEntry';
 import { useFlash } from '../controller/useFlash';
+import { useDefinition } from '../controller/useDefinition';
 import { useGame } from '../controller/useGame';
 import { useTheme } from '../controller/useTheme';
 import { useToast } from '../controller/useToast';
@@ -19,6 +20,7 @@ export function App() {
   const toast = useToast();
   const game = useGame(toast.show);
   const theme = useTheme();
+  const definition = useDefinition();
   const [helpOpen, setHelpOpen] = useState(false);
 
   const state = game.state;
@@ -138,7 +140,19 @@ export function App() {
           )}
         </div>
 
-        {state && <WordPanel state={state} found={found} onShowWord={entry.showWord} />}
+        {state && (
+          <WordPanel
+            state={state}
+            found={found}
+            definition={definition}
+            onShowWord={(word) => {
+              /* Clicking a word does both: traces it on the board, and says
+                 what it means. */
+              definition.show(word);
+              entry.showWord(word);
+            }}
+          />
+        )}
       </div>
 
       <Footer />

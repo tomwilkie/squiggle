@@ -34,6 +34,9 @@ remaining word opens. Letters no remaining word runs through fade out, so a fini
 faded away entirely. **Hint** gives one more letter of the word you are closest to, and
 **Reveal a word** traces out a whole word of six letters or fewer.
 
+Click any word you have found to see what it means and where it was on the grid — definitions
+ship with the game, so they work with no network at all.
+
 Turn the board with ↺ and ↻ (or `[` and `]`) — the letters stay upright, but words you kept
 missing downwards start reading across. The ◐ button cycles the theme between following your
 device, light and dark.
@@ -84,7 +87,7 @@ renders what it is given.
 `npm run test:e2e` needs browsers: `npx playwright install chromium`. The pinned Playwright
 version matches the Chromium available in the environment this was developed in.
 
-## The dictionary
+## The dictionaries
 
 `src/data/words.ts` is generated from [SCOWL](http://wordlist.sourceforge.net/) (Spell
 Checker Oriented Word Lists), copyright 2000–2020 Kevin Atkinson, used under its permissive
@@ -97,10 +100,22 @@ dictionary leaves out becomes a bonus word instead: `american-words` and SCOWL's
 alternates. Anything that turns out to be a British word after all is dropped from the bonus
 list, so the two never overlap.
 
-To rebuild it from a SCOWL release:
+Definitions come from [WordNet](https://wordnet.princeton.edu/) 3.0, copyright Princeton
+University — see `scripts/COPYRIGHT-WORDNET.txt`. `scripts/build_definitions.py` maps the
+game's words onto WordNet entries, undoing British spelling and inflections to find them, and
+covers about 80% of the list.
+
+To rebuild the word lists from a SCOWL release:
 
 ```sh
 curl -O http://archive.ubuntu.com/ubuntu/pool/main/s/scowl/scowl_2020.12.07.orig.tar.gz
 tar xzf scowl_2020.12.07.orig.tar.gz
 python3 scripts/build_wordlists.py scowl-2020.12.07/final
+```
+
+And the definitions from a WordNet release:
+
+```sh
+apt-get download wordnet-base && dpkg-deb -x wordnet-base_*.deb wn
+python3 scripts/build_definitions.py wn/usr/share/wordnet
 ```

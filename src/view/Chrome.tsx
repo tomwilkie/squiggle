@@ -231,7 +231,11 @@ export function Footer() {
         SCOWL
       </a>{' '}
       (British English), copyright 2000–2020 Kevin Atkinson, used under the SCOWL permissive
-      licence.
+      licence. Definitions from{' '}
+      <a href="https://wordnet.princeton.edu/" target="_blank" rel="noopener">
+        WordNet
+      </a>
+      , copyright Princeton University.
     </footer>
   );
 }

@@ -21,12 +21,21 @@ export default defineConfig(({ mode }) => {
       outDir: single ? 'dist-single' : 'dist',
       cssMinify: true,
       sourcemap: !single,
-      // The dictionary alone is a megabyte; warning about it every build is noise.
-      chunkSizeWarningLimit: 1500,
+      // The dictionary and the definitions are large by design, and both are
+      // in chunks of their own; warning about them every build is noise.
+      chunkSizeWarningLimit: 3500,
       rollupOptions: {
         output: single
           ? { inlineDynamicImports: true }
-          : { manualChunks: (id: string) => (id.includes('src/data/') ? 'words' : undefined) },
+          : {
+              manualChunks: (id: string) => {
+                // Definitions are loaded only when one is asked for, so they
+                // must not be swept in with the dictionary.
+                if (id.includes('src/data/definitions')) return 'definitions';
+                if (id.includes('src/data/')) return 'words';
+                return undefined;
+              },
+            },
       },
     },
     test: {
