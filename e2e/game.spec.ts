@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { GamePage } from './gamePage';
 
-/** A 4x4 grid with an eleven-letter word, so every opening shape shows up. */
-const SEED = 20260226;
+/** A 4x4 grid with a nine-letter word, so every opening shape shows up. */
+const SEED = 20260231;
 
 test.describe('a grid', () => {
   test('deals the grid its code names, and starts empty', async ({ page }) => {
@@ -143,6 +143,13 @@ test.describe('help', () => {
     const game = new GamePage(page);
     const puzzle = await game.open('medium', SEED);
     const words = puzzle.required;
+    /* One word of each length class is kept out of play, so there is always
+       something left to check the opening shapes against. */
+    const held = [
+      words.find((w) => w.length <= 5),
+      words.find((w) => w.length >= 6 && w.length <= 8),
+      words.find((w) => w.length >= 9),
+    ].filter((word): word is string => word !== undefined);
     const gotten = new Set<string>();
     const owed = (attribute: 'starts' | 'uses') =>
       words.reduce(
@@ -159,7 +166,7 @@ test.describe('help', () => {
     const playUpTo = async (target: number) => {
       for (const word of words) {
         if (gotten.size >= target) break;
-        if (gotten.has(word)) continue;
+        if (gotten.has(word) || held.includes(word)) continue;
         await game.type(word);
         gotten.add(word);
       }
@@ -178,17 +185,16 @@ test.describe('help', () => {
 
     await playUpTo(Math.ceil((words.length * 2) / 3));
     const slots = await page.locator('[data-slot], li').allTextContents();
-    const left = words.filter((word) => !gotten.has(word));
     const shapes: [string, string | undefined, (word: string) => string][] = [
-      ['short', left.find((w) => w.length <= 5), (w) => w[0] + '•'.repeat(w.length - 1)],
+      ['short', held.find((w) => w.length <= 5), (w) => w[0] + '•'.repeat(w.length - 1)],
       [
         'longer',
-        left.find((w) => w.length >= 6 && w.length <= 8),
+        held.find((w) => w.length >= 6 && w.length <= 8),
         (w) => w.slice(0, 2) + '•'.repeat(w.length - 2),
       ],
       [
         'longest',
-        left.find((w) => w.length >= 9),
+        held.find((w) => w.length >= 9),
         (w) => `${w.slice(0, 2)}${'•'.repeat(w.length - 4)}${w.slice(-2)}`,
       ],
     ];
@@ -293,7 +299,7 @@ test.describe('finishing', () => {
 
 test.describe('every difficulty', () => {
   for (const [id, size] of [
-    ['easy', 4],
+    ['easy', 3],
     ['medium', 4],
     ['hard', 5],
     ['expert', 6],

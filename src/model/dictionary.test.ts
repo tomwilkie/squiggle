@@ -12,20 +12,32 @@ describe('the dictionary', () => {
     ['plough', 'plow'],
     ['pyjamas', 'pajamas'],
     ['jewellery', 'jewelry'],
-  ])('has %s and not %s', (british, american) => {
-    expect(dictionary().has(british)).toBe(true);
-    expect(dictionary().has(american)).toBe(false);
+  ])('lists %s but treats %s as a bonus word', (british, american) => {
+    expect(dictionary().isBritish(british)).toBe(true);
+    expect(dictionary().isBritish(american)).toBe(false);
+    // Still known, so typing it is answered as a word rather than as nonsense.
+    expect(dictionary().has(american)).toBe(true);
   });
 
+  // sulfur is a variant spelling here: sulphur is the one on a word list.
+  it.each(['omsk', 'bette', 'admin', 'afaik', 'abbr', 'sulfur'])(
+    'knows %s as a bonus word only',
+    (word) => {
+      expect(dictionary().has(word)).toBe(true);
+      expect(dictionary().isBritish(word)).toBe(false);
+    },
+  );
+
   it('keeps words that are spelt the same either side of the Atlantic', () => {
-    for (const word of ['kerb', 'pavement', 'aluminium', 'sulfur']) {
-      expect(dictionary().has(word), word).toBe(true);
+    for (const word of ['kerb', 'pavement', 'aluminium', 'sulphur']) {
+      expect(dictionary().isBritish(word), word).toBe(true);
     }
   });
 
   it('holds the whole shipped list', () => {
     expect(dictionary().words.length).toBeGreaterThan(100_000);
-    expect(dictionary().anchors.length).toBeGreaterThan(30_000);
+    expect(dictionary().anchorsUpTo(35).length).toBeGreaterThan(30_000);
+    expect(dictionary().anchorsUpTo(20).length).toBeLessThan(dictionary().anchorsUpTo(35).length);
   });
 
   it('masks the letters of each word', () => {

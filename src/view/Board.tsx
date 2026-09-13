@@ -7,6 +7,7 @@ import { Toast } from './Chrome';
 import styles from './Board.module.css';
 
 const BOARD_SIZES: Record<number, { max: string; font: string }> = {
+  3: { max: '320px', font: 'clamp(30px, 14vw, 52px)' },
   4: { max: '400px', font: 'clamp(24px, 11vw, 40px)' },
   5: { max: '460px', font: 'clamp(19px, 8.5vw, 34px)' },
   6: { max: '520px', font: 'clamp(16px, 7vw, 30px)' },

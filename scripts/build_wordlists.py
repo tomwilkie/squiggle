@@ -24,9 +24,28 @@ TIERS = [20, 35, 50, 70]
 # american-*, canadian-*, british_z-* (the -ize spellings), plus every
 # proper-name, upper-case, abbreviation, contraction and special list.
 ANSWER_CATS = ["english-words", "british-words"]
-# Only the *British* variant lists: SCOWL's plain "variant_N-words" lists carry
-# American spellings (color, favorite), which have no business here.
-GUESS_CATS = ANSWER_CATS + ["british_variant_1-words", "british_variant_2-words"]
+
+# Bonus words are the things a British dictionary leaves out but a player may
+# well spot: American spellings, names, slang and abbreviations.  Anything that
+# turns out to be a British word after all is dropped from here.
+BONUS_CATS = [
+    "american-words",
+    "variant_1-words",
+    "variant_2-words",
+    "variant_3-words",
+    "british_variant_1-words",
+    "british_variant_2-words",
+    "british_z-words",
+    "english-proper-names",
+    "american-proper-names",
+    "english-upper",
+    "british-upper",
+    "english-abbreviations",
+    "british-abbreviations",
+    "special-hacker",
+]
+# Names and acronyms get obscure fast, so they stop at the middle levels.
+BONUS_LEVELS = [10, 20, 35, 40, 50]
 
 # Squaredle-style play: words are four letters or longer, and a word can be no
 # longer than the number of cells in the biggest grid.
@@ -42,13 +61,14 @@ def read_list(final_dir, cat, level):
         return [w.strip() for w in fh if w.strip()]
 
 
-def collect(final_dir, cats):
+def collect(final_dir, cats, levels=None):
     """word -> tier (the first TIER at which the word appears)."""
     tier_of = {}
-    for level in LEVELS:
+    for level in levels or LEVELS:
         tier = next(t for t in TIERS if t >= level)
         for cat in cats:
             for word in read_list(final_dir, cat, level):
+                word = word.lower()
                 if len(word) not in LENGTHS or not WORD_RE.match(word):
                     continue
                 if word not in tier_of:
@@ -61,15 +81,15 @@ def main():
     out_path = sys.argv[2] if len(sys.argv) > 2 else os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "data", "words.ts")
     answers = collect(final_dir, ANSWER_CATS)
-    guesses = collect(final_dir, GUESS_CATS)
+    bonuses = collect(final_dir, BONUS_CATS, BONUS_LEVELS)
 
     # One flat list per tier, sorted, whatever the length: the game filters by
     # what will fit on the grid, not by a fixed word length.
     by_tier = {t: [] for t in TIERS}
     for word, tier in answers.items():
         by_tier[tier].append(word)
-    # Words only the variant lists know about are never required, only bonuses.
-    bonus_only = sorted(w for w in guesses if w not in answers)
+    # Whatever is also a British word belongs on the list, not in the bonuses.
+    bonus_only = sorted(w for w in bonuses if w not in answers)
 
     for words in by_tier.values():
         for word in words:
@@ -90,7 +110,8 @@ def main():
         lines.append("  %d: '%s'," % (tier, " ".join(sorted(by_tier[tier]))))
     lines.append("};")
     lines.append("")
-    lines.append("/** Accepted as bonus words, never required. */")
+    lines.append("/** Outside a British dictionary but worth spotting: American")
+    lines.append(" *  spellings, names, slang, abbreviations. Never required. */")
     lines.append("export const BONUS_ONLY = '%s';" % " ".join(bonus_only))
     lines.append("")
 

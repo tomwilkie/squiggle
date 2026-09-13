@@ -16,7 +16,7 @@ import {
 } from './game';
 import { buildPuzzle } from './testFixtures';
 
-const puzzle = buildPuzzle('medium', 20260226);
+const puzzle = buildPuzzle('medium', 20260231);
 const T0 = 1_700_000_000_000;
 
 const play = (state: GameState, word: string, now = T0) =>
@@ -27,8 +27,8 @@ const playAll = (state: GameState, words: readonly string[]) =>
 
 describe('the fixture grid', () => {
   it('is the one the tests were written against', () => {
-    expect(puzzle.anchor).toBe('progression');
-    expect(puzzle.required.length).toBe(27);
+    expect(puzzle.anchor).toBe('debugging');
+    expect(puzzle.required.length).toBe(53);
   });
 });
 

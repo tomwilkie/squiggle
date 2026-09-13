@@ -22,9 +22,11 @@ touching squares that never reuses a square. Words must be four letters or longe
 across the letters, or type the word and press Enter; typing highlights the path as it goes,
 so you can see whether it exists.
 
-The panel lists a slot for every word you still need, grouped by length. **Bonus words** are
-real words you can trace that are too obscure for the list: worth finding, but not needed to
-finish the grid.
+The panel lists a slot for every word you still need, grouped by length. If it is a word in a
+British dictionary and it is on the grid, it is on the list — nothing real is left off.
+**Bonus words** are what a British dictionary leaves out but you might well spot anyway:
+American spellings, names and places, slang, abbreviations. They are counted separately and
+never needed to finish a grid, so `colour` is on the list and `color` is a bonus.
 
 Help arrives as the grid fills up: a third of the way in, each letter shows how many words
 start on it; at halfway, how many run through it; at two thirds, the list shows how every
@@ -35,12 +37,12 @@ faded away entirely. **Hint** gives one more letter of the word you are closest 
 Turn the board with ↺ and ↻ (or `[` and `]`) — the letters stay upright, but words you kept
 missing downwards start reading across.
 
-| Difficulty | Grid          | Vocabulary                 | Words to find |
-| ---------- | ------------- | -------------------------- | ------------- |
-| Easy       | 4×4           | everyday only (SCOWL ≤ 20) | ~20           |
-| Medium     | 4×4           | wider (SCOWL ≤ 35)         | ~35           |
-| Hard       | 5×5, 4 blanks | wider (SCOWL ≤ 35)         | ~65           |
-| Expert     | 6×6, 9 blanks | wider (SCOWL ≤ 35)         | 100+          |
+| Difficulty | Grid          | Words to find |
+| ---------- | ------------- | ------------- |
+| Easy       | 3×3           | 12–28         |
+| Medium     | 4×4           | 45–80         |
+| Hard       | 5×5, 4 blanks | 90–150        |
+| Expert     | 6×6, 6 blanks | 150–260       |
 
 Grids are seeded. Click the grid code beside the board to copy a link that rebuilds that
 exact grid, and paste a bare code into the box in _How to play_ if you are handed one on its
@@ -85,13 +87,14 @@ version matches the Chromium available in the environment this was developed in.
 
 `src/data/words.ts` is generated from [SCOWL](http://wordlist.sourceforge.net/) (Spell
 Checker Oriented Word Lists), copyright 2000–2020 Kevin Atkinson, used under its permissive
-licence — see `scripts/COPYRIGHT-SCOWL.txt`. 112,245 words.
+licence — see `scripts/COPYRIGHT-SCOWL.txt`. 122,235 words.
 
-Only the `english-words` and `british-words` lists supply words to find, so American
-spellings are excluded by construction; the `british_variant_*` lists are accepted as bonus
-words. SCOWL's plain `variant_*` lists are deliberately _not_ used — they carry American
-spellings. Proper names, abbreviations, contractions, Roman numerals and the `-ize`
-(`british_z`) spellings are all left out.
+The `english-words` and `british-words` lists supply the words to find. Everything a British
+dictionary leaves out becomes a bonus word instead: `american-words` and SCOWL's plain
+`variant_*` lists (American spellings), proper names, upper-case initialisms, abbreviations,
+`special-hacker` (slang), the `-ize` (`british_z`) spellings, and the `british_variant_*`
+alternates. Anything that turns out to be a British word after all is dropped from the bonus
+list, so the two never overlap.
 
 To rebuild it from a SCOWL release:
 

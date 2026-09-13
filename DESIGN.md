@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F5** for the rounds of feedback that followed.
+**F1**–**F7** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -26,10 +26,13 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R10 | After a further number, each tile shows how many words it is **included in** — both as small numbers in the tiles                                               | F4                                                  |
 | R11 | At around two thirds found, the list shows what each remaining word begins with: one letter, two for longer words, and a couple at the end for really long ones | F4                                                  |
 | R12 | Letters fade out once they are used up — in no remaining unfound word                                                                                           | F5                                                  |
+| R13 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout                                          | F6                                                  |
+| R14 | Easy is a 3×3 grid                                                                                                                                              | F7                                                  |
+| R15 | Bonus words are things outside an English dictionary — slang, proper nouns, American spellings — not dictionary words the generator chose to leave off the list | F7                                                  |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
-bonus words (R2 makes a large dictionary available, and finding a real word that is not on
-the list should not be punished), a per-letter hint, give up, a timer, saved progress, and a
+bonus words (R2 makes a large dictionary available, and finding a word outside it should not
+be punished), a per-letter hint, give up, a timer, saved progress, and a
 way to play a board code that arrives without a working link (R6 cannot rely on the fragment
 surviving every context — see _Sharing_).
 
@@ -40,11 +43,18 @@ never reuses a square, and must be four letters or longer. Words are entered by 
 across the letters or by typing and pressing Enter; typing highlights the path as it goes,
 so you can see whether it exists.
 
-Words are split in two by how common they are:
+Words are split in two by whether a British dictionary has them (R15):
 
-- **listed words** — what you must find to clear the grid, shown as slots grouped by length;
-- **bonus words** — traceable and real, but too obscure for the list. They are counted
-  separately and never required.
+- **listed words** — every British word that can be traced on the grid, shown as slots
+  grouped by length. If it is real and it is there, it is on the list: nothing traceable is
+  left off as an afterthought;
+- **bonus words** — what the dictionary leaves out but a player may well spot: American
+  spellings, names and places, slang, abbreviations. Counted separately, never required.
+
+That split is why difficulty no longer varies the vocabulary. An earlier version listed words
+up to a commonness level and made the rest bonuses, which meant the bonus bucket was really
+"the words the generator decided not to ask you for" — arbitrary from the player's side, and
+the thing R15 rules out.
 
 Every letter in a grid belongs to at least one listed word (see _Generation_), so the board
 holds no dead weight. As the list empties, letters that no remaining word runs through fade
@@ -53,32 +63,37 @@ word may want it.
 
 ## Difficulty (R3)
 
-Difficulty sets the grid, how many squares are blanked out, and how obscure a word may be
-before it drops from the list to a bonus.
+Difficulty is the shape of the board, how much of it is blanked out, and how many words that
+works out to.
 
-|        | Grid | Blanks | Listed vocabulary     | Words to find |
+|        | Grid | Blanks | Anchor vocabulary     | Words to find |
 | ------ | ---- | ------ | --------------------- | ------------- |
-| Easy   | 4×4  | 0      | SCOWL ≤ 20 (everyday) | 10–28         |
-| Medium | 4×4  | 0      | SCOWL ≤ 35            | 22–45         |
-| Hard   | 5×5  | 4      | SCOWL ≤ 35            | 45–90         |
-| Expert | 6×6  | 9      | SCOWL ≤ 35            | 80–200        |
+| Easy   | 3×3  | 0      | SCOWL ≤ 20 (everyday) | 12–28         |
+| Medium | 4×4  | 0      | SCOWL ≤ 35            | 45–80         |
+| Hard   | 5×5  | 4      | SCOWL ≤ 35            | 90–150        |
+| Expert | 6×6  | 6      | SCOWL ≤ 35            | 150–260       |
 
 Grids outside the word-count band are thrown away and regenerated, so a difficulty means a
-predictable sitting rather than a lucky dip.
+predictable sitting rather than a lucky dip. The commonness level only bounds the long word
+each grid is built around, which keeps that word familiar without hiding anything from a
+list.
 
 ## Dictionary (R2)
 
 Generated from [SCOWL](http://wordlist.sourceforge.net/) into `src/data/words.ts` by
-`scripts/build_wordlists.py`. 112,245 words.
+`scripts/build_wordlists.py`. 122,235 words, in two sets that never overlap.
 
-- **In:** `english-words` and `british-words` supply listed words; `british_variant_*` are
-  accepted as bonus words only.
-- **Out:** `american-words`, `british_z` (the `-ize` spellings), and — the subtle one —
-  SCOWL's plain `variant_*` lists, which carry `color` and `favorite`. Also out: proper
-  names, abbreviations, contractions, Roman numerals.
-- SCOWL's size levels (10, 20, 35, 50, 70) double as a commonness ranking. That ranking is
-  the difficulty axis: a word at or below the difficulty's tier is listed, anything rarer is
-  a bonus.
+- **The list:** `english-words` and `british-words`, at every commonness level.
+- **The bonuses (R15):** `american-words` and SCOWL's plain `variant_*` lists (American
+  spellings), proper names, upper-case initialisms, abbreviations, `special-hacker` (slang),
+  the `-ize` (`british_z`) spellings, and the `british_variant_*` alternates — each
+  lower-cased, and dropped again if it turns out to be a British word after all. Names and
+  initialisms stop at the middle SCOWL levels, where they are still recognisable.
+- SCOWL's size levels (10, 20, 35, 50, 70) double as a commonness ranking. It no longer
+  decides whether a word counts, only which words a grid is built around.
+- The dictionary answers two questions, and the difference matters: `isBritish` decides
+  whether a word belongs on a list, `has` whether the game knows the word at all — which is
+  what tells "not a word" from "a word, but not on this grid".
 
 ## Generation
 
@@ -92,7 +107,7 @@ Given a difficulty and a seed:
 3. **Fill** the rest from the letter frequencies of common words.
 4. **Solve**: index the dictionary by which letters each word needs, keep only the words this
    grid could possibly spell, and walk that trie over the board, collecting every traceable
-   word with the path that spells it.
+   word with the path that spells it. British words go on the list; the rest are bonuses.
 5. **Repair**: any square that no listed word passes through gets a new letter — leaning
    vowel when its neighbours are consonants and the other way round — and the grid is solved
    again. Squares carrying the anchor are left alone. Up to 25 rounds.
@@ -227,7 +242,7 @@ Three details worth naming:
   `::after` without landing in the tile's text content.
 - **The word data is a generated TypeScript module**, not JSON. Every toolchain in the project
   imports it without a loader, and the words arrive as four string literals rather than as
-  112,245 object keys.
+  122,235 object keys.
 
 ## Building
 

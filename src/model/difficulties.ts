@@ -1,47 +1,50 @@
 import type { Difficulty, DifficultyId } from './types';
 
-/** Difficulty sets the grid, how much of it is blanked out, and how obscure a
-    word may be before it drops off the list and becomes a bonus. */
+/**
+ * Difficulty is the shape of the board and how much of it is blanked out. Every
+ * British word on a grid is on its list whatever the difficulty, so the word
+ * count is steered by the band rather than by hiding words from you.
+ */
 export const DIFFICULTIES: readonly Difficulty[] = [
   {
     id: 'easy',
     label: 'Easy',
-    size: 4,
+    size: 3,
     holes: 0,
-    tier: 20,
-    minWords: 10,
+    anchorTier: 20,
+    minWords: 12,
     maxWords: 28,
-    blurb: '4×4 grid · everyday words only · around 20 to find',
+    blurb: '3×3 grid · a quick one · around 20 words to find',
   },
   {
     id: 'medium',
     label: 'Medium',
     size: 4,
     holes: 0,
-    tier: 35,
-    minWords: 22,
-    maxWords: 45,
-    blurb: '4×4 grid · the wider vocabulary · around 35 to find',
+    anchorTier: 35,
+    minWords: 45,
+    maxWords: 80,
+    blurb: '4×4 grid · a proper sitting · 45 to 80 words',
   },
   {
     id: 'hard',
     label: 'Hard',
     size: 5,
     holes: 4,
-    tier: 35,
-    minWords: 45,
-    maxWords: 90,
-    blurb: '5×5 grid with gaps · around 60 to find',
+    anchorTier: 35,
+    minWords: 90,
+    maxWords: 150,
+    blurb: '5×5 grid with gaps · 90 to 150 words',
   },
   {
     id: 'expert',
     label: 'Expert',
     size: 6,
-    holes: 9,
-    tier: 35,
-    minWords: 80,
-    maxWords: 200,
-    blurb: '6×6 grid with gaps · well over 100 to find',
+    holes: 6,
+    anchorTier: 35,
+    minWords: 150,
+    maxWords: 260,
+    blurb: '6×6 grid with gaps · 150 words and up',
   },
 ];
 

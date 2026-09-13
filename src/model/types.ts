@@ -9,8 +9,10 @@ export interface Difficulty {
   readonly size: number;
   /** How many squares are blanked out. */
   readonly holes: number;
-  /** SCOWL commonness level at or below which a word is listed, not a bonus. */
-  readonly tier: number;
+  /** SCOWL commonness level the long word each grid is built around comes
+      from. Every British word on the grid is listed whatever its level; this
+      only keeps the anchor familiar. */
+  readonly anchorTier: number;
   /** Acceptable size of the word list; grids outside it are thrown away. */
   readonly minWords: number;
   readonly maxWords: number;
@@ -35,9 +37,10 @@ export interface Puzzle {
   readonly neighbours: readonly (readonly Cell[])[];
   /** The long word the grid was built around. */
   readonly anchor: string;
-  /** Words to find, shortest first then alphabetical. */
+  /** Every British word on the grid, shortest first then alphabetical. */
   readonly required: readonly string[];
-  /** Real words that can be traced but are too obscure to be required. */
+  /** Traceable, but outside a British dictionary: American spellings, names,
+      slang, abbreviations. Worth finding, never needed to finish. */
   readonly bonus: ReadonlySet<string>;
   /** One route per word, used to trace it out. */
   readonly paths: ReadonlyMap<string, readonly Cell[]>;

@@ -1,9 +1,10 @@
 import { BONUS_ONLY, WORDS_BY_TIER, WORD_TIERS } from '../data/words';
 
 const A = 97;
-const BONUS_ONLY_TIER = 99;
-/** Words at or below this level are common enough to build a grid around. */
-const ANCHOR_TIER = 35;
+/** Marks a word that is not in the British dictionary at all. */
+export const BONUS_TIER = 99;
+/** The most obscure word the generator will build a grid around. */
+const ANCHOR_CEILING = 35;
 
 export interface Dictionary {
   /** Every word the game knows, most common tier first. */
@@ -12,11 +13,14 @@ export interface Dictionary {
   readonly tiers: Int32Array;
   /** Bitmask of the letters each word uses, by the same index. */
   readonly masks: Int32Array;
-  /** Words long enough and common enough to lay a grid out around. */
-  readonly anchors: readonly string[];
+  /** Words common enough to lay a grid out around, up to a given level. */
+  anchorsUpTo(tier: number): readonly string[];
   /** Cumulative letter frequencies of common words, for filling blank squares. */
   readonly letterFrequency: Float64Array;
+  /** Known at all — British, or one of the bonus words outside that. */
   has(word: string): boolean;
+  /** In the British dictionary, so it belongs on a word list. */
+  isBritish(word: string): boolean;
 }
 
 export function createDictionary(
@@ -37,13 +41,14 @@ export function createDictionary(
   for (const word of bonusOnly.split(' ')) {
     if (word) {
       words.push(word);
-      tiers.push(BONUS_ONLY_TIER);
+      tiers.push(BONUS_TIER);
     }
   }
 
   const masks = new Int32Array(words.length);
   const known = new Set(words);
-  const anchors: string[] = [];
+  const british = new Set<string>();
+  const anchors = new Map<number, string[]>();
   const counts = new Float64Array(26);
 
   for (let i = 0; i < words.length; i++) {
@@ -52,11 +57,18 @@ export function createDictionary(
     for (let j = 0; j < word.length; j++) {
       const letter = word.charCodeAt(j) - A;
       mask |= 1 << letter;
-      if (tiers[i] <= ANCHOR_TIER) counts[letter]++;
+      if (tiers[i] <= ANCHOR_CEILING) counts[letter]++;
     }
     masks[i] = mask;
-    if (tiers[i] <= ANCHOR_TIER) anchors.push(word);
+    if (tiers[i] !== BONUS_TIER) british.add(word);
+    if (tiers[i] <= ANCHOR_CEILING) {
+      const pool = anchors.get(tiers[i]) ?? [];
+      pool.push(word);
+      anchors.set(tiers[i], pool);
+    }
   }
+
+  const anchorCache = new Map<number, readonly string[]>();
 
   const total = counts.reduce((sum, n) => sum + n, 0);
   const letterFrequency = new Float64Array(26);
@@ -70,9 +82,18 @@ export function createDictionary(
     words,
     tiers: Int32Array.from(tiers),
     masks,
-    anchors,
     letterFrequency,
     has: (word) => known.has(word),
+    isBritish: (word) => british.has(word),
+    anchorsUpTo(tier) {
+      const cached = anchorCache.get(tier);
+      if (cached) return cached;
+      const pool = [...anchors.entries()]
+        .filter(([level]) => level <= tier)
+        .flatMap(([, words_]) => words_);
+      anchorCache.set(tier, pool);
+      return pool;
+    },
   };
 }
 
