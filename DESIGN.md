@@ -91,18 +91,21 @@ Two levers, pulled together (R20, R21). **Blanked-out squares** cut the word cou
 without shortening anything: a 6×6 goes from about 130 words to about 46 as the blanks go from
 6 to 12, while the longest word on it stays at eleven. **The anchor's length** then sets how
 long the longest word is, because the grid is laid out around it — so a harder board is not
-simply a bigger pile of four-letter words. Typical results: 12, 27, 40 and 66 words, with
-longest words of 7, 9, 11 and 12 letters. The commonness level keeps that anchor familiar:
+simply a bigger pile of four-letter words. Typical results: 12, 26, 42 and 61 words, with
+longest words of 7, 9, 11 and 13 letters. The commonness level keeps that anchor familiar:
 _unforgettable_ and _denominators_, not the twelve-letter words nobody knows.
 
 ## Dictionary (R2)
 
 Generated from [SCOWL](http://wordlist.sourceforge.net/) into `src/data/words.ts` by
-`scripts/build_wordlists.py`. 122,235 words, in two sets that never overlap.
+`scripts/build_wordlists.py`. 122,235 words, in the three kinds above — 60,777 on the list,
+49,363 British but too rare to ask for, and 12,095 bonuses.
 
-- **The list:** `english-words` and `british-words`, up to SCOWL level 50. Above that the
-  dictionary is into the archaic and the specialist, which a grid should accept but never
-  require (R19).
+- **The list:** `english-words` and `british-words`, up to SCOWL level 50 (`LIST_CEILING`).
+  Above that the dictionary is into the archaic and the specialist, which a grid should accept
+  but never require (R19). The words a grid is _built around_ stop earlier still, at level 35
+  (`ANCHOR_CEILING`), and Easy at level 20, so the long word holding a board together is one
+  anybody would know.
 - **The bonuses (R15):** `american-words` and SCOWL's plain `variant_*` lists (American
   spellings), proper names, upper-case initialisms, abbreviations, `special-hacker` (slang),
   the `-ize` (`british_z`) spellings, and the `british_variant_*` alternates — each
@@ -120,27 +123,36 @@ Given a difficulty and a seed:
 
 1. **Blank out** squares at random, rejecting any arrangement that splits the letters into
    more than one connected blob.
-2. **Lay an anchor word** along a self-avoiding walk — about 60% of the live squares, capped
-   at eleven letters, ±2 — so every grid has something long running through it. The walk is
-   bounded (20,000 steps) because a word that will not fit sends the search exponential.
+2. **Lay an anchor word** along a self-avoiding walk. Its length comes from the difficulty —
+   6–7 letters on Easy up to 12–14 on Expert (R21) — so every grid has something long running
+   through it, and how long is the lever rather than a function of the grid's size. Candidates
+   outside that range are passed over, up to 120 draws. The walk itself is bounded (20,000
+   steps) because a word that will not fit sends the search exponential.
 3. **Fill** the rest from the letter frequencies of common words.
 4. **Solve**: index the dictionary by which letters each word needs, keep only the words this
    grid could possibly spell, and walk that trie over the board, collecting every traceable
-   word with the path that spells it. British words go on the list; the rest are bonuses.
+   word with the path that spells it. Each traceable word then falls into one of the three
+   kinds: on the list up to the ceiling, a bonus if the dictionary does not have it at all,
+   and otherwise too rare to list.
 5. **Repair**: any square that no listed word passes through gets a new letter — leaning
    vowel when its neighbours are consonants and the other way round — and the grid is solved
    again. Squares carrying the anchor are left alone. Up to 25 rounds.
-6. **Accept** only when nothing is stranded and the word count is inside the band; otherwise
-   start over, up to 40 times.
+6. **Accept** only when nothing is stranded, the word count is inside the band, and the
+   longest word on the list is at least as long as the anchor was asked to be — an anchor whose
+   own spelling is too rare to list would leave a board with nothing long to find. Otherwise
+   start over, up to 60 times.
 7. **Detail pass**: solve the accepted grid once more, this time collecting _every_ route
    each word has (see _Counts_).
 
 Invariants a generated grid guarantees, all asserted by the tests: every listed word is
-really traceable; every live square is in at least one listed word; no listed word is also a
-bonus; the same seed rebuilds the same grid.
+really traceable; every live square is in at least one listed word; the three kinds of word
+never overlap; no listed word is above the ceiling, so nothing a player is asked for is one of
+the rare ones (R19); the longest listed word is as long as the difficulty promised (R21); the
+word count is inside the band (R20); and the same seed rebuilds the same grid.
 
-Cost: about 15ms for a 4×4 and 145ms for a 6×6. Building the trie dominates, so tries are
-cached by letter-set — a repair usually does not change which letters are on the board.
+Cost: around 3ms for a 3×3, 8ms for a 4×4, 22ms for a 5×5 and 70ms for a 6×6. Building the
+trie dominates, so tries are cached by letter-set — a repair usually does not change which
+letters are on the board.
 
 ## Help that arrives on its own (R9–R12)
 
@@ -207,8 +219,8 @@ pointer events is sampled, so a fast drag still collects every tile on the way r
 dropping the ones it jumped.
 
 **Typing.** Letters build a word and the page finds and highlights a path for it as you go;
-Enter submits, Escape clears. The verdicts are distinct: not a word, a word but not on this
-grid, already found, bonus, found.
+Enter submits, Escape clears. The verdicts are distinct: not a word; a word, but not on this
+grid; a word, but too rare for this list; already found; bonus; found.
 
 **Turning (R7).** ↺ and ↻, or `[` and `]`. A turn is a view change only: it re-lays the tiles
 through a display-position-to-square mapping, so **letters stay upright** — the point being
@@ -262,25 +274,27 @@ including halfway through a turn. All motion is skipped under `prefers-reduced-m
 ## Structure (R13)
 
 ```
-src/model/       the game itself: plain TypeScript, no React and no DOM
-src/controller/  React hooks binding the model to the browser
-src/view/        presentational components and their CSS modules
-src/data/words.ts  the dictionary, generated from SCOWL
-e2e/             Playwright specs, run against a production build
-scripts/         the word-list build, and the single-file bundler
+src/model/               the game itself: plain TypeScript, no React and no DOM
+src/controller/          React hooks binding the model to the browser
+src/view/                presentational components and their CSS modules
+src/data/words.ts        the dictionary, generated from SCOWL
+src/data/definitions.ts  the glosses, generated from WordNet
+e2e/                     Playwright specs, run against a production build
+scripts/                 the word-list and definition builds, and the single-file bundler
 ```
 
 **Model.** The dictionary, grid generator, solver, and the game itself as a pure reducer over
-an immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`)
-for everything the screen needs. Actions carry their own `now`, so even the clock is pure.
-Nothing here imports React or touches the DOM, and an ESLint rule enforces that, which is why
-all of it is unit-testable in milliseconds without a browser.
+an immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`,
+`slotFor`) for everything the screen needs. Actions carry their own `now`, so even the clock
+is pure. Nothing here imports React or touches the DOM, and an ESLint rule enforces that, which
+is why all of it is unit-testable in milliseconds without a browser.
 
 **Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which grid
 is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typing, the
-reveal animation), `useFlash`, `useElapsed`, plus plain modules for storage and the clipboard.
-The pointer maths in `hitTest.ts` is pure and separately tested — the rule that makes
-diagonals work (R5) is a unit test, not only a browser test.
+reveal animation), `useFlash`, `useElapsed`, `useToast`, `useTheme` (R17) and `useDefinition`
+(R18, which is where the lazy import of the glosses lives), plus plain modules for storage and
+the clipboard. The pointer maths in `hitTest.ts` is pure and separately tested — the rule that
+makes diagonals work (R5) is a unit test, not only a browser test.
 
 **View.** Components that take props and render, with CSS modules and a token file carrying
 both themes. No game logic: the closest it comes is choosing which copy goes with an outcome.
@@ -303,7 +317,8 @@ Three details worth naming:
 ## Building
 
 `npm run build` typechecks and emits a minified, hashed build into `dist/`, with the
-dictionary in its own chunk so a code change does not invalidate a megabyte of cached words.
+dictionary in its own chunk so a code change does not invalidate a megabyte of cached words,
+and the definitions in a second one so they are not downloaded until a definition is asked for.
 `npm run build:single` produces the same game as one self-contained HTML file, for contexts
 that can only take a single file.
 
@@ -314,16 +329,21 @@ would save on the hardest grid.
 
 ## Testing
 
-Unit tests (Vitest) cover the model and the pure parts of the controller: the generation
+98 unit tests (Vitest) cover the model and the pure parts of the controller: the generation
 invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
-trips, the help tiers and opening shapes, the hit-testing rules, and that the dictionary is
+trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
+definition lists line up with the word lists they run parallel to, and that the dictionary is
 British in both directions.
 
-End-to-end tests (Playwright) run against a production build, on desktop and phone viewports:
-typing, dragging, the diagonal and fast-drag cases, bonus words, hints, reveal, turning,
-sharing, reload, finishing a grid, and horizontal overflow including mid-turn. Where a check
-exists for a bug that was fixed, it has been run against the broken code to confirm it fails.
+52 end-to-end tests (Playwright) run against a production build, over two projects — a desktop
+and a phone viewport — so the phone-specific rules are checked where they apply rather than
+asserted about a resized desktop: typing, dragging, the diagonal and fast-drag cases, bonus
+words, hints, reveal, turning, definitions, the theme toggle, sharing, reload, finishing a
+grid, the scroll gutters (R22, skipped on desktop, the one skip in the suite), and horizontal
+overflow including mid-turn. The page object waits for the grid code it asked for rather than
+for any grid, so a spec cannot pass by looking at the previous puzzle. Where a check exists for
+a bug that was fixed, it has been run against the broken code to confirm it fails.
 
 ## Not built
 
