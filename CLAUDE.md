@@ -76,6 +76,10 @@ get unit tests rather than only browser tests.
 - **TypeScript is pinned to `~6.0.3`** because typescript-eslint's peer range stops below 6.1.
 - **Playwright is pinned to 1.56.1** to match the Chromium in the dev environment; browsers are
   at `/opt/pw-browsers`, so never run `playwright install` here.
+- **The e2e web server must bind explicitly.** `vite preview` with no `--host` binds whatever
+  `localhost` resolves to first, which on an IPv6-first CI image is `::1` alone, while Playwright
+  polls `127.0.0.1` — a silent 180-second timeout with no test ever running. The webServer command
+  passes `--host 127.0.0.1`, and pipes stdout/stderr so a server that fails to start says why.
 - **`manualChunks` is order-sensitive:** definitions must be matched before `src/data/`, or the
   3MB gloss table gets swept into the eagerly loaded dictionary chunk.
 - **The generated data modules are TypeScript, not JSON**, and are string literals rather than

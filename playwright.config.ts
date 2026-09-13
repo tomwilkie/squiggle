@@ -14,9 +14,15 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: 'npm run build && npm run preview -- --port 4173 --strictPort',
+    /* --host 127.0.0.1 matters: without it Vite binds whatever `localhost`
+       resolves to first, which on an IPv6-first CI image is `::1` alone, and
+       nothing ever answers on the address below. */
+    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // Otherwise a server that fails to start does so silently.
+    stdout: 'pipe',
+    stderr: 'pipe',
   },
 });
