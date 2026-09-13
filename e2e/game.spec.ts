@@ -4,12 +4,32 @@ import { GamePage } from './gamePage';
 /** A 4x4 grid with a nine-letter word, so every opening shape shows up. */
 const SEED = 20260231;
 
+/** Grids have blanked-out squares, so the drag tests work out where to aim. */
+function squareOfFour(puzzle: { size: number; grid: readonly (string | null)[] }): number[] {
+  const { size, grid } = puzzle;
+  for (let cell = 0; cell < size * size; cell++) {
+    if (cell % size === size - 1 || Math.floor(cell / size) === size - 1) continue;
+    const corners = [cell, cell + 1, cell + size, cell + size + 1];
+    if (corners.every((corner) => grid[corner] !== null)) return corners;
+  }
+  throw new Error('no 2x2 block of letters on this grid');
+}
+
+function wholeRow(puzzle: { size: number; grid: readonly (string | null)[] }): number[] {
+  const { size, grid } = puzzle;
+  for (let row = 0; row < size; row++) {
+    const cells = Array.from({ length: size }, (_, column) => row * size + column);
+    if (cells.every((cell) => grid[cell] !== null)) return cells;
+  }
+  throw new Error('no unbroken row of letters on this grid');
+}
+
 test.describe('a grid', () => {
   test('deals the grid its code names, and starts empty', async ({ page }) => {
     const game = new GamePage(page);
     const puzzle = await game.open('medium', SEED);
 
-    await expect(page.locator('[data-cell]')).toHaveCount(16);
+    await expect(page.locator('[data-cell]')).toHaveCount(puzzle.grid.filter(Boolean).length);
     expect(await game.boardLetters()).toBe(puzzle.grid.join(''));
     await game.expectFound(0, puzzle.required.length);
     expect(await game.spent()).toBe(0);
@@ -74,9 +94,10 @@ test.describe('tracing', () => {
 
   test('does not pick up the neighbours on a corner-to-corner drag', async ({ page }) => {
     const game = new GamePage(page);
-    await game.open('medium', SEED);
-    const start = await game.tile(0).boundingBox();
-    const end = await game.tile(5).boundingBox();
+    const puzzle = await game.open('medium', SEED);
+    const [topLeft, , , bottomRight] = squareOfFour(puzzle);
+    const start = await game.tile(topLeft).boundingBox();
+    const end = await game.tile(bottomRight).boundingBox();
     if (!start || !end) throw new Error('no tiles');
 
     await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
@@ -89,15 +110,16 @@ test.describe('tracing', () => {
 
   test('collects every tile on a fast drag across a row', async ({ page }) => {
     const game = new GamePage(page);
-    await game.open('medium', SEED);
-    const start = await game.tile(0).boundingBox();
-    const end = await game.tile(3).boundingBox();
+    const puzzle = await game.open('medium', SEED);
+    const row = wholeRow(puzzle);
+    const start = await game.tile(row[0]).boundingBox();
+    const end = await game.tile(row[row.length - 1]).boundingBox();
     if (!start || !end) throw new Error('no tiles');
 
     await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
     await page.mouse.down();
     await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2); // one event
-    expect(await game.lit()).toBe(4);
+    expect(await game.lit()).toBe(row.length);
     await page.mouse.up();
   });
 
@@ -121,7 +143,7 @@ test.describe('turning the board', () => {
     await game.turn('right');
     const turned = await game.boardLetters();
     expect(turned).not.toBe(upright);
-    await expect(page.locator('[data-cell]')).toHaveCount(16);
+    await expect(page.locator('[data-cell]')).toHaveCount(puzzle.grid.filter(Boolean).length);
 
     // The letters stay upright: the board is not left sitting under a rotation.
     const transform = await page.evaluate(() => {

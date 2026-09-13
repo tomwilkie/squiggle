@@ -82,6 +82,19 @@ describe.each(DIFFICULTIES)('$label grids', (difficulty) => {
     }
   });
 
+  it('builds every grid around a long word, and lists it', () => {
+    for (const puzzle of puzzles) {
+      expect(puzzle.anchor.length).toBeGreaterThanOrEqual(
+        Math.min(difficulty.anchorMin, puzzle.live.filter(Boolean).length),
+      );
+      expect(puzzle.anchor.length).toBeLessThanOrEqual(difficulty.anchorMax);
+      expect(puzzle.listed.has(puzzle.anchor)).toBe(true);
+      // The longest word to find is at least as long as that anchor.
+      const longest = puzzle.required[puzzle.required.length - 1];
+      expect(longest.length).toBeGreaterThanOrEqual(difficulty.anchorMin);
+    }
+  });
+
   it('never asks for a word too rare to be worth asking for', () => {
     const tierOf = new Map<string, number>();
     dictionary().words.forEach((word, i) => tierOf.set(word, dictionary().tiers[i]));

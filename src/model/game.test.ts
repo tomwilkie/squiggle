@@ -27,8 +27,8 @@ const playAll = (state: GameState, words: readonly string[]) =>
 
 describe('the fixture grid', () => {
   it('is the one the tests were written against', () => {
-    expect(puzzle.anchor).toBe('debugging');
-    expect(puzzle.required.length).toBe(40);
+    expect(puzzle.anchor).toBe('exclusive');
+    expect(puzzle.required.length).toBe(32);
     expect(puzzle.unlisted.size).toBeGreaterThan(0);
     expect(puzzle.bonus.size).toBeGreaterThan(0);
   });

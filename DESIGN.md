@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F10** for the rounds of feedback that followed.
+**F1**–**F11** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -33,6 +33,8 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R17 | A light / dark toggle                                                                                                                                           | F8                                                  |
 | R18 | Clicking a word in the list brings up its definition                                                                                                            | F9                                                  |
 | R19 | Words nobody would call English — daks, daws, knar — must not be required                                                                                       | F10                                                 |
+| R20 | Fewer words on a board                                                                                                                                          | F11                                                 |
+| R21 | Hard and Expert boards should hold longer words                                                                                                                 | F11                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -71,20 +73,26 @@ word may want it.
 
 ## Difficulty (R3)
 
-Difficulty is the shape of the board, how much of it is blanked out, and how many words that
-works out to.
+Difficulty is the shape of the board, how much of it is blanked out, how long the word it is
+built around is, and how many words all that works out to.
 
-|        | Grid | Blanks | Anchor vocabulary     | Words to find |
-| ------ | ---- | ------ | --------------------- | ------------- |
-| Easy   | 3×3  | 0      | SCOWL ≤ 20 (everyday) | 12–24         |
-| Medium | 4×4  | 0      | SCOWL ≤ 35            | 35–55         |
-| Hard   | 5×5  | 4      | SCOWL ≤ 35            | 60–100        |
-| Expert | 6×6  | 6      | SCOWL ≤ 35            | 110–170       |
+|        | Grid | Blanks | Anchor word   | Words to find |
+| ------ | ---- | ------ | ------------- | ------------- |
+| Easy   | 3×3  | 0      | 6–7 letters   | 8–16          |
+| Medium | 4×4  | 2      | 8–10 letters  | 20–32         |
+| Hard   | 5×5  | 6      | 10–12 letters | 32–50         |
+| Expert | 6×6  | 9      | 12–14 letters | 50–80         |
 
 Grids outside the word-count band are thrown away and regenerated, so a difficulty means a
-predictable sitting rather than a lucky dip. The commonness level only bounds the long word
-each grid is built around, which keeps that word familiar without hiding anything from a
-list.
+predictable sitting rather than a lucky dip.
+
+Two levers, pulled together (R20, R21). **Blanked-out squares** cut the word count sharply
+without shortening anything: a 6×6 goes from about 130 words to about 46 as the blanks go from
+6 to 12, while the longest word on it stays at eleven. **The anchor's length** then sets how
+long the longest word is, because the grid is laid out around it — so a harder board is not
+simply a bigger pile of four-letter words. Typical results: 12, 27, 40 and 66 words, with
+longest words of 7, 9, 11 and 12 letters. The commonness level keeps that anchor familiar:
+_unforgettable_ and _denominators_, not the twelve-letter words nobody knows.
 
 ## Dictionary (R2)
 

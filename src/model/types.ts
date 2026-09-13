@@ -10,9 +10,13 @@ export interface Difficulty {
   /** How many squares are blanked out. */
   readonly holes: number;
   /** SCOWL commonness level the long word each grid is built around comes
-      from. Every British word on the grid is listed whatever its level; this
-      only keeps the anchor familiar. */
+      from — it keeps that word familiar. */
   readonly anchorTier: number;
+  /** Length of that word, which sets how long the longest word on the board
+      will be. The grid is laid out around it, so this is the lever for "bigger
+      boards should have longer words in them". */
+  readonly anchorMin: number;
+  readonly anchorMax: number;
   /** Acceptable size of the word list; grids outside it are thrown away. */
   readonly minWords: number;
   readonly maxWords: number;

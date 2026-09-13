@@ -43,12 +43,12 @@ Turn the board with ↺ and ↻ (or `[` and `]`) — the letters stay upright, b
 missing downwards start reading across. The ◐ button cycles the theme between following your
 device, light and dark.
 
-| Difficulty | Grid          | Words to find |
-| ---------- | ------------- | ------------- |
-| Easy       | 3×3           | 12–24         |
-| Medium     | 4×4           | 35–55         |
-| Hard       | 5×5, 4 blanks | 60–100        |
-| Expert     | 6×6, 6 blanks | 110–170       |
+| Difficulty | Grid          | Words to find | Longest word |
+| ---------- | ------------- | ------------- | ------------ |
+| Easy       | 3×3           | 8–16          | 6+           |
+| Medium     | 4×4, 2 blanks | 20–32         | 8+           |
+| Hard       | 5×5, 6 blanks | 32–50         | 10+          |
+| Expert     | 6×6, 9 blanks | 50–80         | 12+          |
 
 Grids are seeded. Click the grid code beside the board to copy a link that rebuilds that
 exact grid, and paste a bare code into the box in _How to play_ if you are handed one on its

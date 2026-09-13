@@ -11,10 +11,7 @@ import { mulberry32, pick, type Rng } from './rng';
 import { buildTrie, solveGrid } from './solver';
 import type { Cell, Difficulty, Puzzle } from './types';
 
-/** Longest word the generator will build a grid around. */
-const MAX_ANCHOR = 11;
-const ANCHOR_SLACK = 2;
-const ATTEMPTS = 40;
+const ATTEMPTS = 60;
 const REPAIRS = 25;
 
 /* A stranded square needs a letter its neighbours can work with, so lean vowel
@@ -64,13 +61,16 @@ export function generate(
     const around = neighbours(size, live);
     const liveCount = live.filter(Boolean).length;
 
-    const target = Math.min(MAX_ANCHOR, liveCount, Math.max(6, Math.round(liveCount * 0.6)));
+    /* The anchor is the longest word on the board, so its length is the lever
+       for a bigger grid holding longer words rather than simply more of them. */
+    const longest = Math.min(difficulty.anchorMax, liveCount);
+    const shortest = Math.min(difficulty.anchorMin, longest);
     const anchors = dict.anchorsUpTo(difficulty.anchorTier);
     let anchor: string | null = null;
     let anchorPath: Cell[] | null = null;
-    for (let tries = 0; tries < 60 && !anchorPath; tries++) {
+    for (let tries = 0; tries < 120 && !anchorPath; tries++) {
       const candidate = pick(anchors, rng);
-      if (Math.abs(candidate.length - target) > ANCHOR_SLACK) continue;
+      if (candidate.length < shortest || candidate.length > longest) continue;
       anchor = candidate;
       anchorPath = placeWord(candidate, size, live, around, rng);
     }
@@ -115,6 +115,9 @@ export function generate(
           break; // right letters, wrong number of words: start over
         }
         required.sort(byLengthThenAlpha);
+        if (required[required.length - 1].length < difficulty.anchorMin) {
+          break; // the long word did not come through as a word to find
+        }
 
         // One more pass over the finished grid, this time collecting every
         // route each word has. Doing it here keeps it off the hot loop.
