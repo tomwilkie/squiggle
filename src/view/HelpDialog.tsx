@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState } from 'react';
+import { parseGridCode, type GridRef } from '../model/code';
+import { DIFFICULTIES } from '../model/difficulties';
+import { MAX_REVEAL_LENGTH, MIN_WORD_LENGTH } from '../model/game';
+import styles from './HelpDialog.module.css';
+
+interface Props {
+  readonly open: boolean;
+  readonly code: string;
+  readonly shareUrl: string;
+  readonly onClose: () => void;
+  readonly onCopy: () => void;
+  readonly onPlayCode: (ref: GridRef) => void;
+}
+
+export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [entered, setEntered] = useState('');
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (open && !element.open) element.showModal();
+    if (!open && element.open) element.close();
+  }, [open]);
+
+  return (
+    <dialog ref={dialog} className={styles.dialog} onClose={onClose} aria-label="How to play">
+      <div className={styles.body}>
+        <h2>How to play</h2>
+        <p>
+          Find every word hidden in the grid. Letters join in any direction — across, down or
+          diagonally — and a word is a path through touching letters that never reuses a square.
+        </p>
+
+        <h3>Entering a word</h3>
+        <ul>
+          <li>
+            Drag across the letters, or type the word and press Enter. Typing highlights the path as
+            it goes, so you can see whether it exists.
+          </li>
+          <li>Words must be {MIN_WORD_LENGTH} letters or longer.</li>
+          <li>
+            Every letter in the grid appears in at least one word on the list, so nothing is dead
+            weight. Once every word running through a letter has been found, that letter fades — you
+            can still use it for bonus words, but the list is done with it.
+          </li>
+          <li>
+            Stuck staring at it? Turn the board with ↺ and ↻ (or <b className={styles.tag}>[</b> and{' '}
+            <b className={styles.tag}>]</b>) — the letters stay upright, but words you kept missing
+            downwards start reading across.
+          </li>
+        </ul>
+
+        <h3>The list and the bonuses</h3>
+        <p>
+          The panel shows a slot for every word you still need, grouped by length.{' '}
+          <b className={styles.tag}>Bonus words</b> are real words you can trace that are too
+          obscure for the list — worth finding, but not needed to finish the grid. Only British
+          spellings count: <em>colour</em>, <em>realise</em>, <em>kerb</em>.
+        </p>
+
+        <h3>Help as you go</h3>
+        <table className={styles.tiers}>
+          <tbody>
+            <tr>
+              <th scope="row">A third in</th>
+              <td>each letter shows how many words start on it</td>
+            </tr>
+            <tr>
+              <th scope="row">Halfway</th>
+              <td>each letter shows how many words run through it</td>
+            </tr>
+            <tr>
+              <th scope="row">Two thirds</th>
+              <td>the list shows how every remaining word opens</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          <b className={styles.tag}>Hint</b> reveals one more letter of the word you are closest to.{' '}
+          <b className={styles.tag}>Reveal a word</b> traces out a whole word you have missed, as
+          long as it is {MAX_REVEAL_LENGTH} letters or fewer — the long ones are the puzzle, so you
+          keep those. Words given to you are marked hollow in the list.
+        </p>
+
+        <h3>Sharing a grid</h3>
+        <p>
+          Every grid has a code — <code className={styles.code}>{code}</code> — shown beside the
+          board. Click the code to copy a link that opens this exact grid, or take it from here:
+        </p>
+        <div className={styles.row}>
+          <input id="share-url" className={styles.field} readOnly value={shareUrl} />
+          <button type="button" className="btn" id="share-copy" onClick={onCopy}>
+            Copy
+          </button>
+        </div>
+        <p style={{ marginTop: 12 }}>Handed a code on its own? Paste it here:</p>
+        <form
+          className={styles.row}
+          id="code-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const ref = parseGridCode(entered);
+            if (ref) {
+              setEntered('');
+              onPlayCode(ref);
+            }
+          }}
+        >
+          <input
+            id="code-input"
+            className={styles.field}
+            placeholder="medium-c28w2"
+            aria-label="Grid code"
+            autoComplete="off"
+            spellCheck={false}
+            value={entered}
+            onChange={(event) => {
+              setEntered(event.target.value);
+            }}
+          />
+          <button type="submit" className="btn">
+            Play it
+          </button>
+        </form>
+
+        <h3>Difficulty</h3>
+        <ul>
+          {DIFFICULTIES.map((difficulty) => (
+            <li key={difficulty.id}>
+              <b className={styles.tag}>{difficulty.label}</b> — {difficulty.blurb}.
+            </li>
+          ))}
+        </ul>
+
+        <p style={{ marginTop: 14 }}>
+          <button type="button" className="btn" id="help-close" onClick={onClose}>
+            Got it
+          </button>
+        </p>
+      </div>
+    </dialog>
+  );
+}

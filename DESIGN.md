@@ -1,8 +1,8 @@
 # Squiggle GB — design
 
 A single-page word hunt in the style of [Squaredle](https://squaredle.app): find every word
-hidden in a grid of letters by tracing a path through touching squares. `index.html` is the
-whole game — one file, no build step at runtime, no network, no dependencies.
+hidden in a grid of letters by tracing a path through touching squares. A React and
+TypeScript app, built with Vite; no network at runtime and no backend.
 
 This document records what was asked for, how it works, and the decisions that are not
 obvious from the code.
@@ -12,26 +12,26 @@ obvious from the code.
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
 **F1**–**F5** for the rounds of feedback that followed.
 
-| # | Requirement | Source |
-| --- | --- | --- |
-| R1 | One self-contained page that can be opened straight from disk | Brief |
-| R2 | British English throughout; American spellings are not words here | Brief |
-| R3 | Generate puzzles at a range of difficulties | Brief |
-| R4 | The game is a Squaredle-style **word hunt**, not a Wordle variant on a square grid | Correction to a first attempt that built the latter |
-| R5 | Tracing diagonals on a touchscreen must not grab the horizontally or vertically adjacent letter first | F1 |
-| R6 | Clicking the board's code copies a link to that exact board | F1 |
-| R7 | Controls to rotate the board | F2 |
-| R8 | Reveal a single unfound word, six letters or fewer, animated the way the original does it | F3 |
-| R9 | After a number of words are found, each tile shows how many words **start** there | F4 |
-| R10 | After a further number, each tile shows how many words it is **included in** — both as small numbers in the tiles | F4 |
-| R11 | At around two thirds found, the list shows what each remaining word begins with: one letter, two for longer words, and a couple at the end for really long ones | F4 |
-| R12 | Letters fade out once they are used up — in no remaining unfound word | F5 |
+| #   | Requirement                                                                                                                                                     | Source                                              |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| R1  | One self-contained page that can be opened straight from disk                                                                                                   | Brief                                               |
+| R2  | British English throughout; American spellings are not words here                                                                                               | Brief                                               |
+| R3  | Generate puzzles at a range of difficulties                                                                                                                     | Brief                                               |
+| R4  | The game is a Squaredle-style **word hunt**, not a Wordle variant on a square grid                                                                              | Correction to a first attempt that built the latter |
+| R5  | Tracing diagonals on a touchscreen must not grab the horizontally or vertically adjacent letter first                                                           | F1                                                  |
+| R6  | Clicking the board's code copies a link to that exact board                                                                                                     | F1                                                  |
+| R7  | Controls to rotate the board                                                                                                                                    | F2                                                  |
+| R8  | Reveal a single unfound word, six letters or fewer, animated the way the original does it                                                                       | F3                                                  |
+| R9  | After a number of words are found, each tile shows how many words **start** there                                                                               | F4                                                  |
+| R10 | After a further number, each tile shows how many words it is **included in** — both as small numbers in the tiles                                               | F4                                                  |
+| R11 | At around two thirds found, the list shows what each remaining word begins with: one letter, two for longer words, and a couple at the end for really long ones | F4                                                  |
+| R12 | Letters fade out once they are used up — in no remaining unfound word                                                                                           | F5                                                  |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a real word that is not on
 the list should not be punished), a per-letter hint, give up, a timer, saved progress, and a
 way to play a board code that arrives without a working link (R6 cannot rely on the fragment
-surviving every context — see *Sharing*).
+surviving every context — see _Sharing_).
 
 ## The game
 
@@ -42,11 +42,11 @@ so you can see whether it exists.
 
 Words are split in two by how common they are:
 
-* **listed words** — what you must find to clear the grid, shown as slots grouped by length;
-* **bonus words** — traceable and real, but too obscure for the list. They are counted
+- **listed words** — what you must find to clear the grid, shown as slots grouped by length;
+- **bonus words** — traceable and real, but too obscure for the list. They are counted
   separately and never required.
 
-Every letter in a grid belongs to at least one listed word (see *Generation*), so the board
+Every letter in a grid belongs to at least one listed word (see _Generation_), so the board
 holds no dead weight. As the list empties, letters that no remaining word runs through fade
 out (R12), and a cleared grid has faded away entirely. A faded letter still works — a bonus
 word may want it.
@@ -56,27 +56,27 @@ word may want it.
 Difficulty sets the grid, how many squares are blanked out, and how obscure a word may be
 before it drops from the list to a bonus.
 
-| | Grid | Blanks | Listed vocabulary | Words to find |
-| --- | --- | --- | --- | --- |
-| Easy | 4×4 | 0 | SCOWL ≤ 20 (everyday) | 10–28 |
-| Medium | 4×4 | 0 | SCOWL ≤ 35 | 22–45 |
-| Hard | 5×5 | 4 | SCOWL ≤ 35 | 45–90 |
-| Expert | 6×6 | 9 | SCOWL ≤ 35 | 80–200 |
+|        | Grid | Blanks | Listed vocabulary     | Words to find |
+| ------ | ---- | ------ | --------------------- | ------------- |
+| Easy   | 4×4  | 0      | SCOWL ≤ 20 (everyday) | 10–28         |
+| Medium | 4×4  | 0      | SCOWL ≤ 35            | 22–45         |
+| Hard   | 5×5  | 4      | SCOWL ≤ 35            | 45–90         |
+| Expert | 6×6  | 9      | SCOWL ≤ 35            | 80–200        |
 
 Grids outside the word-count band are thrown away and regenerated, so a difficulty means a
 predictable sitting rather than a lucky dip.
 
 ## Dictionary (R2)
 
-Built from [SCOWL](http://wordlist.sourceforge.net/) at build time into `tools/words.json`,
-then embedded in the page. 112,245 words.
+Generated from [SCOWL](http://wordlist.sourceforge.net/) into `src/data/words.ts` by
+`scripts/build_wordlists.py`. 112,245 words.
 
-* **In:** `english-words` and `british-words` supply listed words; `british_variant_*` are
+- **In:** `english-words` and `british-words` supply listed words; `british_variant_*` are
   accepted as bonus words only.
-* **Out:** `american-words`, `british_z` (the `-ize` spellings), and — the subtle one —
+- **Out:** `american-words`, `british_z` (the `-ize` spellings), and — the subtle one —
   SCOWL's plain `variant_*` lists, which carry `color` and `favorite`. Also out: proper
   names, abbreviations, contractions, Roman numerals.
-* SCOWL's size levels (10, 20, 35, 50, 70) double as a commonness ranking. That ranking is
+- SCOWL's size levels (10, 20, 35, 50, 70) double as a commonness ranking. That ranking is
   the difficulty axis: a word at or below the difficulty's tier is listed, anything rarer is
   a bonus.
 
@@ -98,30 +98,30 @@ Given a difficulty and a seed:
    again. Squares carrying the anchor are left alone. Up to 25 rounds.
 6. **Accept** only when nothing is stranded and the word count is inside the band; otherwise
    start over, up to 40 times.
-7. **Detail pass**: solve the accepted grid once more, this time collecting *every* route
-   each word has (see *Counts*).
+7. **Detail pass**: solve the accepted grid once more, this time collecting _every_ route
+   each word has (see _Counts_).
 
 Invariants a generated grid guarantees, all asserted by the tests: every listed word is
 really traceable; every live square is in at least one listed word; no listed word is also a
 bonus; the same seed rebuilds the same grid.
 
-Cost: ~20ms for a 4×4, ~215ms for a 6×6. Building the trie dominates, so tries are cached by
-letter-set — a repair usually does not change which letters are on the board.
+Cost: about 15ms for a 4×4 and 145ms for a 6×6. Building the trie dominates, so tries are
+cached by letter-set — a repair usually does not change which letters are on the board.
 
 ## Help that arrives on its own (R9–R12)
 
-| Found | What appears |
-| --- | --- |
-| a third | each letter shows, top left, how many words **start** on it |
-| a half | each letter shows, bottom right, how many words **run through** it |
-| two thirds | the list shows how every remaining word **opens** |
+| Found      | What appears                                                       |
+| ---------- | ------------------------------------------------------------------ |
+| a third    | each letter shows, top left, how many words **start** on it        |
+| a half     | each letter shows, bottom right, how many words **run through** it |
+| two thirds | the list shows how every remaining word **opens**                  |
 
 An opening is one letter up to five (`p••••`), two from six (`ra••••`), and from nine letters
 a glimpse of the ending too (`pr•••••••on`). A line under the progress bar names the next
 tier and how many words away it is.
 
 **Counts are about the words you have left**, so they fall as the grid clears, and they allow
-for *every* route a word has rather than the one the solver happened to keep — a word
+for _every_ route a word has rather than the one the solver happened to keep — a word
 traceable from two different squares is counted on both. This is why step 7 of generation
 exists. The numbers are held in `data-` attributes and drawn with `::before`/`::after`, so
 they stay out of the tiles' text content and nothing downstream has to know about them.
@@ -132,19 +132,19 @@ board can only fade as the list empties.
 
 ## Help you ask for
 
-* **Hint** — one more letter of the word you are closest to.
-* **Reveal a word** (R8) — picks an unfound word of **six letters or fewer** and walks it
+- **Hint** — one more letter of the word you are closest to.
+- **Reveal a word** (R8) — picks an unfound word of **six letters or fewer** and walks it
   across the board a letter at a time, tiles lighting in order while the readout spells it
   out. The long words are the puzzle, so they are never given away. A revealed word counts
   towards the total but is drawn hollow in the list and reported separately at the end, so a
   cleared grid still says how it was cleared. Clicking any word in the list traces it the
   same way; any input cuts a trace short.
-* **Give up** — ends the grid and lists everything, each word clickable to see where it hid.
+- **Give up** — ends the grid and lists everything, each word clickable to see where it hid.
 
 ## Input
 
 **Tracing (R5).** Hit-testing is deliberately not "whichever tile is under the finger": a
-corner-to-corner drag runs along the *edge* of the two tiles in between, which is what made
+corner-to-corner drag runs along the _edge_ of the two tiles in between, which is what made
 diagonals unusable on a phone. A tile is taken only when the pointer is inside a circle of
 0.48 × tile width around its middle. A straight diagonal passes the orthogonal neighbours'
 centres at about 0.71 × the tile pitch, so it misses them with margin to spare. Starting a
@@ -176,7 +176,7 @@ page load, so `hashchange` switches grids.
 
 Progress is saved **per grid code**, twelve most recent, rather than in one slot — opening
 someone else's grid must not throw your own away. Picking a difficulty resumes the last
-unfinished grid there; *New grid* always deals a fresh one. Published as an Artifact, the page
+unfinished grid there; _New grid_ always deals a fresh one. Published as an Artifact, the page
 also hands the runtime a snapshot so a grid in progress survives a republish.
 
 ## Presentation
@@ -188,39 +188,76 @@ light, explicit dark, and the unstamped system default). The layout is two colum
 900px and one below, with the board capped per grid size; no horizontal overflow at 390px,
 including halfway through a turn. All motion is skipped under `prefers-reduced-motion`.
 
-## Implementation
+## Structure (R13)
 
 ```
-index.html               the game, generated — 1.1MB, mostly dictionary
-tools/template.html      the page, with __WORD_DATA__ standing in for the dictionary
-tools/words.json         the dictionary, built from a SCOWL release
-tools/build_wordlists.py SCOWL  -> words.json
-tools/build.py           template + words.json -> index.html
-tools/test_engine.js     generator and solver
-tools/test_browser.js    the page, in Chromium
+src/model/       the game itself: plain TypeScript, no React and no DOM
+src/controller/  React hooks binding the model to the browser
+src/view/        presentational components and their CSS modules
+src/data/words.ts  the dictionary, generated from SCOWL
+e2e/             Playwright specs, run against a production build
+scripts/         the word-list build, and the single-file bundler
 ```
 
-The page is authored as a fragment (no `<html>`/`<head>`/`<body>`), which `build.py` wraps for
-`index.html` and passes through unchanged when publishing as an Artifact. The dictionary rides
-in a `<script type="application/json">` block: parsing one string beats parsing 112,245 string
-literals, and it keeps the data out of the diff when only the game changes.
+**Model.** The dictionary, grid generator, solver, and the game itself as a pure reducer over
+an immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`)
+for everything the screen needs. Actions carry their own `now`, so even the clock is pure.
+Nothing here imports React or touches the DOM, and an ESLint rule enforces that, which is why
+all of it is unit-testable in milliseconds without a browser.
+
+**Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which grid
+is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typing, the
+reveal animation), `useFlash`, `useElapsed`, plus plain modules for storage and the clipboard.
+The pointer maths in `hitTest.ts` is pure and separately tested — the rule that makes
+diagonals work (R5) is a unit test, not only a browser test.
+
+**View.** Components that take props and render, with CSS modules and a token file carrying
+both themes. No game logic: the closest it comes is choosing which copy goes with an outcome.
+
+Three details worth naming:
+
+- **State is derived, not synchronised.** No hook copies model state into its own state and
+  reconciles it in an effect. The flash is computed from the last feedback, the clock from
+  `useSyncExternalStore` over the wall clock, the turn animation from the difference between
+  the turn being shown and the turn asked for, and a half-entered word is tied to the grid it
+  belongs to so a new grid invalidates it for free.
+- **Tiles carry `data-` attributes for their state** (`data-lit`, `data-flash`, `data-spent`,
+  `data-starts`, `data-uses`). CSS module class names are hashed, so tests need something
+  stable to hold, and the counts have to be attributes anyway to be drawn by `::before` and
+  `::after` without landing in the tile's text content.
+- **The word data is a generated TypeScript module**, not JSON. Every toolchain in the project
+  imports it without a loader, and the words arrive as four string literals rather than as
+  112,245 object keys.
+
+## Building
+
+`npm run build` typechecks and emits a minified, hashed build into `dist/`, with the
+dictionary in its own chunk so a code change does not invalidate a megabyte of cached words.
+`npm run build:single` produces the same game as one self-contained HTML file, for contexts
+that can only take a single file.
+
+Generation runs on the main thread behind a "building a grid" state, not in a worker. A worker
+would need its own copy of the dictionary — the main thread has to keep one anyway to tell
+"not a word" from "not on this grid" — and a megabyte twice over costs more than the 150ms it
+would save on the hardest grid.
 
 ## Testing
 
-Both suites read the built `index.html` and pull the engine straight out of the shipped page,
-so they test what actually ships rather than a copy.
+Unit tests (Vitest) cover the model and the pure parts of the controller: the generation
+invariants above across every difficulty, a brute-force check that the start and used-square
+sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
+trips, the help tiers and opening shapes, the hit-testing rules, and that the dictionary is
+British in both directions.
 
-`test_engine.js` checks the generation invariants above across every difficulty, and
-brute-forces every path of every word on the 4×4 grids to confirm the start and used-square
-sets the counts are built from. It also checks the dictionary is British in both directions.
-
-`test_browser.js` plays a grid to completion in Chromium: typing, dragging, the diagonal and
-fast-drag cases, bonus words, hints, reveal, turning, sharing, reload, phone width. Where a
-check exists for a bug that was fixed, it has been run against the broken code to confirm it
-fails.
+End-to-end tests (Playwright) run against a production build, on desktop and phone viewports:
+typing, dragging, the diagonal and fast-drag cases, bonus words, hints, reveal, turning,
+sharing, reload, finishing a grid, and horizontal overflow including mid-turn. Where a check
+exists for a bug that was fixed, it has been run against the broken code to confirm it fails.
 
 ## Not built
 
 No daily puzzle, no accounts or leaderboards, no server. The help tiers are not adjustable;
 the word list is fixed at build time. There is no mobile keyboard input beyond tracing, which
-matches the original.
+matches the original. No routing library: one screen, and the grid code lives in the fragment.
+No state-management library either — a reducer in the model and a handful of hooks around it
+is the whole of it.

@@ -1,0 +1,323 @@
+import { expect, test } from '@playwright/test';
+import { GamePage } from './gamePage';
+
+/** A 4x4 grid with an eleven-letter word, so every opening shape shows up. */
+const SEED = 20260226;
+
+test.describe('a grid', () => {
+  test('deals the grid its code names, and starts empty', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+
+    await expect(page.locator('[data-cell]')).toHaveCount(16);
+    expect(await game.boardLetters()).toBe(puzzle.grid.join(''));
+    await game.expectFound(0, puzzle.required.length);
+    expect(await game.spent()).toBe(0);
+    await expect(page.locator('#ladder')).toContainText('more and');
+  });
+
+  test('takes a typed word, once', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const word = puzzle.required[0];
+
+    await game.type(word);
+    await game.expectFound(1, puzzle.required.length);
+    await expect(page.locator(`[data-slot="found"]`)).toHaveCount(1);
+
+    await game.type(word);
+    await expect(game.note).toContainText('Already found');
+    await game.expectFound(1, puzzle.required.length);
+  });
+
+  test('tells a non-word from a word that is not on the grid', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    await game.type('zzzz');
+    await expect(game.note).toContainText('dictionary');
+    await game.type('quiz');
+    await expect(game.note).toContainText('not on this grid');
+  });
+
+  test('highlights the path as you type', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const word = puzzle.required[puzzle.required.length - 1];
+
+    for (const letter of word.slice(0, 3)) await page.keyboard.press(letter);
+    expect(await game.lit()).toBe(3);
+    await expect(game.word).toHaveText(word.slice(0, 3).toUpperCase());
+
+    await page.keyboard.press('Escape');
+    expect(await game.lit()).toBe(0);
+  });
+
+  test('counts a bonus word separately from the list', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const bonus = [...puzzle.bonus][0];
+
+    await game.type(bonus);
+    await expect(game.bonus).toHaveText('1');
+    await game.expectFound(0, puzzle.required.length);
+  });
+});
+
+test.describe('tracing', () => {
+  test('takes a dragged word', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    await game.drag(puzzle.paths.get(puzzle.required[1]) ?? []);
+    await game.expectFound(1, puzzle.required.length);
+  });
+
+  test('does not pick up the neighbours on a corner-to-corner drag', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    const start = await game.tile(0).boundingBox();
+    const end = await game.tile(5).boundingBox();
+    if (!start || !end) throw new Error('no tiles');
+
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(start.x + start.width + 3, start.y + start.height + 3);
+    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2);
+    expect(await game.lit()).toBe(2);
+    await page.mouse.up();
+  });
+
+  test('collects every tile on a fast drag across a row', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    const start = await game.tile(0).boundingBox();
+    const end = await game.tile(3).boundingBox();
+    if (!start || !end) throw new Error('no tiles');
+
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2); // one event
+    expect(await game.lit()).toBe(4);
+    await page.mouse.up();
+  });
+
+  test('lights only the word just found', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    await game.type(puzzle.required[0]);
+    await game.type(puzzle.required[1]);
+    expect(await game.flashed()).toBeLessThanOrEqual(puzzle.required[1].length);
+    await page.waitForTimeout(600);
+    expect(await game.flashed()).toBe(0);
+  });
+});
+
+test.describe('turning the board', () => {
+  test('re-lays the tiles and keeps everything with them', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const upright = await game.boardLetters();
+
+    await game.turn('right');
+    const turned = await game.boardLetters();
+    expect(turned).not.toBe(upright);
+    await expect(page.locator('[data-cell]')).toHaveCount(16);
+
+    // The letters stay upright: the board is not left sitting under a rotation.
+    const transform = await page.evaluate(() => {
+      const stage = document.querySelector('[data-cell]')?.parentElement?.parentElement;
+      return stage ? getComputedStyle(stage).transform : 'none';
+    });
+    expect(transform).toBe('none');
+
+    await game.type(puzzle.required[0]);
+    await game.expectFound(1, puzzle.required.length);
+
+    await game.turn('left');
+    expect(await game.boardLetters()).toBe(upright);
+  });
+});
+
+test.describe('help', () => {
+  test('arrives in tiers, counts what is left, and fades spent letters', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const words = puzzle.required;
+    const gotten = new Set<string>();
+    const owed = (attribute: 'starts' | 'uses') =>
+      words.reduce(
+        (total, word) =>
+          total + (gotten.has(word) ? 0 : (puzzle[attribute].get(word)?.length ?? 0)),
+        0,
+      );
+    const usedUp = () =>
+      puzzle.grid.filter(
+        (letter, cell) =>
+          letter !== null &&
+          words.every((word) => gotten.has(word) || !puzzle.uses.get(word)?.includes(cell)),
+      ).length;
+    const playUpTo = async (target: number) => {
+      for (const word of words) {
+        if (gotten.size >= target) break;
+        if (gotten.has(word)) continue;
+        await game.type(word);
+        gotten.add(word);
+      }
+    };
+
+    expect(await game.sumOf('starts')).toBe(0);
+
+    await playUpTo(Math.ceil(words.length / 3));
+    expect(await game.sumOf('starts')).toBe(owed('starts'));
+    expect(await game.sumOf('uses')).toBe(0);
+    expect(await game.spent()).toBe(usedUp());
+
+    await playUpTo(Math.ceil(words.length / 2));
+    expect(await game.sumOf('uses')).toBe(owed('uses'));
+    expect(await game.spent()).toBe(usedUp());
+
+    await playUpTo(Math.ceil((words.length * 2) / 3));
+    const slots = await page.locator('[data-slot], li').allTextContents();
+    const left = words.filter((word) => !gotten.has(word));
+    const shapes: [string, string | undefined, (word: string) => string][] = [
+      ['short', left.find((w) => w.length <= 5), (w) => w[0] + '•'.repeat(w.length - 1)],
+      [
+        'longer',
+        left.find((w) => w.length >= 6 && w.length <= 8),
+        (w) => w.slice(0, 2) + '•'.repeat(w.length - 2),
+      ],
+      [
+        'longest',
+        left.find((w) => w.length >= 9),
+        (w) => `${w.slice(0, 2)}${'•'.repeat(w.length - 4)}${w.slice(-2)}`,
+      ],
+    ];
+    for (const [kind, word, shape] of shapes) {
+      expect(word, `a ${kind} word to check`).toBeTruthy();
+      if (word) expect(slots).toContain(shape(word));
+    }
+    await expect(page.locator('#ladder')).toHaveCount(0);
+  });
+
+  test('reveals a short word by tracing it out', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+
+    await page.click('#reveal-button');
+    await page.waitForTimeout(170);
+    const lit = await game.lit();
+    expect(lit).toBeGreaterThanOrEqual(1);
+    expect(lit).toBeLessThanOrEqual(3);
+
+    await expect(page.locator('[data-slot="given"]')).toHaveCount(1);
+    const given = (await page.locator('[data-slot="given"]').textContent()) ?? '';
+    expect(given.length).toBeLessThanOrEqual(6);
+    expect(puzzle.required).toContain(given);
+    await game.expectFound(1, puzzle.required.length);
+    await expect(page.locator('#progress-label')).toContainText('1 revealed');
+  });
+
+  test('gives a letter of the word you are closest to', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    await page.click('#hint-button');
+    await expect(page.locator('#progress-label')).toContainText('1 hint');
+  });
+
+  test('lists everything once you give up', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    await page.click('#giveup-button');
+    await expect(page.locator('[data-slot="exposed"]')).toHaveCount(puzzle.required.length);
+    await expect(page.locator('#endcard')).toContainText('Grid revealed');
+  });
+});
+
+test.describe('sharing and saving', () => {
+  test('copies a link to the grid, and plays a pasted code', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    await page.click('#share-button');
+    await expect(page.locator('#share-url')).toHaveValue(
+      new RegExp(`#medium-${SEED.toString(36)}$`),
+    );
+
+    await page.click('#help-button');
+    await page.fill('#code-input', 'easy-1ii');
+    await page.click('#code-form button[type="submit"]');
+    await game.ready();
+    await expect(page.locator('#stat-code')).toHaveText('E-1ii');
+    await expect(page).toHaveURL(/#easy-1ii$/);
+  });
+
+  test('follows a link opened in a tab that is already playing', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    await page.evaluate(() => (window.location.hash = '#easy-2zz'));
+    await game.ready();
+    await expect(page.locator('#stat-code')).toHaveText('E-2zz');
+  });
+
+  test('keeps progress per grid', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    await game.type(puzzle.required[0]);
+    await page.click('#hint-button');
+
+    await page.reload();
+    await game.ready();
+    await game.expectFound(1, puzzle.required.length);
+    await expect(page.locator('#progress-label')).toContainText('1 hint');
+
+    // Another grid must not disturb it.
+    await page.goto('/#easy-3aa');
+    await game.ready();
+    await page.goto(`/#medium-${SEED.toString(36)}`);
+    await game.ready();
+    await game.expectFound(1, puzzle.required.length);
+  });
+});
+
+test.describe('finishing', () => {
+  test('clears the grid and fades it away', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('easy', 4242);
+    for (const word of puzzle.required) await game.type(word);
+
+    await game.expectFound(puzzle.required.length, puzzle.required.length);
+    await expect(page.locator('#endcard')).toContainText('Grid cleared');
+    expect(await game.spent()).toBe(puzzle.grid.filter(Boolean).length);
+  });
+});
+
+test.describe('every difficulty', () => {
+  for (const [id, size] of [
+    ['easy', 4],
+    ['medium', 4],
+    ['hard', 5],
+    ['expert', 6],
+  ] as const) {
+    test(`${id} builds a ${String(size)}x${String(size)} grid`, async ({ page }) => {
+      const game = new GamePage(page);
+      await page.goto('/');
+      await game.ready();
+      await page.click(`[data-diff="${id}"]`);
+      await game.ready();
+      await expect(page.locator('[data-cell], [class*="blank"]')).toHaveCount(size * size);
+    });
+  }
+
+  test('does not scroll sideways, even mid-turn', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('hard', 99);
+    const overflow = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+    expect(await overflow()).toBeLessThanOrEqual(0);
+    await page.click('#turn-right');
+    await page.waitForTimeout(150);
+    expect(await overflow()).toBeLessThanOrEqual(0);
+  });
+});

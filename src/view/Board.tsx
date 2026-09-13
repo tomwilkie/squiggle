@@ -1,0 +1,150 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { cellAtDisplay } from '../model/grid';
+import type { TileInfo } from '../model/game';
+import type { Cell, Puzzle, Turns } from '../model/types';
+import type { Flash } from '../controller/useFlash';
+import { Toast } from './Chrome';
+import styles from './Board.module.css';
+
+const BOARD_SIZES: Record<number, { max: string; font: string }> = {
+  4: { max: '400px', font: 'clamp(24px, 11vw, 40px)' },
+  5: { max: '460px', font: 'clamp(19px, 8.5vw, 34px)' },
+  6: { max: '520px', font: 'clamp(16px, 7vw, 30px)' },
+};
+
+const TURN_MS = 320;
+
+interface Props {
+  readonly puzzle: Puzzle;
+  readonly turns: Turns;
+  readonly tiles: TileInfo;
+  readonly showCounts: { readonly starts: boolean; readonly uses: boolean };
+  readonly traced: readonly Cell[];
+  readonly flash: Flash | null;
+  readonly building: boolean;
+  /** Shown over the board, where the player is already looking. */
+  readonly toast: string | null;
+  readonly registerTile: (cell: Cell) => (element: HTMLElement | null) => void;
+  readonly onPointerDown: (event: React.PointerEvent) => void;
+}
+
+export function Board({
+  puzzle,
+  turns,
+  tiles,
+  showCounts,
+  traced,
+  flash,
+  building,
+  toast,
+  registerTile,
+  onPointerDown,
+}: Props) {
+  /* The tiles are re-laid only once the turn animation has played, so the board
+     appears to turn rather than jumping to its new arrangement. Which way it is
+     going is derived, not stored. */
+  const [shown, setShown] = useState<Turns>(turns);
+  const spin = turns === shown ? null : (turns - shown + 4) % 4 === 1 ? 'cw' : 'acw';
+  const boardRef = useRef<HTMLDivElement>(null);
+  const cellRefs = useRef(new Map<Cell, HTMLElement>());
+  const [points, setPoints] = useState('');
+
+  useEffect(() => {
+    if (turns === shown) return;
+    const timer = window.setTimeout(() => {
+      setShown(turns);
+    }, TURN_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [turns, shown]);
+
+  /* The path line is drawn in the board's own coordinates. */
+  useLayoutEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    const next = traced
+      .map((cell) => {
+        const element = cellRefs.current.get(cell);
+        if (!element) return null;
+        const x = element.offsetLeft + element.offsetWidth / 2;
+        const y = element.offsetTop + element.offsetHeight / 2;
+        return `${String(x)},${String(y)}`;
+      })
+      .filter((point): point is string => point !== null);
+    setPoints(next.join(' '));
+  }, [traced, shown, puzzle]);
+
+  const size = puzzle.size;
+  const layout = BOARD_SIZES[size] ?? BOARD_SIZES[5];
+  const litByFlash = new Set(flash?.cells ?? []);
+  const traceSet = new Set(traced);
+
+  return (
+    <div
+      className={styles.wrap}
+      style={{ ['--board-max' as string]: layout.max }}
+      onPointerDown={onPointerDown}
+    >
+      <div
+        className={`${styles.stage} ${spin === 'cw' ? styles.turnClockwise : ''} ${
+          spin === 'acw' ? styles.turnAnticlockwise : ''
+        }`}
+      >
+        <div
+          ref={boardRef}
+          className={styles.board}
+          role="application"
+          aria-label="Letter grid"
+          style={{
+            gridTemplateColumns: `repeat(${String(size)}, 1fr)`,
+            ['--tile-font' as string]: layout.font,
+          }}
+        >
+          {Array.from({ length: size * size }, (_, display) => {
+            const cell = cellAtDisplay(display, shown, size);
+            const letter = puzzle.grid[cell];
+            if (letter === null) {
+              return <div key={display} className={`${styles.tile} ${styles.blank}`} />;
+            }
+            const classes = [styles.tile];
+            if (tiles.spent[cell]) classes.push(styles.spent);
+            if (traceSet.has(cell)) classes.push(styles.on);
+            if (litByFlash.has(cell))
+              classes.push(flash?.kind === 'hit' ? styles.hit : styles.miss);
+
+            const starts = showCounts.starts && tiles.starts[cell] ? tiles.starts[cell] : undefined;
+            const uses = showCounts.uses && tiles.uses[cell] ? tiles.uses[cell] : undefined;
+
+            return (
+              <div
+                key={display}
+                ref={(element) => {
+                  if (element) cellRefs.current.set(cell, element);
+                  else cellRefs.current.delete(cell);
+                  registerTile(cell)(element);
+                }}
+                className={classes.join(' ')}
+                data-cell={cell}
+                data-starts={starts}
+                data-uses={uses}
+                data-spent={tiles.spent[cell] ? 'true' : undefined}
+                /* State as attributes as well as classes: CSS module class
+                   names are hashed, so tests have nothing stable to hold. */
+                data-lit={traceSet.has(cell) ? 'true' : undefined}
+                data-flash={litByFlash.has(cell) ? flash?.kind : undefined}
+              >
+                {letter.toUpperCase()}
+              </div>
+            );
+          })}
+        </div>
+        <svg className={styles.trace} aria-hidden="true">
+          <polyline points={points} />
+        </svg>
+      </div>
+      <Toast message={toast} />
+      {building && <div className={styles.loading}>Building a grid…</div>}
+    </div>
+  );
+}

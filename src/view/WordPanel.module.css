@@ -1,0 +1,157 @@
+.panel {
+  display: grid;
+  gap: 16px;
+}
+
+.progressHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.progressHead h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.progressHead span {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--good);
+  border-radius: 99px;
+  transition: width 0.25s ease;
+}
+
+.ladder {
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ladder b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.groups {
+  display: grid;
+  gap: 12px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.groupHead b {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+
+.groupHead span {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.slot {
+  font-family: var(--font-slot);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--sunk);
+  color: var(--muted);
+  border: 1px solid transparent;
+}
+
+.found {
+  background: var(--good);
+  color: var(--on-solid);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.found:hover {
+  filter: brightness(1.08);
+}
+
+/* Given to you rather than found: same green, but hollow. */
+.given {
+  background: transparent;
+  border-color: var(--good);
+  color: var(--good);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exposed {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.bonusSlot {
+  background: var(--bonus);
+  color: var(--on-solid);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hinted {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.endcard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--good);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+
+.endcard h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 22px;
+}
+
+.endcard p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}

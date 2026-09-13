@@ -1,0 +1,103 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import { formatGridCode } from '../src/model/code';
+import { difficultyById } from '../src/model/difficulties';
+import { generate } from '../src/model/generator';
+import type { Cell, DifficultyId, Puzzle } from '../src/model/types';
+
+/** Drives the page, so the specs read as play rather than as selectors. */
+export class GamePage {
+  readonly found: Locator;
+  readonly bonus: Locator;
+  readonly note: Locator;
+  readonly word: Locator;
+
+  constructor(readonly page: Page) {
+    this.found = page.locator('#stat-found');
+    this.bonus = page.locator('#stat-bonus');
+    this.note = page.locator('#readout-note');
+    this.word = page.locator('#readout-word');
+  }
+
+  static puzzleFor(difficultyId: DifficultyId, seed: number): Puzzle {
+    const puzzle = generate(difficultyById(difficultyId), seed);
+    if (!puzzle) throw new Error(`no grid for ${difficultyId}-${String(seed)}`);
+    return puzzle;
+  }
+
+  async open(difficultyId: DifficultyId, seed: number): Promise<Puzzle> {
+    await this.page.goto(`/#${formatGridCode({ difficultyId, seed })}`);
+    await this.ready();
+    return GamePage.puzzleFor(difficultyId, seed);
+  }
+
+  async ready(): Promise<void> {
+    await this.page.locator('[data-cell]').first().waitFor();
+  }
+
+  tile(cell: Cell): Locator {
+    return this.page.locator(`[data-cell="${String(cell)}"]`);
+  }
+
+  async type(word: string): Promise<void> {
+    for (const letter of word) await this.page.keyboard.press(letter);
+    await this.page.keyboard.press('Enter');
+    await this.page.waitForTimeout(60);
+  }
+
+  async drag(cells: readonly Cell[]): Promise<void> {
+    const middles: { x: number; y: number }[] = [];
+    for (const cell of cells) {
+      const box = await this.tile(cell).boundingBox();
+      if (!box) throw new Error(`tile ${String(cell)} is not on screen`);
+      middles.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    }
+    const [first, ...rest] = middles;
+    await this.page.mouse.move(first.x, first.y);
+    await this.page.mouse.down();
+    for (const point of rest) await this.page.mouse.move(point.x, point.y);
+    await this.page.mouse.up();
+    await this.page.waitForTimeout(60);
+  }
+
+  /** Lit tiles, whatever lit them: a trace in progress or a word just played. */
+  async lit(): Promise<number> {
+    return this.page.locator('[data-lit="true"], [data-flash]').count();
+  }
+
+  async flashed(): Promise<number> {
+    return this.page.locator('[data-flash]').count();
+  }
+
+  async foundCount(): Promise<number> {
+    const text = (await this.found.textContent()) ?? '0/0';
+    return Number(text.split('/')[0]);
+  }
+
+  async turn(direction: 'left' | 'right'): Promise<void> {
+    await this.page.click(direction === 'right' ? '#turn-right' : '#turn-left');
+    await this.page.waitForTimeout(420);
+  }
+
+  async boardLetters(): Promise<string> {
+    return (await this.page.locator('[data-cell]').allTextContents()).join('').toLowerCase();
+  }
+
+  async sumOf(attribute: 'starts' | 'uses'): Promise<number> {
+    return this.page.evaluate(
+      (name) =>
+        [...document.querySelectorAll('[data-cell]')].reduce(
+          (total, tile) => total + Number((tile as HTMLElement).dataset[name] ?? 0),
+          0,
+        ),
+      attribute,
+    );
+  }
+
+  async spent(): Promise<number> {
+    return this.page.locator('[data-spent="true"]').count();
+  }
+
+  async expectFound(count: number, total: number): Promise<void> {
+    await expect(this.found).toHaveText(`${String(count)}/${String(total)}`);
+  }
+}

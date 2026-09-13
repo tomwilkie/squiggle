@@ -1,0 +1,198 @@
+.wrap {
+  position: relative;
+  margin: 0 auto;
+  width: 100%;
+  max-width: var(--board-max, 440px);
+}
+
+.stage {
+  position: relative;
+}
+
+/* A square sweeps out a wider box as it turns, so the board dips in size on the
+   way round rather than barging past the edge of the page. */
+.turnClockwise {
+  animation: turn-cw 0.32s cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+.turnAnticlockwise {
+  animation: turn-acw 0.32s cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+@keyframes turn-cw {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(45deg) scale(0.7);
+  }
+  100% {
+    transform: rotate(90deg) scale(1);
+  }
+}
+
+@keyframes turn-acw {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(-45deg) scale(0.7);
+  }
+  100% {
+    transform: rotate(-90deg) scale(1);
+  }
+}
+
+.board {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--tile-edge);
+  border-radius: 10px;
+  background: var(--tile);
+  font-size: var(--tile-font, 28px);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    transform 0.08s ease,
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.tile::before {
+  content: attr(data-starts);
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.tile::after {
+  content: attr(data-uses);
+  position: absolute;
+  bottom: 3px;
+  right: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.blank {
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.blank::before,
+.blank::after {
+  content: '';
+}
+
+.blank::after {
+  position: static;
+  width: 26%;
+  height: 26%;
+  border-radius: 3px;
+  background: var(--sunk);
+}
+
+/* Nothing on the list runs through this letter any more. Declared before the
+   lit states so those still win. */
+.spent {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.on {
+  background: var(--trace);
+  border-color: var(--trace);
+  color: var(--on-solid);
+  transform: scale(1.04);
+  z-index: 2;
+}
+
+.hit {
+  background: var(--good);
+  border-color: var(--good);
+  color: var(--on-solid);
+}
+
+.miss {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--on-solid);
+}
+
+.showing {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-solid);
+}
+
+.on::before,
+.hit::before,
+.miss::before,
+.showing::before,
+.on::after,
+.hit::after,
+.miss::after,
+.showing::after {
+  color: var(--on-solid);
+  opacity: 0.75;
+}
+
+/* The line sits behind the tiles, so what shows is the bit bridging the gaps
+   between them — bold enough to read as one joined-up path. */
+.trace {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+
+.trace polyline {
+  fill: none;
+  stroke: var(--trace);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 14px;
+  z-index: 6;
+  border-radius: 12px;
+}
+
+@media (max-width: 420px) {
+  .tile::before,
+  .tile::after {
+    font-size: 9px;
+  }
+}

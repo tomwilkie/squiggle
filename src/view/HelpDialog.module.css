@@ -1,0 +1,94 @@
+.dialog {
+  border: 0;
+  border-radius: 14px;
+  padding: 0;
+  max-width: 480px;
+  width: calc(100% - 32px);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 35%);
+}
+
+.dialog::backdrop {
+  background: rgb(12 12 14 / 55%);
+}
+
+.body {
+  padding: 20px;
+  max-height: 82vh;
+  overflow-y: auto;
+}
+
+.body h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 24px;
+}
+
+.body h3 {
+  margin: 18px 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+
+.body p,
+.body li {
+  font-size: 14px;
+}
+
+.body ul {
+  padding-left: 18px;
+  margin: 6px 0;
+}
+
+.tag {
+  color: var(--ink);
+}
+
+.code {
+  font-family: var(--font-slot);
+  font-size: 12.5px;
+  background: var(--sunk);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.field {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.tiers {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.tiers th,
+.tiers td {
+  text-align: left;
+  padding: 4px 8px 4px 0;
+  vertical-align: top;
+}
+
+.tiers th {
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}

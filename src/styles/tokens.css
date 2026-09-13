@@ -1,0 +1,67 @@
+/* One palette, three viewer states: explicit light, explicit dark, and the
+   system default, which stamps nothing at all. Every colour is defined here
+   first so nothing is left undefined in the unstamped state. */
+:root {
+  --bg: #eceeed;
+  --panel: #fbfcfb;
+  --sunk: #e3e7e6;
+  --ink: #15181a;
+  --muted: #5c6469;
+  --line: #d2d8d6;
+  --tile: #fbfcfb;
+  --tile-edge: #c3cac8;
+
+  /* Navy is for anything you operate, so the other hues stay meaningful. */
+  --accent: #1f4f8b;
+  --trace: #c8811b;
+  --good: #2f7d51;
+  --bonus: #6d4d9c;
+  --bad: #ad4130;
+  --on-solid: #ffffff;
+
+  --font-ui:
+    'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-slot: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  --shadow: 0 1px 2px rgb(20 30 35 / 8%), 0 6px 16px rgb(20 30 35 / 5%);
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #101315;
+    --panel: #171b1e;
+    --sunk: #14181a;
+    --ink: #e8eae9;
+    --muted: #949ba0;
+    --line: #2a3035;
+    --tile: #1b2023;
+    --tile-edge: #333b41;
+    --accent: #6ea6ef;
+    --trace: #daa03f;
+    --good: #46946a;
+    --bonus: #a07fd4;
+    --bad: #bd5747;
+    --on-solid: #0c0f11;
+    --shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 8px 22px rgb(0 0 0 / 30%);
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #101315;
+  --panel: #171b1e;
+  --sunk: #14181a;
+  --ink: #e8eae9;
+  --muted: #949ba0;
+  --line: #2a3035;
+  --tile: #1b2023;
+  --tile-edge: #333b41;
+  --accent: #6ea6ef;
+  --trace: #daa03f;
+  --good: #46946a;
+  --bonus: #a07fd4;
+  --bad: #bd5747;
+  --on-solid: #0c0f11;
+  --shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 8px 22px rgb(0 0 0 / 30%);
+}
