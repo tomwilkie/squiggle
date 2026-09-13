@@ -12,6 +12,8 @@ make it worth building rather than just playing the original:
 `index.html` is the whole game: one file, no build step, no network access, no
 dependencies. Open it in a browser and play.
 
+See [DESIGN.md](DESIGN.md) for the requirements this was built to and the decisions behind it.
+
 ## How it plays
 
 Letters join in any direction — across, down or diagonally — and a word is a path through
