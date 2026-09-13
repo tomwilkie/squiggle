@@ -16,11 +16,26 @@ import { generate } from '../model/generator';
 import type { Cell, Difficulty, DifficultyId } from '../model/types';
 import { lastDifficulty, lastGrid, loadGrid, saveGrid, unfinishedGrid } from './storage';
 
-type RootAction = GameAction | { readonly type: 'load'; readonly state: GameState };
+/**
+ * The state and the grid it belongs to, held together. Keeping them apart is
+ * how a new grid used to inherit the last one's clock: `ref` changed a render
+ * before the state built from it arrived, and the save below wrote the
+ * outgoing game under the incoming grid's code, for the load to read straight
+ * back in.
+ */
+interface Loaded {
+  readonly ref: GridRef;
+  readonly state: GameState;
+}
 
-function rootReducer(state: GameState | null, action: RootAction): GameState | null {
-  if (action.type === 'load') return action.state;
-  return state ? gameReducer(state, action) : state;
+type RootAction =
+  GameAction | { readonly type: 'load'; readonly ref: GridRef; readonly state: GameState };
+
+function rootReducer(loaded: Loaded | null, action: RootAction): Loaded | null {
+  if (action.type === 'load') return { ref: action.ref, state: action.state };
+  if (!loaded) return loaded;
+  const state = gameReducer(loaded.state, action);
+  return state === loaded.state ? loaded : { ...loaded, state };
 }
 
 export interface GameController {
@@ -55,7 +70,8 @@ function openingRef(): GridRef {
 }
 
 export function useGame(announce: (message: string) => void): GameController {
-  const [state, dispatch] = useReducer(rootReducer, null);
+  const [loaded, dispatch] = useReducer(rootReducer, null);
+  const state = loaded?.state ?? null;
   const [ref, setRef] = useState<GridRef>(openingRef);
   const [building, setBuilding] = useState(true);
   const announceRef = useRef(announce);
@@ -86,6 +102,7 @@ export function useGame(announce: (message: string) => void): GameController {
       const now = Date.now();
       dispatch({
         type: 'load',
+        ref,
         state: snapshot ? restoreGame(puzzle, snapshot, now) : createGame(puzzle, now),
       });
       setBuilding(false);
@@ -114,9 +131,11 @@ export function useGame(announce: (message: string) => void): GameController {
     };
   }, [changeGrid, ref]);
 
+  /* Saved against the grid the state was built from, never the one being
+     moved to: `ref` runs ahead of the state while the next grid is built. */
   useEffect(() => {
-    if (state) saveGrid(ref, toSnapshot(state, Date.now()));
-  }, [state, ref]);
+    if (loaded) saveGrid(loaded.ref, toSnapshot(loaded.state, Date.now()));
+  }, [loaded]);
 
   /* Announce each tier of help the first time it opens up. */
   useEffect(() => {

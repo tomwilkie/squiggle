@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F12** for the rounds of feedback that followed.
+**F1**–**F13** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -36,6 +36,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R20 | Fewer words on a board                                                                                                                                          | F11                                                 |
 | R21 | Hard and Expert boards should hold longer words                                                                                                                 | F11                                                 |
 | R22 | On a phone the board must not swallow every swipe: smaller tiles, wider gaps, and a margin either side to scroll from                                           | F12                                                 |
+| R23 | A new grid starts clean: the clock back to zero, and nothing carried over from the grid before it                                                               | F13                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -245,6 +246,15 @@ someone else's grid must not throw your own away. Picking a difficulty resumes t
 unfinished grid there; _New grid_ always deals a fresh one. Published as an Artifact, the page
 also hands the runtime a snapshot so a grid in progress survives a republish.
 
+A saved game is only ever written against the grid it was built from, and `useGame` holds the
+two together in one reducer value for that reason (R23). They used to be apart — the grid being
+played in one piece of state, the game in another — and moving to a new grid set the first a
+render before the second: the save ran with the new code and the old game, filing the outgoing
+clock, hints and _gave up_ under the incoming grid, which then loaded them straight back. The
+symptom reported was that the clock did not restart; the same write also carried a finished
+grid's endcard onto a fresh one, and quietly overwrote a shared grid's progress with your own
+when a link was opened in a tab already playing. The clock itself was never at fault.
+
 ## Presentation
 
 Newsreader for the wordmark over an Archivo UI on cool newsprint. Navy is for anything you
@@ -305,7 +315,9 @@ Three details worth naming:
   reconciles it in an effect. The flash is computed from the last feedback, the clock from
   `useSyncExternalStore` over the wall clock, the turn animation from the difference between
   the turn being shown and the turn asked for, and a half-entered word is tied to the grid it
-  belongs to so a new grid invalidates it for free.
+  belongs to so a new grid invalidates it for free. The same rule is why the loaded game and
+  the grid it came from are one value rather than two kept in step (see _Sharing and
+  persistence_).
 - **Tiles carry `data-` attributes for their state** (`data-lit`, `data-flash`, `data-spent`,
   `data-starts`, `data-uses`). CSS module class names are hashed, so tests need something
   stable to hold, and the counts have to be attributes anyway to be drawn by `::before` and
@@ -336,10 +348,11 @@ trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle
 definition lists line up with the word lists they run parallel to, and that the dictionary is
 British in both directions.
 
-52 end-to-end tests (Playwright) run against a production build, over two projects — a desktop
+56 end-to-end tests (Playwright) run against a production build, over two projects — a desktop
 and a phone viewport — so the phone-specific rules are checked where they apply rather than
 asserted about a resized desktop: typing, dragging, the diagonal and fast-drag cases, bonus
-words, hints, reveal, turning, definitions, the theme toggle, sharing, reload, finishing a
+words, hints, reveal, turning, definitions, the theme toggle, sharing, reload, starting a new
+grid (R23: the clock back to zero, and no progress carried over), finishing a
 grid, the scroll gutters (R22, skipped on desktop, the one skip in the suite), and horizontal
 overflow including mid-turn. The page object waits for the grid code it asked for rather than
 for any grid, so a spec cannot pass by looking at the previous puzzle. Where a check exists for
