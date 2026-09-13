@@ -239,6 +239,35 @@ test.describe('help', () => {
   });
 });
 
+test.describe('the theme', () => {
+  test('follows the device until told otherwise, then sticks', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('easy', 7);
+    const stamped = () => page.evaluate(() => document.documentElement.dataset.theme ?? 'system');
+    const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+    expect(await stamped()).toBe('system');
+    const systemGround = await ground();
+
+    await page.click('#theme-toggle');
+    expect(await stamped()).toBe('light');
+
+    await page.click('#theme-toggle');
+    expect(await stamped()).toBe('dark');
+    const darkGround = await ground();
+    expect(darkGround).not.toBe(systemGround); // the tokens really swapped
+
+    await page.reload();
+    await game.ready();
+    expect(await stamped()).toBe('dark');
+    expect(await ground()).toBe(darkGround);
+
+    await page.click('#theme-toggle');
+    expect(await stamped()).toBe('system');
+    expect(await ground()).toBe(systemGround);
+  });
+});
+
 test.describe('sharing and saving', () => {
   test('copies a link to the grid, and plays a pasted code', async ({ page }) => {
     const game = new GamePage(page);

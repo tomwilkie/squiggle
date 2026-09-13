@@ -4,6 +4,7 @@ import { useElapsed, formatClock } from '../controller/useElapsed';
 import { useEntry } from '../controller/useEntry';
 import { useFlash } from '../controller/useFlash';
 import { useGame } from '../controller/useGame';
+import { useTheme } from '../controller/useTheme';
 import { useToast } from '../controller/useToast';
 import { canHint, foundCount, help, revealableWords, tileInfo } from '../model/game';
 import type { GridRef } from '../model/code';
@@ -17,6 +18,7 @@ import styles from './App.module.css';
 export function App() {
   const toast = useToast();
   const game = useGame(toast.show);
+  const theme = useTheme();
   const [helpOpen, setHelpOpen] = useState(false);
 
   const state = game.state;
@@ -85,6 +87,7 @@ export function App() {
       <Header />
       <Controls
         difficulty={game.difficulty}
+        theme={theme}
         onChoose={game.chooseDifficulty}
         onNewGrid={() => {
           game.newGrid();

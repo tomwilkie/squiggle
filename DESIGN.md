@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F7** for the rounds of feedback that followed.
+**F1**–**F8** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -29,6 +29,8 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R13 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout                                          | F6                                                  |
 | R14 | Easy is a 3×3 grid                                                                                                                                              | F7                                                  |
 | R15 | Bonus words are things outside an English dictionary — slang, proper nouns, American spellings — not dictionary words the generator chose to leave off the list | F7                                                  |
+| R16 | The counts on the tiles should be bigger                                                                                                                        | F8                                                  |
+| R17 | A light / dark toggle                                                                                                                                           | F8                                                  |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -199,7 +201,14 @@ also hands the runtime a snapshot so a grid in progress survives a republish.
 Newsreader for the wordmark over an Archivo UI on cool newsprint. Navy is for anything you
 operate, so green, orange and violet stay meaningful: green found, violet bonus, amber the
 live trace. Both themes are defined token-first, covering all three viewer states (explicit
-light, explicit dark, and the unstamped system default). The layout is two columns above
+light, explicit dark, and the unstamped system default).
+
+The toggle (R17) cycles through those same three states — follows your device, light, dark —
+rather than flipping between two, so "let the machine decide" stays reachable. It stamps
+`data-theme` on the root and sets `color-scheme` to match, which is all the stylesheet needs;
+the choice is remembered, and the device setting is read through `useSyncExternalStore` like
+any other external source. The counts in the corners of the tiles are sized from the letter
+(R16), so they grow with a big 3×3 tile and still fit on a small 6×6 one. The layout is two columns above
 900px and one below, with the board capped per grid size; no horizontal overflow at 390px,
 including halfway through a turn. All motion is skipped under `prefers-reduced-motion`.
 

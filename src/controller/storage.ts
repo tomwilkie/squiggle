@@ -1,4 +1,5 @@
 import { formatGridCode, parseGridCode, type GridRef } from '../model/code';
+import type { ThemePreference } from './useTheme';
 import type { GameSnapshot } from '../model/game';
 import type { Turns } from '../model/types';
 
@@ -8,6 +9,7 @@ const PREFIX = 'squiggle-gb-grid-';
 const RECENT = 'squiggle-gb-recent';
 const LAST = 'squiggle-gb-last';
 const DIFFICULTY = 'squiggle-gb-difficulty';
+const THEME = 'squiggle-gb-theme';
 const LIMIT = 12;
 
 /** Storage can be missing or blocked; the game just will not resume. */
@@ -116,4 +118,14 @@ export function unfinishedGrid(difficultyId: string): GridRef | null {
 
 export function lastDifficulty(): string | null {
   return read(DIFFICULTY);
+}
+
+export function readTheme(): ThemePreference {
+  const stored = read(THEME);
+  return stored === 'light' || stored === 'dark' ? stored : 'system';
+}
+
+export function writeTheme(preference: ThemePreference): void {
+  if (preference === 'system') remove(THEME);
+  else write(THEME, preference);
 }

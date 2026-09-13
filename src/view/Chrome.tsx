@@ -1,5 +1,6 @@
 import { DIFFICULTIES } from '../model/difficulties';
 import type { Difficulty, DifficultyId } from '../model/types';
+import type { ThemeController } from '../controller/useTheme';
 import styles from './Chrome.module.css';
 
 export function Header() {
@@ -15,14 +16,41 @@ export function Header() {
   );
 }
 
+const THEME_LABELS = {
+  system: { icon: '◐', says: 'Theme: follows your device' },
+  light: { icon: '☀', says: 'Theme: light' },
+  dark: { icon: '☾', says: 'Theme: dark' },
+} as const;
+
+export function ThemeToggle({ theme }: { readonly theme: ThemeController }) {
+  const { icon, says } = THEME_LABELS[theme.preference];
+  return (
+    <button
+      type="button"
+      id="theme-toggle"
+      className={`btn ${styles.icon}`}
+      title={`${says} — click to change`}
+      aria-label={says}
+      data-theme-preference={theme.preference}
+      onClick={(event) => {
+        event.currentTarget.blur();
+        theme.cycle();
+      }}
+    >
+      {icon}
+    </button>
+  );
+}
+
 interface ControlsProps {
   readonly difficulty: Difficulty;
+  readonly theme: ThemeController;
   readonly onChoose: (id: DifficultyId) => void;
   readonly onNewGrid: () => void;
   readonly onHelp: () => void;
 }
 
-export function Controls({ difficulty, onChoose, onNewGrid, onHelp }: ControlsProps) {
+export function Controls({ difficulty, theme, onChoose, onNewGrid, onHelp }: ControlsProps) {
   return (
     <>
       <div className={styles.controls}>
@@ -48,6 +76,7 @@ export function Controls({ difficulty, onChoose, onNewGrid, onHelp }: ControlsPr
         <button type="button" className="btn" id="help-button" onClick={onHelp}>
           How to play
         </button>
+        <ThemeToggle theme={theme} />
       </div>
       <p className={styles.blurb}>{difficulty.blurb}</p>
     </>

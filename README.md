@@ -35,7 +35,8 @@ faded away entirely. **Hint** gives one more letter of the word you are closest 
 **Reveal a word** traces out a whole word of six letters or fewer.
 
 Turn the board with ↺ and ↻ (or `[` and `]`) — the letters stay upright, but words you kept
-missing downwards start reading across.
+missing downwards start reading across. The ◐ button cycles the theme between following your
+device, light and dark.
 
 | Difficulty | Grid          | Words to find |
 | ---------- | ------------- | ------------- |

@@ -75,9 +75,11 @@
 .tile::before {
   content: attr(data-starts);
   position: absolute;
-  top: 3px;
-  left: 5px;
-  font-size: 10px;
+  top: 4px;
+  left: 6px;
+  /* Sized off the letter, so the counts stay readable on a big 3x3 tile and
+     still fit in the corner of a small one. */
+  font-size: max(12px, calc(var(--tile-font, 28px) * 0.36));
   font-weight: 700;
   line-height: 1;
   color: var(--accent);
@@ -86,9 +88,9 @@
 .tile::after {
   content: attr(data-uses);
   position: absolute;
-  bottom: 3px;
-  right: 5px;
-  font-size: 10px;
+  bottom: 4px;
+  right: 6px;
+  font-size: max(12px, calc(var(--tile-font, 28px) * 0.34));
   font-weight: 600;
   line-height: 1;
   color: var(--muted);
@@ -193,6 +195,6 @@
 @media (max-width: 420px) {
   .tile::before,
   .tile::after {
-    font-size: 9px;
+    font-size: max(11px, calc(var(--tile-font, 28px) * 0.32));
   }
 }
