@@ -1,4 +1,11 @@
-import { BONUS_TIER, dictionary, letterMask, randomLetter, type Dictionary } from './dictionary';
+import {
+  BONUS_TIER,
+  LIST_CEILING,
+  dictionary,
+  letterMask,
+  randomLetter,
+  type Dictionary,
+} from './dictionary';
 import { neighbours, placeWord, punchHoles } from './grid';
 import { mulberry32, pick, type Rng } from './rng';
 import { buildTrie, solveGrid } from './solver';
@@ -80,15 +87,18 @@ export function generate(
       const mask = letterMask(grid);
       const solved = solveGrid(dict, grid, size, around, buildTrie(dict, mask, liveCount));
 
-      /* Every British word on the grid is on the list. What is left over is
-         outside the dictionary — American spellings, names, slang — and those
-         are the bonuses. */
+      /* Three kinds of word: the list is British and common enough to ask for,
+         the bonuses are outside the dictionary altogether, and in between sit
+         British words too rare to require of anyone. */
       const required: string[] = [];
       const bonus = new Set<string>();
+      const unlisted = new Set<string>();
       const covered = new Set<Cell>();
       for (const [word, record] of solved) {
         if (record.tier === BONUS_TIER) {
           bonus.add(word);
+        } else if (record.tier > LIST_CEILING) {
+          unlisted.add(word);
         } else {
           required.push(word);
           for (const cell of record.path) covered.add(cell);
@@ -134,6 +144,8 @@ export function generate(
           neighbours: around,
           anchor,
           required,
+          listed: new Set(required),
+          unlisted,
           bonus,
           paths,
           starts,

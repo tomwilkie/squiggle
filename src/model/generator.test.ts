@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIFFICULTIES } from './difficulties';
-import { dictionary } from './dictionary';
+import { LIST_CEILING, dictionary } from './dictionary';
 import { findPath } from './solver';
 import { buildPuzzle, SEEDS } from './testFixtures';
 import type { Cell, Puzzle } from './types';
@@ -78,6 +78,23 @@ describe.each(DIFFICULTIES)('$label grids', (difficulty) => {
       for (let cell = 0; cell < puzzle.size * puzzle.size; cell++) {
         expect(puzzle.live[cell]).toBe(puzzle.grid[cell] !== null);
         if (puzzle.live[cell]) expect(covered.has(cell)).toBe(true);
+      }
+    }
+  });
+
+  it('never asks for a word too rare to be worth asking for', () => {
+    const tierOf = new Map<string, number>();
+    dictionary().words.forEach((word, i) => tierOf.set(word, dictionary().tiers[i]));
+    for (const puzzle of puzzles) {
+      for (const word of puzzle.required) {
+        expect(tierOf.get(word), word).toBeLessThanOrEqual(LIST_CEILING);
+      }
+      // Those rarer words are still on the grid, just not asked for.
+      for (const word of puzzle.unlisted) {
+        expect(tierOf.get(word), word).toBeGreaterThan(LIST_CEILING);
+        expect(puzzle.listed.has(word)).toBe(false);
+        expect(puzzle.bonus.has(word)).toBe(false);
+        expect(traceable(puzzle, word, puzzle.paths.get(word))).toBe(true);
       }
     }
   });

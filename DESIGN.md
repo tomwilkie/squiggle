@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F9** for the rounds of feedback that followed.
+**F1**–**F10** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -32,6 +32,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R16 | The counts on the tiles should be bigger                                                                                                                        | F8                                                  |
 | R17 | A light / dark toggle                                                                                                                                           | F8                                                  |
 | R18 | Clicking a word in the list brings up its definition                                                                                                            | F9                                                  |
+| R19 | Words nobody would call English — daks, daws, knar — must not be required                                                                                       | F10                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -46,18 +47,22 @@ never reuses a square, and must be four letters or longer. Words are entered by 
 across the letters or by typing and pressing Enter; typing highlights the path as it goes,
 so you can see whether it exists.
 
-Words are split in two by whether a British dictionary has them (R15):
+Words fall into three kinds:
 
-- **listed words** — every British word that can be traced on the grid, shown as slots
-  grouped by length. If it is real and it is there, it is on the list: nothing traceable is
-  left off as an afterthought;
-- **bonus words** — what the dictionary leaves out but a player may well spot: American
-  spellings, names and places, slang, abbreviations. Counted separately, never required.
+- **listed words** — British, on the grid, and common enough to be worth asking for: SCOWL
+  level 50 or below (R19). These are the slots, grouped by length;
+- **bonus words** — what a British dictionary leaves out but a player may well spot: American
+  spellings, names and places, slang, abbreviations (R15). Counted separately, never required;
+- **too rare to list** — British words above level 50, the archaic and the specialist. On the
+  grid, accepted when traced, and told so plainly — "a word, but too rare for this list" —
+  but never asked for and never dressed up as a bonus.
 
-That split is why difficulty no longer varies the vocabulary. An earlier version listed words
-up to a commonness level and made the rest bonuses, which meant the bonus bucket was really
-"the words the generator decided not to ask you for" — arbitrary from the player's side, and
-the thing R15 rules out.
+Getting to three took two goes. The first version listed words up to a commonness level and
+made everything rarer a bonus, so the bonus bucket was "words the generator decided not to ask
+you for" — arbitrary from the player's side (R15). The second made every British word on the
+grid a listed word, which fixed that but put `daws`, `knar` and `daks` on an Easy grid's list
+(R19): 23% of a typical Easy list came from SCOWL's rarest band, and 11% of it had no
+definition at all. The third kind is what lets both rules hold at once.
 
 Every letter in a grid belongs to at least one listed word (see _Generation_), so the board
 holds no dead weight. As the list empties, letters that no remaining word runs through fade
@@ -71,10 +76,10 @@ works out to.
 
 |        | Grid | Blanks | Anchor vocabulary     | Words to find |
 | ------ | ---- | ------ | --------------------- | ------------- |
-| Easy   | 3×3  | 0      | SCOWL ≤ 20 (everyday) | 12–28         |
-| Medium | 4×4  | 0      | SCOWL ≤ 35            | 45–80         |
-| Hard   | 5×5  | 4      | SCOWL ≤ 35            | 90–150        |
-| Expert | 6×6  | 6      | SCOWL ≤ 35            | 150–260       |
+| Easy   | 3×3  | 0      | SCOWL ≤ 20 (everyday) | 12–24         |
+| Medium | 4×4  | 0      | SCOWL ≤ 35            | 35–55         |
+| Hard   | 5×5  | 4      | SCOWL ≤ 35            | 60–100        |
+| Expert | 6×6  | 6      | SCOWL ≤ 35            | 110–170       |
 
 Grids outside the word-count band are thrown away and regenerated, so a difficulty means a
 predictable sitting rather than a lucky dip. The commonness level only bounds the long word
@@ -86,7 +91,9 @@ list.
 Generated from [SCOWL](http://wordlist.sourceforge.net/) into `src/data/words.ts` by
 `scripts/build_wordlists.py`. 122,235 words, in two sets that never overlap.
 
-- **The list:** `english-words` and `british-words`, at every commonness level.
+- **The list:** `english-words` and `british-words`, up to SCOWL level 50. Above that the
+  dictionary is into the archaic and the specialist, which a grid should accept but never
+  require (R19).
 - **The bonuses (R15):** `american-words` and SCOWL's plain `variant_*` lists (American
   spellings), proper names, upper-case initialisms, abbreviations, `special-hacker` (slang),
   the `-ize` (`british_z`) spellings, and the `british_variant_*` alternates — each

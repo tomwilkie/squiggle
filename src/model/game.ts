@@ -9,7 +9,15 @@ export const MAX_REVEAL_LENGTH = 6;
 
 export type GameStatus = 'playing' | 'cleared' | 'gaveUp';
 
-export type SubmitOutcome = 'found' | 'bonus' | 'duplicate' | 'tooShort' | 'notOnGrid' | 'notAWord';
+export type SubmitOutcome =
+  | 'found'
+  | 'bonus'
+  /** A word, and on the grid, but too rare for the list. */
+  | 'notListed'
+  | 'duplicate'
+  | 'tooShort'
+  | 'notOnGrid'
+  | 'notAWord';
 
 export interface Feedback {
   /** Rises on every submission, so repeats still register in the view. */
@@ -119,7 +127,9 @@ function settle(state: GameState, now: number): GameState {
 function classify(state: GameState, word: string): SubmitOutcome {
   if (word.length < MIN_WORD_LENGTH) return 'tooShort';
   if (state.found.has(word) || state.bonusFound.has(word)) return 'duplicate';
-  if (state.puzzle.paths.has(word)) return state.puzzle.bonus.has(word) ? 'bonus' : 'found';
+  if (state.puzzle.listed.has(word)) return 'found';
+  if (state.puzzle.bonus.has(word)) return 'bonus';
+  if (state.puzzle.unlisted.has(word)) return 'notListed';
   return dictionary().has(word) ? 'notOnGrid' : 'notAWord';
 }
 

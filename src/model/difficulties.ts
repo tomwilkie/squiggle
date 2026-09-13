@@ -1,9 +1,9 @@
 import type { Difficulty, DifficultyId } from './types';
 
 /**
- * Difficulty is the shape of the board and how much of it is blanked out. Every
- * British word on a grid is on its list whatever the difficulty, so the word
- * count is steered by the band rather than by hiding words from you.
+ * Difficulty is the shape of the board and how much of it is blanked out. The
+ * vocabulary does not vary with it: the list is the British dictionary up to
+ * one fixed commonness level, and the band steers how long a sitting is.
  */
 export const DIFFICULTIES: readonly Difficulty[] = [
   {
@@ -13,7 +13,7 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     holes: 0,
     anchorTier: 20,
     minWords: 12,
-    maxWords: 28,
+    maxWords: 24,
     blurb: '3×3 grid · a quick one · around 20 words to find',
   },
   {
@@ -22,9 +22,9 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     size: 4,
     holes: 0,
     anchorTier: 35,
-    minWords: 45,
-    maxWords: 80,
-    blurb: '4×4 grid · a proper sitting · 45 to 80 words',
+    minWords: 35,
+    maxWords: 55,
+    blurb: '4×4 grid · a proper sitting · 35 to 55 words',
   },
   {
     id: 'hard',
@@ -32,9 +32,9 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     size: 5,
     holes: 4,
     anchorTier: 35,
-    minWords: 90,
-    maxWords: 150,
-    blurb: '5×5 grid with gaps · 90 to 150 words',
+    minWords: 60,
+    maxWords: 100,
+    blurb: '5×5 grid with gaps · 60 to 100 words',
   },
   {
     id: 'expert',
@@ -42,9 +42,9 @@ export const DIFFICULTIES: readonly Difficulty[] = [
     size: 6,
     holes: 6,
     anchorTier: 35,
-    minWords: 150,
-    maxWords: 260,
-    blurb: '6×6 grid with gaps · 150 words and up',
+    minWords: 110,
+    maxWords: 170,
+    blurb: '6×6 grid with gaps · 110 words and up',
   },
 ];
 

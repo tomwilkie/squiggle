@@ -37,8 +37,13 @@ export interface Puzzle {
   readonly neighbours: readonly (readonly Cell[])[];
   /** The long word the grid was built around. */
   readonly anchor: string;
-  /** Every British word on the grid, shortest first then alphabetical. */
+  /** The words to find: British, and common enough to be worth asking for.
+      Shortest first, then alphabetical. */
   readonly required: readonly string[];
+  /** The same words, for looking one up. */
+  readonly listed: ReadonlySet<string>;
+  /** British, on the grid, but too rare to be asked for. Accepted, not scored. */
+  readonly unlisted: ReadonlySet<string>;
   /** Traceable, but outside a British dictionary: American spellings, names,
       slang, abbreviations. Worth finding, never needed to finish. */
   readonly bonus: ReadonlySet<string>;

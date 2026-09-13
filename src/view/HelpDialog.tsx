@@ -54,9 +54,10 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode }
 
         <h3>The list and the bonuses</h3>
         <p>
-          The panel shows a slot for every word you still need, grouped by length. If it is a word
-          in a British dictionary and it is on the grid, it is on the list — nothing real is left
-          off.
+          The panel shows a slot for every word you still need, grouped by length. The list is the
+          British dictionary down to the point where words stop being ones anybody uses. Trace
+          something rarer than that — <em>daws</em>, <em>knar</em> — and the game will say so rather
+          than ask you to have found it.
         </p>
         <p>
           <b className={styles.tag}>Bonus words</b> are what a British dictionary leaves out but you

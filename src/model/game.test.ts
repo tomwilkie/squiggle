@@ -28,7 +28,9 @@ const playAll = (state: GameState, words: readonly string[]) =>
 describe('the fixture grid', () => {
   it('is the one the tests were written against', () => {
     expect(puzzle.anchor).toBe('debugging');
-    expect(puzzle.required.length).toBe(53);
+    expect(puzzle.required.length).toBe(40);
+    expect(puzzle.unlisted.size).toBeGreaterThan(0);
+    expect(puzzle.bonus.size).toBeGreaterThan(0);
   });
 });
 
@@ -57,6 +59,14 @@ describe('submitting a word', () => {
   it('tells a non-word apart from a word that is not on the grid', () => {
     expect(play(state, 'zzzz').feedback?.outcome).toBe('notAWord');
     expect(play(state, 'quiz').feedback?.outcome).toBe('notOnGrid');
+  });
+
+  it('accepts a word too rare for the list without scoring it', () => {
+    const rare = [...puzzle.unlisted][0];
+    const next = play(state, rare);
+    expect(next.feedback?.outcome).toBe('notListed');
+    expect(foundCount(next)).toBe(0);
+    expect(next.bonusFound.size).toBe(0);
   });
 
   it('refuses anything under four letters', () => {

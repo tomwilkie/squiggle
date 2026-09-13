@@ -22,8 +22,10 @@ touching squares that never reuses a square. Words must be four letters or longe
 across the letters, or type the word and press Enter; typing highlights the path as it goes,
 so you can see whether it exists.
 
-The panel lists a slot for every word you still need, grouped by length. If it is a word in a
-British dictionary and it is on the grid, it is on the list — nothing real is left off.
+The panel lists a slot for every word you still need, grouped by length. The list is the
+British dictionary down to the point where words stop being ones anybody uses (SCOWL level
+50); trace something rarer — `daws`, `knar` — and the game says so rather than asking you to
+have found it.
 **Bonus words** are what a British dictionary leaves out but you might well spot anyway:
 American spellings, names and places, slang, abbreviations. They are counted separately and
 never needed to finish a grid, so `colour` is on the list and `color` is a bonus.
@@ -43,10 +45,10 @@ device, light and dark.
 
 | Difficulty | Grid          | Words to find |
 | ---------- | ------------- | ------------- |
-| Easy       | 3×3           | 12–28         |
-| Medium     | 4×4           | 45–80         |
-| Hard       | 5×5, 4 blanks | 90–150        |
-| Expert     | 6×6, 6 blanks | 150–260       |
+| Easy       | 3×3           | 12–24         |
+| Medium     | 4×4           | 35–55         |
+| Hard       | 5×5, 4 blanks | 60–100        |
+| Expert     | 6×6, 6 blanks | 110–170       |
 
 Grids are seeded. Click the grid code beside the board to copy a link that rebuilds that
 exact grid, and paste a bare code into the box in _How to play_ if you are handed one on its

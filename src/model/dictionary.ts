@@ -3,6 +3,12 @@ import { BONUS_ONLY, WORDS_BY_TIER, WORD_TIERS } from '../data/words';
 const A = 97;
 /** Marks a word that is not in the British dictionary at all. */
 export const BONUS_TIER = 99;
+/**
+ * The rarest SCOWL band a word can come from and still be asked for. Above it
+ * the dictionary is into the archaic and the specialist — daws, knar, daks —
+ * words a grid should accept but never require.
+ */
+export const LIST_CEILING = 50;
 /** The most obscure word the generator will build a grid around. */
 const ANCHOR_CEILING = 35;
 
