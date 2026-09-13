@@ -1,0 +1,83 @@
+# Working on Squiggle GB
+
+A Squaredle-style British English word hunt: React + TypeScript, Vite, no backend and no
+network at runtime. [README.md](README.md) is for a player or a newcomer;
+**[DESIGN.md](DESIGN.md) is the design record** — the requirements this was built to, and every
+decision that is not obvious from the code. Read it before changing behaviour, and follow the
+requirement tags (R1–R22) back to what was actually asked for.
+
+## Keep DESIGN.md up to date
+
+**Any change to behaviour, structure or tuning lands with the matching DESIGN.md edit in the
+same commit.** The doc is the record of _why_, so a change that leaves it stale is not finished.
+In particular:
+
+- **New requirement or feedback** → add a row to the requirements table with a new source tag
+  (`F13`, `F14`, …), and cite that tag where the doc explains how it is met. Do not renumber
+  existing rows; they are referenced from the prose.
+- **Changed tuning** — difficulty table, dictionary ceilings, word counts, timings — → update
+  the figures, and re-measure rather than guessing. Numbers in the doc are meant to be real.
+- **New invariant, verdict, hook, selector, script or generated data file** → it goes in the
+  relevant list. The _Generation_, _Input_, _Structure_, _Building_ and _Testing_ sections all
+  enumerate things and go stale silently.
+- **A decision reversed** → say so, and why. _The game_ and _Dictionary_ both explain a rule
+  that was got wrong twice first; that history is the most useful part of the doc.
+- **A requirement dropped or not built** → move it to _Not built_ rather than deleting it.
+
+Tune the README too when what a player sees changes. It describes the same game in the same
+voice, one level up.
+
+Audit the whole doc, not just the paragraph you remember writing, whenever a run of changes has
+gone in — per-turn edits drift, and several sections had gone stale that way before.
+
+## Architecture rules
+
+The model/controller/view split is enforced, not aspirational:
+
+- `src/model/**` is plain TypeScript. No React, no DOM — ESLint's `no-restricted-imports` fails
+  the lint run on either. Game logic belongs here, which is what makes it testable in milliseconds.
+- `src/controller/**` is hooks and plain modules binding the model to _this_ runtime: input,
+  persistence, the URL, the clipboard, timers, lazy imports.
+- `src/view/**` takes props and renders. The closest it comes to logic is picking which copy
+  goes with an outcome.
+
+Two habits to keep:
+
+- **Derive state, never synchronise it.** No hook copies model state into its own and reconciles
+  it in an effect; external sources (the wall clock, `prefers-color-scheme`) come through
+  `useSyncExternalStore`. The react-hooks lint rules are on and will tell you.
+- **Tiles carry `data-` attributes** for state (`data-lit`, `data-flash`, `data-spent`,
+  `data-starts`, `data-uses`). CSS module class names are hashed, so e2e tests need something
+  stable to hold, and the counts must be attributes anyway to be drawn by `::before`/`::after`.
+
+## Before committing
+
+```sh
+npm run lint && npm run format:check && npm run typecheck && npm test
+npm run build
+npm run test:e2e   # when behaviour changed
+```
+
+CI runs exactly these. Prettier owns formatting of everything, Markdown included, so run
+`npm run format` after editing a doc.
+
+Tests are not optional for a bug fix: **write the check, run it against the broken code to
+confirm it fails, then fix.** The doc claims this has been done for every fixed bug, and that
+claim should stay true. Model-level rules (the hit-testing geometry, the generation invariants)
+get unit tests rather than only browser tests.
+
+## Things that have bitten before
+
+- **Python `text.replace(...)` silently no-ops** when Prettier has reflowed the lines you were
+  matching against. A help dialog shipped describing a rule that had already changed because of
+  this. Assert the match count in any scripted edit.
+- **`String.replace` interprets `$&`** in the replacement — `scripts/inline.mjs` uses
+  function-form replacements and asserts no leftover references survive.
+- **TypeScript is pinned to `~6.0.3`** because typescript-eslint's peer range stops below 6.1.
+- **Playwright is pinned to 1.56.1** to match the Chromium in the dev environment; browsers are
+  at `/opt/pw-browsers`, so never run `playwright install` here.
+- **`manualChunks` is order-sensitive:** definitions must be matched before `src/data/`, or the
+  3MB gloss table gets swept into the eagerly loaded dictionary chunk.
+- **The generated data modules are TypeScript, not JSON**, and are string literals rather than
+  objects. Rebuild them with `scripts/build_wordlists.py` / `scripts/build_definitions.py`; the
+  two must stay in step, and `src/model/definitions.ts` throws if they drift.
