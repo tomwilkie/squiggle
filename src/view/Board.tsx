@@ -6,11 +6,14 @@ import type { Flash } from '../controller/useFlash';
 import { Toast } from './Chrome';
 import styles from './Board.module.css';
 
+/* Tiles are deliberately a little under the space available: a smaller letter
+   with more air around it is easier to trace diagonally and leaves room to
+   scroll past the board on a phone. */
 const BOARD_SIZES: Record<number, { max: string; font: string }> = {
-  3: { max: '320px', font: 'clamp(30px, 14vw, 52px)' },
-  4: { max: '400px', font: 'clamp(24px, 11vw, 40px)' },
-  5: { max: '460px', font: 'clamp(19px, 8.5vw, 34px)' },
-  6: { max: '520px', font: 'clamp(16px, 7vw, 30px)' },
+  3: { max: '290px', font: 'clamp(26px, 12vw, 46px)' },
+  4: { max: '360px', font: 'clamp(21px, 9.5vw, 36px)' },
+  5: { max: '420px', font: 'clamp(17px, 7.5vw, 30px)' },
+  6: { max: '470px', font: 'clamp(14px, 6vw, 27px)' },
 };
 
 const TURN_MS = 320;

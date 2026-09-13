@@ -2,7 +2,11 @@
   position: relative;
   margin: 0 auto;
   width: 100%;
-  max-width: var(--board-max, 440px);
+  /* The board never spans the full width: a swipe has to start somewhere that
+     is not a letter, or the page cannot be scrolled at all on a touchscreen —
+     the board itself takes every gesture that starts on it. */
+  max-width: calc(var(--board-max, 440px) + 2 * var(--board-gutter, 0px));
+  padding-inline: var(--board-gutter, 0px);
 }
 
 .stage {
@@ -46,7 +50,7 @@
 .board {
   position: relative;
   display: grid;
-  gap: 6px;
+  gap: var(--tile-gap, 8px);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -190,6 +194,17 @@
   font-size: 14px;
   z-index: 6;
   border-radius: 12px;
+}
+
+/* Below the two-column layout the board is as wide as the screen allows, so
+   this is where the gutters and the wider gaps earn their keep. */
+@media (max-width: 899px) {
+  .wrap {
+    /* With the page's own 16px, that is a thumb's width of page either side of
+       the board to scroll from. */
+    --board-gutter: 28px;
+    --tile-gap: 10px;
+  }
 }
 
 @media (max-width: 420px) {

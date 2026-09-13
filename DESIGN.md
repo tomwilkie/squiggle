@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F11** for the rounds of feedback that followed.
+**F1**–**F12** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -35,6 +35,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R19 | Words nobody would call English — daks, daws, knar — must not be required                                                                                       | F10                                                 |
 | R20 | Fewer words on a board                                                                                                                                          | F11                                                 |
 | R21 | Hard and Expert boards should hold longer words                                                                                                                 | F11                                                 |
+| R22 | On a phone the board must not swallow every swipe: smaller tiles, wider gaps, and a margin either side to scroll from                                           | F12                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -244,7 +245,17 @@ rather than flipping between two, so "let the machine decide" stays reachable. I
 `data-theme` on the root and sets `color-scheme` to match, which is all the stylesheet needs;
 the choice is remembered, and the device setting is read through `useSyncExternalStore` like
 any other external source. The counts in the corners of the tiles are sized from the letter
-(R16), so they grow with a big 3×3 tile and still fit on a small 6×6 one. The layout is two columns above
+(R16), so they grow with a big 3×3 tile and still fit on a small 6×6 one.
+
+**The board never spans the full width** (R22). It takes every gesture that starts on it —
+`touch-action: none`, because a trace can go in any direction and the browser must not steal a
+downward one for scrolling — so on a phone a board that reached both edges left nowhere to
+scroll from. Below the two-column breakpoint the board keeps 28px of padding either side, which
+with the page's own 16px is a thumb's width of ordinary page to swipe on. The tiles came down a
+little and the gaps went up to 10px in the same change, which also helps the diagonal rule:
+more space between the tiles means more room between their hit circles. A test asserts the
+gutters are there at phone width, and that the letters did not shrink to nothing in the
+process. The layout is two columns above
 900px and one below, with the board capped per grid size; no horizontal overflow at 390px,
 including halfway through a turn. All motion is skipped under `prefers-reduced-motion`.
 

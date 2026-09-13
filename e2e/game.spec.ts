@@ -329,8 +329,7 @@ test.describe('sharing and saving', () => {
     await page.click('#help-button');
     await page.fill('#code-input', 'easy-1ii');
     await page.click('#code-form button[type="submit"]');
-    await game.ready();
-    await expect(page.locator('#stat-code')).toHaveText('E-1ii');
+    await game.ready('E-1ii');
     await expect(page).toHaveURL(/#easy-1ii$/);
   });
 
@@ -338,8 +337,7 @@ test.describe('sharing and saving', () => {
     const game = new GamePage(page);
     await game.open('medium', SEED);
     await page.evaluate(() => (window.location.hash = '#easy-2zz'));
-    await game.ready();
-    await expect(page.locator('#stat-code')).toHaveText('E-2zz');
+    await game.ready('E-2zz');
   });
 
   test('keeps progress per grid', async ({ page }) => {
@@ -355,9 +353,9 @@ test.describe('sharing and saving', () => {
 
     // Another grid must not disturb it.
     await page.goto('/#easy-3aa');
-    await game.ready();
+    await game.ready('E-3aa');
     await page.goto(`/#medium-${SEED.toString(36)}`);
-    await game.ready();
+    await game.ready(GamePage.label('medium', SEED));
     await game.expectFound(1, puzzle.required.length);
   });
 });
@@ -390,6 +388,30 @@ test.describe('every difficulty', () => {
       await expect(page.locator('[data-cell], [class*="blank"]')).toHaveCount(size * size);
     });
   }
+
+  test('leaves room either side of the board to scroll from', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('hard', 99);
+    const width = await page.evaluate(() => window.innerWidth);
+    test.skip(width >= 900, 'the gutters are for the single-column layout');
+
+    const board = await page.evaluate(() => {
+      const tile = document.querySelector('[data-cell]');
+      const box = tile?.parentElement?.getBoundingClientRect();
+      if (!tile || !box) return null;
+      return {
+        left: box.left,
+        right: window.innerWidth - box.right,
+        tile: tile.getBoundingClientRect().width,
+      };
+    });
+    // The board takes every gesture that starts on it, so there has to be page
+    // either side of it to scroll from.
+    expect(board?.left ?? 0).toBeGreaterThanOrEqual(36);
+    expect(board?.right ?? 0).toBeGreaterThanOrEqual(36);
+    // ...without shrinking the letters to nothing.
+    expect(board?.tile ?? 0).toBeGreaterThanOrEqual(40);
+  });
 
   test('does not scroll sideways, even mid-turn', async ({ page }) => {
     const game = new GamePage(page);

@@ -24,14 +24,25 @@ export class GamePage {
     return puzzle;
   }
 
+  /** The grid code as the stat bar prints it: "M-c28w7". */
+  static label(difficultyId: DifficultyId, seed: number): string {
+    return `${difficultyId.slice(0, 1).toUpperCase()}-${(seed >>> 0).toString(36)}`;
+  }
+
   async open(difficultyId: DifficultyId, seed: number): Promise<Puzzle> {
     await this.page.goto(`/#${formatGridCode({ difficultyId, seed })}`);
-    await this.ready();
+    await this.ready(GamePage.label(difficultyId, seed));
     return GamePage.puzzleFor(difficultyId, seed);
   }
 
-  async ready(): Promise<void> {
+  /**
+   * Waits for a grid to be on screen. Pass the code when a particular one is
+   * expected: changing only the fragment is not a page load, so the tiles of
+   * the grid before it are still there to be found.
+   */
+  async ready(label?: string): Promise<void> {
     await this.page.locator('[data-cell]').first().waitFor();
+    if (label) await expect(this.page.locator('#stat-code')).toHaveText(label);
   }
 
   tile(cell: Cell): Locator {
