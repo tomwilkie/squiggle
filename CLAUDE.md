@@ -4,7 +4,7 @@ A Squaredle-style British English word hunt: React + TypeScript, Vite, no backen
 network at runtime. [README.md](README.md) is for a player or a newcomer;
 **[DESIGN.md](DESIGN.md) is the design record** — the requirements this was built to, and every
 decision that is not obvious from the code. Read it before changing behaviour, and follow the
-requirement tags (R1–R22) back to what was actually asked for.
+requirement tags (R1–R23) back to what was actually asked for.
 
 ## Keep DESIGN.md up to date
 
@@ -13,7 +13,7 @@ same commit.** The doc is the record of _why_, so a change that leaves it stale 
 In particular:
 
 - **New requirement or feedback** → add a row to the requirements table with a new source tag
-  (`F13`, `F14`, …), and cite that tag where the doc explains how it is met. Do not renumber
+  (`F14`, `F15`, …), and cite that tag where the doc explains how it is met. Do not renumber
   existing rows; they are referenced from the prose.
 - **Changed tuning** — difficulty table, dictionary ceilings, word counts, timings — → update
   the figures, and re-measure rather than guessing. Numbers in the doc are meant to be real.
@@ -65,6 +65,20 @@ Tests are not optional for a bug fix: **write the check, run it against the brok
 confirm it fails, then fix.** The doc claims this has been done for every fixed bug, and that
 claim should stay true. Model-level rules (the hit-testing geometry, the generation invariants)
 get unit tests rather than only browser tests.
+
+## Every change lands through a pull request
+
+**Nothing goes onto `main` directly.** Work on a branch, push it, and open a PR — a one-line
+fix and a doc edit as much as a feature. `.github/workflows/ci.yml` runs the checks above on
+every PR, and a diff nobody can read before it merges is the thing this rule exists to stop.
+
+- The body says what changed and _why_, and names the checks that were run. Where a bug is
+  being fixed, say what the cause turned out to be, not only the symptom reported.
+- A behaviour change carries its DESIGN.md edit in the same PR, per _Keep DESIGN.md up to
+  date_ — the commit rule and the PR rule are the same rule.
+- Getting CI green is the author's job, not the reviewer's. A red PR is work outstanding.
+- Unrelated changes get their own PR. One branch that fixes a bug and re-tunes the dictionary
+  is two reviews wearing one coat.
 
 ## Things that have bitten before
 
