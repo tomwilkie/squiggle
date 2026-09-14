@@ -360,6 +360,39 @@ test.describe('sharing and saving', () => {
   });
 });
 
+test.describe('starting a new grid', () => {
+  test('puts the clock back to nothing', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('easy', 7);
+
+    // Let the clock run on a little, so a carried-over one would show.
+    await expect.poll(() => game.clock(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
+
+    await page.click('#new-grid');
+    await game.waitForNewCode(GamePage.label('easy', 7));
+    // The grid on screen is the old one for as long as the new one takes to
+    // build, so give the clock that long to come back to zero.
+    await expect.poll(() => game.clock(), { timeout: 3000 }).toBeLessThanOrEqual(1);
+  });
+
+  test("does not inherit the last grid's progress", async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('easy', 7);
+    await game.type(puzzle.required[0]);
+    await page.click('#hint-button');
+    await page.click('#giveup-button');
+    await expect(page.locator('#endcard')).toBeVisible();
+
+    await page.click('#new-grid');
+    await game.waitForNewCode(GamePage.label('easy', 7));
+
+    await expect(page.locator('#endcard')).toHaveCount(0);
+    await expect(page.locator('[data-slot="exposed"]')).toHaveCount(0);
+    await expect(game.found).toHaveText(/^0\//);
+    await expect(page.locator('#progress-label')).not.toContainText('hint');
+  });
+});
+
 test.describe('finishing', () => {
   test('clears the grid and fades it away', async ({ page }) => {
     const game = new GamePage(page);

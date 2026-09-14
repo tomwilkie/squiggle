@@ -84,6 +84,20 @@ export class GamePage {
     return Number(text.split('/')[0]);
   }
 
+  /** The clock in whole seconds, from the "1:07" the stat bar prints. */
+  async clock(): Promise<number> {
+    const text = (await this.page.locator('#stat-time').textContent()) ?? '0:00';
+    const [minutes, seconds] = text.split(':');
+    return Number(minutes) * 60 + Number(seconds);
+  }
+
+  /** Waits for a different grid to take over from the one on screen. */
+  async waitForNewCode(previous: string): Promise<string> {
+    const code = this.page.locator('#stat-code');
+    await expect(code).not.toHaveText(previous);
+    return (await code.textContent()) ?? '';
+  }
+
   async turn(direction: 'left' | 'right'): Promise<void> {
     await this.page.click(direction === 'right' ? '#turn-right' : '#turn-left');
     await this.page.waitForTimeout(420);
