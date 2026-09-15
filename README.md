@@ -89,6 +89,8 @@ renders what it is given.
 `npm run test:e2e` needs browsers: `npx playwright install chromium`. The pinned Playwright
 version matches the Chromium available in the environment this was developed in.
 
+Node 26 is what CI runs, and `@types/node` tracks it.
+
 ## Deploying
 
 Merging to `main` publishes the site; opening a pull request gets you a comment with a link to

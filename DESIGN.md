@@ -390,6 +390,13 @@ workflows until a deploy log happened to mention it. Routine minor and patch bum
 into one pull request each for runtime and dev dependencies; majors arrive one at a time,
 since those are the ones worth reading. Each gets the full check suite and no preview.
 
+`@types/node` is a third case, and the opposite one: it is not held back, but its major is
+meaningless on its own, because it describes the Node that CI runs (26, `node-version` in
+`.github/workflows/ci.yml`). A new major there is a prompt to move the runtime in the same
+pull request — which is how 26 arrived, the types bump and the three `node-version` lines
+together — rather than a bump to take by itself. Typing against a Node the workflow does not
+run would let `scripts/` and the Vite config compile against APIs that are not there.
+
 Two dependencies are held back deliberately, and the config says so where someone changing it
 will look: TypeScript stays below 6.1 while typescript-eslint's peer range does, and
 `@playwright/test` matches the Chromium in the dev environment, so moving it means installing
