@@ -89,6 +89,18 @@ renders what it is given.
 `npm run test:e2e` needs browsers: `npx playwright install chromium`. The pinned Playwright
 version matches the Chromium available in the environment this was developed in.
 
+## Deploying
+
+Merging to `main` publishes the site; opening a pull request gets you a comment with a link to
+a playable build of that branch, updated on every push. Both run from the `deploy` job in
+`.github/workflows/ci.yml`, after the lint, type, unit and end-to-end checks have passed, and
+both go to [Cloudflare Pages](https://pages.cloudflare.com/).
+
+A fresh checkout needs a Pages project called `squiggle-gb` whose production branch is `main`,
+and two repository secrets — `CLOUDFLARE_API_TOKEN` (a token with the Cloudflare Pages _Edit_
+permission) and `CLOUDFLARE_ACCOUNT_ID`. Pull requests from forks are skipped: they cannot
+read the secrets.
+
 ## The dictionaries
 
 `src/data/words.ts` is generated from [SCOWL](http://wordlist.sourceforge.net/) (Spell

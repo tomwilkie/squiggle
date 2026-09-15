@@ -4,7 +4,8 @@ import react from '@vitejs/plugin-react';
 /**
  * Two builds from one config:
  *
- *  - the default is the deployable one — hashed assets, sourcemaps, and the
+ *  - the default is the deployable one — hashed assets, sourcemaps (unless
+ *    `NO_SOURCEMAPS` is set, as it is for the builds CI publishes), and the
  *    dictionary in its own chunk so a code change does not invalidate a
  *    megabyte of cached words;
  *  - `--mode single` produces one bundle with nothing split out, which
@@ -12,6 +13,9 @@ import react from '@vitejs/plugin-react';
  */
 export default defineConfig(({ mode }) => {
   const single = mode === 'single';
+  // Deployed builds leave the sourcemaps behind: the repo is private and the
+  // preview URLs are not, so shipping them would publish the source.
+  const sourcemap = !single && !process.env.NO_SOURCEMAPS;
   return {
     plugins: [react()],
     // Relative asset URLs, so a build can be served from any path.
@@ -20,7 +24,7 @@ export default defineConfig(({ mode }) => {
       target: 'es2022',
       outDir: single ? 'dist-single' : 'dist',
       cssMinify: true,
-      sourcemap: !single,
+      sourcemap,
       // The dictionary and the definitions are large by design, and both are
       // in chunks of their own; warning about them every build is noise.
       chunkSizeWarningLimit: 3500,
