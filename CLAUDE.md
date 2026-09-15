@@ -72,6 +72,10 @@ get unit tests rather than only browser tests.
 fix and a doc edit as much as a feature. `.github/workflows/ci.yml` runs the checks above on
 every PR, and a diff nobody can read before it merges is the thing this rule exists to stop.
 
+**Opening it is part of finishing the work, not a separate decision.** Push the branch and
+open the PR without being asked, and without stopping to check whether one is wanted — a
+pushed branch nobody has been shown is an unfinished change.
+
 - The body says what changed and _why_, and names the checks that were run. Where a bug is
   being fixed, say what the cause turned out to be, not only the symptom reported.
 - A behaviour change carries its DESIGN.md edit in the same PR, per _Keep DESIGN.md up to
