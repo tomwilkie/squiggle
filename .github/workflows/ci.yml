@@ -20,6 +20,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # The Worker config is part of the build's contract now, so a broken one
+      # fails here on the pull request rather than on the merge to main.
+      - run: npm run deploy:check
 
   e2e:
     runs-on: ubuntu-latest
@@ -59,6 +62,9 @@ jobs:
     concurrency:
       group: deploy-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -69,26 +75,35 @@ jobs:
       - run: npm run build
         env:
           NO_SOURCEMAPS: '1'
-      - id: deploy
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # Pinned for the same reason everything else here is: a deploy should
-          # not start failing because a tool moved under it.
-          wranglerVersion: '4.131.2'
-          command: >-
-            pages deploy dist
-            --project-name=squiggle-gb
-            --branch=${{ github.head_ref || github.ref_name }}
+      # main publishes; every other branch uploads a version that answers on a
+      # preview URL without becoming what the custom domain serves. wrangler
+      # itself is a pinned devDependency now, so its version is Dependabot's
+      # business like every other tool here, rather than a string in this file.
+      - name: Publish
+        if: github.event_name == 'push'
+        run: npx wrangler deploy
+
+      - name: Upload a preview
+        id: deploy
+        if: github.event_name == 'pull_request'
+        env:
+          # wrangler records what it did here, one JSON object per line, and
+          # scripts/previewUrls.mjs reads the two preview URLs back out: the
+          # command prints them but offers no machine-readable output.
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
+        run: |
+          npx wrangler versions upload \
+            --preview-alias "$(node scripts/previewAlias.mjs "$GITHUB_HEAD_REF")" \
+            --message "PR #${{ github.event.pull_request.number }} at $GITHUB_SHA"
+          node scripts/previewUrls.mjs >> "$GITHUB_OUTPUT"
       # One comment per pull request, rewritten in place on every push, so the
       # thread carries the current build rather than a stack of dead links.
       - name: Post the preview link
         if: github.event_name == 'pull_request'
         uses: actions/github-script@v9
         env:
-          PREVIEW_URL: ${{ steps.deploy.outputs['pages-deployment-alias-url'] || steps.deploy.outputs['deployment-url'] }}
-          COMMIT_URL: ${{ steps.deploy.outputs['deployment-url'] }}
+          PREVIEW_URL: ${{ steps.deploy.outputs['alias-url'] }}
+          COMMIT_URL: ${{ steps.deploy.outputs['version-url'] }}
         with:
           script: |
             const marker = '<!-- squiggle-preview -->';

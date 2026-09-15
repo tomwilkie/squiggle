@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+
+  // The Worker that serves the built site. Deliberately *not* named
+  // `squiggle-gb`, which is the Cloudflare Pages project this replaces: the
+  // two have to run side by side while the custom domain is moved across, and
+  // a name of its own is what makes that possible — and makes moving the
+  // domain back the whole of a rollback.
+  "name": "squiggle",
+  "compatibility_date": "2026-09-15",
+
+  // No `main`: there is no Worker code, only files to serve, which is all this
+  // game has ever needed. The multiplayer relay (R30) is what will add one.
+  "assets": {
+    "directory": "./dist",
+  },
+
+  // `squiggle.<subdomain>.workers.dev` alongside the custom domain, standing in
+  // for the `squiggle-gb.pages.dev` hostname Pages came with. Preview URLs
+  // default to following this, but a preview link on every pull request (R24)
+  // is too load-bearing to leave to a default.
+  "workers_dev": true,
+  "preview_urls": true,
+}
