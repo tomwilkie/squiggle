@@ -390,6 +390,21 @@ workflows until a deploy log happened to mention it. Routine minor and patch bum
 into one pull request each for runtime and dev dependencies; majors arrive one at a time,
 since those are the ones worth reading. Each gets the full check suite and no preview.
 
+`@types/node` is a third case, and the opposite one: it is not held back, but its major is
+meaningless on its own, because it describes the Node that CI runs (24, `node-version` in
+`.github/workflows/ci.yml`). A new major there is a prompt to move the runtime in the same
+pull request — which is how 24 arrived, the types and the three `node-version` lines together
+— rather than a bump to take by itself. Typing against a Node the workflow does not run would
+let `scripts/` and the Vite config compile against APIs that are not there.
+
+The runtime is the LTS, not the newest release, and that is now a rule rather than a
+preference. Dependabot proposed `@types/node` 26 and the matching move to Node 26 got as far
+as CI, where `npx playwright install --with-deps chromium` hung twice in the same place: the
+173.9MB Chromium zip downloaded in a second, and then nothing at all until the job was
+cancelled eight minutes later. Playwright is pinned at 1.56.1 to match the dev environment's
+Chromium, and its installer does not survive Node 26. Node 24 runs the same suite end to end,
+so the runtime tracks LTS and `@types/node` tracks the runtime.
+
 Two dependencies are held back deliberately, and the config says so where someone changing it
 will look: TypeScript stays below 6.1 while typescript-eslint's peer range does, and
 `@playwright/test` matches the Chromium in the dev environment, so moving it means installing
