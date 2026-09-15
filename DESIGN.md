@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F13** for the rounds of feedback that followed.
+**F1**–**F14** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -37,6 +37,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R21 | Hard and Expert boards should hold longer words                                                                                                                 | F11                                                 |
 | R22 | On a phone the board must not swallow every swipe: smaller tiles, wider gaps, and a margin either side to scroll from                                           | F12                                                 |
 | R23 | A new grid starts clean: the clock back to zero, and nothing carried over from the grid before it                                                               | F13                                                 |
+| R24 | Every merge to `main` publishes a new version, and every pull request carries a link to a playable preview of it                                                | F14                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -332,12 +333,52 @@ Three details worth naming:
 dictionary in its own chunk so a code change does not invalidate a megabyte of cached words,
 and the definitions in a second one so they are not downloaded until a definition is asked for.
 `npm run build:single` produces the same game as one self-contained HTML file, for contexts
-that can only take a single file.
+that can only take a single file. Sourcemaps come with it unless `NO_SOURCEMAPS=1` is set,
+which is how CI builds what it publishes — see _Deploying_.
 
 Generation runs on the main thread behind a "building a grid" state, not in a worker. A worker
 would need its own copy of the dictionary — the main thread has to keep one anyway to tell
 "not a word" from "not on this grid" — and a megabyte twice over costs more than the 150ms it
 would save on the hardest grid.
+
+## Deploying (R24)
+
+Merges to `main` publish; pull requests get a preview. Both come out of the `deploy` job in
+`.github/workflows/ci.yml`, which needs `check` and `e2e` to pass first — a preview link
+nobody can trust, or a production deploy of a build that does not typecheck, is worse than
+none.
+
+The host is **Cloudflare Pages**, uploaded from CI with `wrangler pages deploy` rather than
+letting Cloudflare build the repo itself: the build already happens here, behind the checks,
+and this way there is one build to reason about instead of two. `main` deploys to the
+production branch; any other branch deploys to a preview, and the job rewrites a single
+comment on the pull request with the branch alias URL — one link that follows the branch,
+plus the immutable per-commit one beside it — rather than leaving a stack of dead links.
+
+GitHub Pages was the first thought and does not fit. A repository gets one Pages site, so
+previews would mean publishing into `pr-<n>/` subdirectories of a `gh-pages` branch, and at
+4.2MB a build that is a megabyte of dead blobs in the history per preview push, plus a race
+whenever two branches deploy at once. It also costs money here: this repository is private,
+and Pages from a private repository needs a paid plan while still serving the site publicly.
+
+Two properties of the app make preview URLs free of configuration, and both are worth keeping:
+`base: './'` in `vite.config.ts` emits relative asset URLs, so a build runs from any path; and
+the grid code lives in the URL fragment, so there is no history routing needing server-side
+rewrites. A preview at `<branch>.squiggle-gb.pages.dev` behaves exactly as the production site
+does, share links included — `useGame` reads the fragment and `clipboard.ts` builds share URLs
+from `window.location.href`, so both follow whatever origin they find themselves on.
+
+Deployed builds are the `NO_SOURCEMAPS=1` variant: 4.2MB rather than the 9.3MB a local build
+writes, and more to the point the source stays unpublished, which a private repository behind
+public preview URLs wants. Neither figure is what a player downloads — a cold visit is about
+467KB gzipped (the app and the word list), with the 1.07MB gzipped definitions chunk fetched
+only when a definition is asked for.
+
+Setting this up on a fresh account is four things, done once: a Pages project named
+`squiggle-gb` with `main` as its production branch (`wrangler pages project create`), an API
+token with the Cloudflare Pages _Edit_ permission, and that token and the account ID as the
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Pull requests from
+forks skip the job: they cannot see the secrets, and should not be able to deploy anyway.
 
 ## Testing
 

@@ -38,3 +38,75 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # Every merge to main publishes; every pull request gets a preview URL posted
+  # on it. Gated on the checks above, because a preview nobody can trust — or a
+  # production deploy of a build that does not typecheck — is worse than none.
+  deploy:
+    needs: [check, e2e]
+    # Secrets are not available to a pull request from a fork, and a fork must
+    # not be able to deploy in any case.
+    if: >-
+      github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    # One deploy at a time per branch: a superseded push has nothing to publish.
+    concurrency:
+      group: deploy-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NO_SOURCEMAPS: '1'
+      - id: deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Pinned for the same reason everything else here is: a deploy should
+          # not start failing because a tool moved under it.
+          wranglerVersion: '4.131.2'
+          command: >-
+            pages deploy dist
+            --project-name=squiggle-gb
+            --branch=${{ github.head_ref || github.ref_name }}
+      # One comment per pull request, rewritten in place on every push, so the
+      # thread carries the current build rather than a stack of dead links.
+      - name: Post the preview link
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs['pages-deployment-alias-url'] || steps.deploy.outputs['deployment-url'] }}
+          COMMIT_URL: ${{ steps.deploy.outputs['deployment-url'] }}
+        with:
+          script: |
+            const marker = '<!-- squiggle-preview -->';
+            const sha = context.payload.pull_request.head.sha.slice(0, 7);
+            const body = [
+              marker,
+              `**▶ [Play this branch](${process.env.PREVIEW_URL})**`,
+              '',
+              `Built from ${sha} — [this commit's own deployment](${process.env.COMMIT_URL}) keeps working after the branch moves on.`,
+            ].join('\n');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+            });
+            const existing = comments.find((c) => c.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
