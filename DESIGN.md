@@ -369,6 +369,13 @@ rewrites. A preview at `<branch>.squiggle-gb.pages.dev` behaves exactly as the p
 does, share links included — `useGame` reads the fragment and `clipboard.ts` builds share URLs
 from `window.location.href`, so both follow whatever origin they find themselves on.
 
+Wrangler is a devDependency rather than something the job installs. The action, given no
+`wranglerVersion`, uses whatever `npm ci` put there; given one, it ran `npm i wrangler@…` in
+the checkout first, which added itself to `package.json` and so recorded every deployment
+against a working tree wrangler had just made dirty. It costs about 260MB in `node_modules`,
+nearly all of it a workerd binary this project never runs, and one pin in one place that
+Dependabot keeps current.
+
 Deployed builds are the `NO_SOURCEMAPS=1` variant: 4.2MB rather than the 9.3MB a local build
 writes, and more to the point the source stays unpublished, which a private repository behind
 public preview URLs wants. Neither figure is what a player downloads — a cold visit is about

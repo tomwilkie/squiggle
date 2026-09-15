@@ -69,14 +69,16 @@ jobs:
       - run: npm run build
         env:
           NO_SOURCEMAPS: '1'
+      # No wranglerVersion here on purpose: with none set the action uses the
+      # wrangler `npm ci` already installed, rather than running `npm i` for
+      # its own copy — which mutated package.json mid-job and left every
+      # deployment recorded against a dirty tree. The version lives in
+      # devDependencies, where Dependabot maintains it.
       - id: deploy
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # Pinned for the same reason everything else here is: a deploy should
-          # not start failing because a tool moved under it.
-          wranglerVersion: '4.131.2'
           command: >-
             pages deploy dist
             --project-name=squiggle-gb
