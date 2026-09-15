@@ -1,0 +1,49 @@
+# Dependency updates arrive as pull requests, which is the only way anything
+# lands here (CLAUDE.md, "Every change lands through a pull request"). They run
+# the same checks as any other branch; the deploy job skips them, because a
+# Dependabot pull request cannot read the Cloudflare secrets.
+version: 2
+
+updates:
+  # The actions in the workflows. A Node 20 deprecation sat unnoticed in these
+  # until a deploy log complained about it — that is what this entry is for.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - '*'
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Routine bumps travel together; majors come one at a time, on their own,
+      # because those are the ones worth reading.
+      production:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      development:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Both of these are pinned on purpose; see CLAUDE.md.
+      # TypeScript stays below 6.1 while typescript-eslint's peer range does.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      # Playwright matches the Chromium in the dev environment, so a bump here
+      # is a browser to install rather than a number to change.
+      - dependency-name: '@playwright/test'

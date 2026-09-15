@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F14** for the rounds of feedback that followed.
+**F1**–**F15** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -38,6 +38,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R22 | On a phone the board must not swallow every swipe: smaller tiles, wider gaps, and a margin either side to scroll from                                           | F12                                                 |
 | R23 | A new grid starts clean: the clock back to zero, and nothing carried over from the grid before it                                                               | F13                                                 |
 | R24 | Every merge to `main` publishes a new version, and every pull request carries a link to a playable preview of it                                                | F14                                                 |
+| R25 | Dependencies and the actions CI runs on are kept current on their own, as pull requests                                                                         | F15                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -378,7 +379,21 @@ Setting this up on a fresh account is four things, done once: a Pages project na
 `squiggle-gb` with `main` as its production branch (`wrangler pages project create`), an API
 token with the Cloudflare Pages _Edit_ permission, and that token and the account ID as the
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Pull requests from
-forks skip the job: they cannot see the secrets, and should not be able to deploy anyway.
+forks skip the job, as do Dependabot's: neither can see the secrets, and neither should be
+able to deploy anyway.
+
+## Dependencies (R25)
+
+Dependabot opens the updates as pull requests, weekly, per `.github/dependabot.yml` — npm and
+the workflow actions both, the latter because a Node 20 deprecation sat unread in the
+workflows until a deploy log happened to mention it. Routine minor and patch bumps are grouped
+into one pull request each for runtime and dev dependencies; majors arrive one at a time,
+since those are the ones worth reading. Each gets the full check suite and no preview.
+
+Two dependencies are held back deliberately, and the config says so where someone changing it
+will look: TypeScript stays below 6.1 while typescript-eslint's peer range does, and
+`@playwright/test` matches the Chromium in the dev environment, so moving it means installing
+a browser to match rather than editing a number.
 
 ## Testing
 

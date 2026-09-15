@@ -98,7 +98,8 @@ both go to [Cloudflare Pages](https://pages.cloudflare.com/).
 
 A fresh checkout needs a Pages project called `squiggle-gb` whose production branch is `main`,
 and two repository secrets — `CLOUDFLARE_API_TOKEN` (a token with the Cloudflare Pages _Edit_
-permission) and `CLOUDFLARE_ACCOUNT_ID`. Pull requests from forks are skipped: they cannot
+permission) and `CLOUDFLARE_ACCOUNT_ID`. Pull requests from forks are skipped, as are the
+ones Dependabot opens weekly to keep npm packages and workflow actions current: neither can
 read the secrets.
 
 ## The dictionaries
