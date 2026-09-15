@@ -1,3 +1,49 @@
+/* The corner ribbon hangs off the page's own top right, outside the centred
+   column: absolute against the initial containing block, so it scrolls away
+   with the header rather than sitting over the word list on a phone. */
+.corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--on-solid);
+  line-height: 0;
+}
+
+.corner svg {
+  display: block;
+  width: 72px;
+  height: 72px;
+  fill: var(--accent);
+}
+
+.corner:hover svg,
+.corner:focus-visible svg {
+  fill: var(--ink);
+}
+
+.octoArm {
+  transform-origin: 130px 106px;
+}
+
+.corner:hover .octoArm {
+  animation: octocat-wave 560ms ease-in-out;
+}
+
+@keyframes octocat-wave {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20%,
+  60% {
+    transform: rotate(-25deg);
+  }
+  40%,
+  80% {
+    transform: rotate(10deg);
+  }
+}
+
 .header {
   text-align: center;
   margin-bottom: 14px;
@@ -221,6 +267,11 @@
 }
 
 @media (max-width: 420px) {
+  .corner svg {
+    width: 54px;
+    height: 54px;
+  }
+
   .stat {
     min-width: 66px;
     padding: 4px 8px;

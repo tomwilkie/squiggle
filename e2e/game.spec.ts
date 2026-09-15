@@ -405,6 +405,34 @@ test.describe('finishing', () => {
   });
 });
 
+test.describe('links out', () => {
+  test('the corner sits on the page corner and points at the source', async ({ page }) => {
+    const game = new GamePage(page);
+    await page.goto('/');
+    await game.ready();
+
+    const corner = page.locator('#github-corner');
+    await expect(corner).toHaveAttribute('href', 'https://github.com/tomwilkie/squiggle');
+
+    // Flush to the page's own top right, not the centred column's: the ribbon
+    // is a diagonal, so anything else leaves it cut off mid-air.
+    const box = await corner.boundingBox();
+    const width = await page.evaluate(() => window.innerWidth);
+    expect(box?.y ?? -1).toBe(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBe(width);
+  });
+
+  test('the footer credits Squaredle with a link to it', async ({ page }) => {
+    const game = new GamePage(page);
+    await page.goto('/');
+    await game.ready();
+
+    const link = page.locator('footer a', { hasText: 'Squaredle' });
+    await expect(link).toHaveAttribute('href', 'https://squaredle.app');
+    await expect(page.locator('footer')).toContainText('A Squaredle-style word hunt.');
+  });
+});
+
 test.describe('every difficulty', () => {
   for (const [id, size] of [
     ['easy', 3],

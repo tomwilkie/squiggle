@@ -10,7 +10,7 @@ import { useToast } from '../controller/useToast';
 import { canHint, foundCount, help, revealableWords, tileInfo } from '../model/game';
 import type { GridRef } from '../model/code';
 import { Board } from './Board';
-import { Actions, Controls, Footer, Header, Readout, StatBar } from './Chrome';
+import { Actions, Controls, Footer, GitHubCorner, Header, Readout, StatBar } from './Chrome';
 import { HelpDialog } from './HelpDialog';
 import { IDLE_NOTE, OUTCOME_MESSAGES } from './messages';
 import { WordPanel } from './WordPanel';
@@ -86,6 +86,7 @@ export function App() {
 
   return (
     <div className={styles.wrap}>
+      <GitHubCorner />
       <Header />
       <Controls
         difficulty={game.difficulty}
