@@ -42,6 +42,11 @@ remaining word opens. Letters no remaining word runs through fade out, so a fini
 faded away entirely. **Hint** gives one more letter of the word you are closest to, and
 **Reveal a word** traces out a whole word of six letters or fewer.
 
+Finish a grid — or give up on one — and it totals up what you scored. Longer words are worth
+disproportionately more (a nine is worth eight fours), a bonus word is worth a flat 2, and
+your longest word found cold counts twice. Help costs: a word you took a hint on is worth
+half, and a word the game revealed is worth nothing, though it still clears its slot.
+
 Click any word you have found to see what it means and where it was on the grid — definitions
 ship with the game, so they work with no network at all.
 

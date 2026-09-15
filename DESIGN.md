@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F16** for the rounds of feedback that followed.
+**F1**–**F17** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -43,6 +43,8 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R27 | Where the page mentions Squaredle, it links to it                                                                                                               | F16                                                 |
 | R28 | The site answers on a domain of its own, `squiggle.cmp.mov`, and the README sends a reader there                                                                | F16                                                 |
 | R29 | The README shows a screenshot of a board part-way through                                                                                                       | F16                                                 |
+| R30 | Two players race the same board live, each on their own device, the first to find a word taking it                                                              | F17                                                 |
+| R31 | Words score by length; a hint halves a word, a reveal voids it, and the longest word found cold counts twice                                                    | F17                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -261,6 +263,96 @@ symptom reported was that the clock did not restart; the same write also carried
 grid's endcard onto a fresh one, and quietly overwrote a shared grid's progress with your own
 when a link was opened in a tab already playing. The clock itself was never at fault.
 
+## Playing against someone (R30, R31)
+
+Two people, two devices, one board. Half of that is already free: a grid code is difficulty
+plus seed, generation is deterministic, and a test asserts the same seed rebuilds the same
+grid — so both machines build the identical grid, word list and paths out of twelve
+characters, with nothing crossing the wire (see _Sharing and persistence_). What has to be
+shared is only who has found what.
+
+### Scoring (R31)
+
+Length is the whole point — the house rule this was built for was simply "longest word wins"
+— so the curve is superlinear, each extra letter worth more than the one before it:
+
+| Letters | 4   | 5   | 6   | 7   | 8   | 9   | 10  | 11  | 12  | 13  |
+| ------- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Points  | 1   | 2   | 4   | 7   | 11  | 16  | 22  | 29  | 37  | 46  |
+
+Each step up adds one more than the step before did, which makes a nine-letter word worth
+eight four-letter ones without being worth the whole board. Two other curves were on the
+table: `(n−3)²` (1, 4, 9, 16, 25, 36) let a single long word decide the evening, and a flat
+`n−3` (1, 2, 3, 4, 5, 6) turned the game into a hunt for quantity, which is the opposite of
+the rule being encoded.
+
+Points are the currency, so **help costs**. A word a hint was spent on is worth half, rounded
+up; a word handed over by _Reveal a word_ is worth nothing at all, though it still clears its
+slot and still counts towards the grid. The automatic opening (R11) is not help in this sense
+— it arrives on its own and is the same for everybody, so it never taints a word; only
+pressing Hint does. Rounding up rather than down keeps a hint a penalty rather than a
+forfeit, and the side effect is that a four-letter word is too cheap to halve and comes out
+unscathed.
+
+The **crown** is how the house rule survives being turned into points: the longest word found
+cold counts twice. Bonus words never take it — they are off the dictionary by definition
+(R15), and the rule was always about English words — and they score a flat 2 apiece: worth
+finding, never worth rivalling the list. A tie goes to whichever word comes first in the
+puzzle's own order, which is fixed for a grid, so the crown does not move about.
+
+The model already held everything this needs. `given` (revealed) and `hinted` (per word) have
+been tracked separately from `found` since long before there was a score, so `scoreGame` is a
+pure function of an existing `GameState` and adds no state of its own. It takes a `crown`
+option because in a match only one of the two players takes the crown.
+
+### The match (R30) — designed, not built
+
+Recorded here because the scoring above was built to fit it, and because the decisions cost
+more to re-derive than to write down.
+
+- **The first to find a word takes it**, and the other player sees the word itself, not just
+  a closed slot. Those two go together: once a word is gone from the list, seeing _which_ word
+  it was is information you need in order to stop hunting it, not a spoiler. The pairing would
+  not hold if both players scored a contested word.
+- **A round runs until the board is cleared**, which gives the game two halves. The scramble
+  for the obvious words is competitive; what is left afterwards is the hard remainder with all
+  the cheap words stripped out, which is effectively co-operative. The cost, accepted: a big
+  early lead settles the result while there is still board to clear.
+- **The help tiers count both players.** R9–R11 fire at a third, a half and two thirds
+  _found_, and the tile counts are already about the words that are left — on a shared board
+  "left" is the union, so the existing selectors are right as they stand. One consequence: a
+  hint costs the player who takes it and unlocks a tier for both.
+- **`found` becomes the union, with an `owners` map beside it.** This is the choice that keeps
+  the blast radius small. Every existing selector — `tileInfo`, `slotGroups`, `help`, the
+  R12 fade, the tier thresholds — asks "what is left on this board", which is a union
+  question, so all of them stay correct unedited. Ownership is a parallel
+  `Map<string, PlayerId>` that only scoring and the word list consult. Single-player is then a
+  match with one player who owns everything, rather than a second code path.
+- **Indices cross the wire, not words.** `puzzle.required` is an ordered array and both sides
+  have rebuilt it from the grid code, so a find is an index. The relay never learns a word,
+  never needs the dictionary, and the rules stay in `src/model/` where they are testable in
+  milliseconds. `puzzle.bonus` is a `Set`, so it needs a sorted order to index into.
+- **The relay is a Durable Object**, one per room, over a WebSocket. First-finder scoring
+  needs an authoritative order for the case where both players submit the same word inside a
+  round trip, and a Durable Object is exactly that: single-threaded, one room, one sequence.
+  It also holds the event log, so a phone that locks mid-round rejoins from its last sequence
+  number instead of losing the match — the likeliest failure in a living room is not the
+  network.
+- **A word is confirmed before it commits**, rather than applied locally and rolled back if
+  the other player got there first. On a home connection that costs perhaps 20–40ms per
+  submission, which nobody can feel; taking a word back off the screen after it has landed is
+  the thing that would be felt.
+- **This narrows R1.** "No network at runtime" cannot hold for a mode whose entire point is
+  two devices agreeing, so it narrows to single-player: the game still opens from disk and
+  still plays through with no network, and multiplayer is the one mode that needs one. That is
+  a deliberate narrowing rather than a dropped requirement.
+
+Getting the Durable Object cleanly also means moving the host from Cloudflare Pages to a
+Worker with static assets — a Durable Object class cannot be defined inside Pages Functions,
+so staying on Pages would mean two deploys for one app. Cloudflare's own guidance now points
+new projects at Workers rather than Pages, and there is a documented migration. It rewrites
+_Deploying_, so it wants to be its own change with no behaviour in it.
+
 ## Presentation
 
 Newsreader for the wordmark over an Archivo UI on cool newsprint. Navy is for anything you
@@ -319,7 +411,8 @@ docs/screenshot.png      the board mid-game, for the README
 
 **Model.** The dictionary, grid generator, solver, and the game itself as a pure reducer over
 an immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`,
-`slotFor`) for everything the screen needs. Actions carry their own `now`, so even the clock
+`slotFor`) for everything the screen needs. `scoring.ts` is another such selector: `scoreGame`
+reads a `GameState` and adds no state of its own (R31). Actions carry their own `now`, so even the clock
 is pure. Nothing here imports React or touches the DOM, and an ESLint rule enforces that, which
 is why all of it is unit-testable in milliseconds without a browser.
 
@@ -441,12 +534,16 @@ a browser to match rather than editing a number.
 
 ## Testing
 
-98 unit tests (Vitest) cover the model and the pure parts of the controller: the generation
+117 unit tests (Vitest) cover the model and the pure parts of the controller: the generation
 invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
 definition lists line up with the word lists they run parallel to, and that the dictionary is
-British in both directions.
+British in both directions. The scoring rules (R31) get their own suite: the published curve
+and that it stays superlinear, what a hint and a reveal each cost, and every way the crown can
+move — past a hinted word, past a revealed one, never onto a bonus word, and withheld
+altogether, which is how a match hands it to one player. Each of those checks was run against
+a deliberately broken scorer to confirm it fails.
 
 60 end-to-end tests (Playwright) run against a production build, over two projects — a desktop
 and a phone viewport — so the phone-specific rules are checked where they apply rather than
@@ -462,7 +559,10 @@ a bug that was fixed, it has been run against the broken code to confirm it fail
 
 ## Not built
 
-No daily puzzle, no accounts or leaderboards, no server. The help tiers are not adjustable;
+No daily puzzle, no accounts or leaderboards. No server **yet**: the live two-player match
+(R30) is designed and recorded under _Playing against someone_, but only its scoring half
+(R31) is built — the Durable Object relay, the Pages-to-Workers move it needs, and the
+match UI are all outstanding. The help tiers are not adjustable;
 the word list is fixed at build time. There is no mobile keyboard input beyond tracing, which
 matches the original. No routing library: one screen, and the grid code lives in the fragment.
 No state-management library either — a reducer in the model and a handful of hooks around it
