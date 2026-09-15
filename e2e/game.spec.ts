@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { GamePage } from './gamePage';
+import { wordScore } from '../src/model/scoring';
 
 /** A 4x4 grid with a nine-letter word, so every opening shape shows up. */
 const SEED = 20260231;
@@ -258,6 +259,8 @@ test.describe('help', () => {
     await page.click('#giveup-button');
     await expect(page.locator('[data-slot="exposed"]')).toHaveCount(puzzle.required.length);
     await expect(page.locator('#endcard')).toContainText('Grid revealed');
+    await expect(page.locator('#score')).toContainText('0 points');
+    await expect(page.locator('#score')).toContainText('nothing was found cold');
   });
 });
 
@@ -402,6 +405,17 @@ test.describe('finishing', () => {
     await game.expectFound(puzzle.required.length, puzzle.required.length);
     await expect(page.locator('#endcard')).toContainText('Grid cleared');
     expect(await game.spent()).toBe(puzzle.grid.filter(Boolean).length);
+
+    // Every word found cold, so the score is the whole list plus the crown
+    // on the longest (R31) — worked out here rather than asked of the model.
+    const longest = puzzle.required.reduce((best, word) =>
+      word.length > best.length ? word : best,
+    );
+    const expected =
+      puzzle.required.reduce((sum, word) => sum + wordScore(word.length), 0) +
+      wordScore(longest.length);
+    await expect(page.locator('#score')).toContainText(`${String(expected)} points`);
+    await expect(page.locator('#score i')).toHaveAttribute('data-longest', longest);
   });
 });
 

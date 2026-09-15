@@ -1,5 +1,6 @@
 import { bonusSlots, slotGroups, type GameState, type Slot } from '../model/game';
 import { help } from '../model/game';
+import { scoreGame } from '../model/scoring';
 import { formatClock } from '../controller/useElapsed';
 import type { DefinitionController } from '../controller/useDefinition';
 import styles from './WordPanel.module.css';
@@ -166,6 +167,7 @@ function EndCard({ state, found }: { readonly state: GameState; readonly found: 
     help.push(`${String(state.given.size)} word${state.given.size === 1 ? '' : 's'} revealed`);
   }
   const bonus = state.bonusFound.size;
+  const card = scoreGame(state);
 
   return (
     <div className={styles.endcard} id="endcard">
@@ -187,6 +189,20 @@ function EndCard({ state, found }: { readonly state: GameState; readonly found: 
           </p>
         </>
       )}
+      <p className={styles.score} id="score">
+        <b>
+          {card.total} point{card.total === 1 ? '' : 's'}
+        </b>
+        {card.longest ? (
+          <>
+            {' — '}
+            <i data-longest={card.longest}>{card.longest}</i>, your longest word found cold, counts
+            twice.
+          </>
+        ) : (
+          ' — nothing was found cold, so no word counts twice.'
+        )}
+      </p>
     </div>
   );
 }
