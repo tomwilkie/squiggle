@@ -4,6 +4,12 @@ A word hunt in the style of [Squaredle](https://squaredle.app): find every word 
 grid of letters by tracing a path through touching squares. British English throughout, four
 difficulties, grids generated on demand rather than drawn from a puzzle bank.
 
+**[Play it at squiggle.cmp.mov](https://squiggle.cmp.mov)**
+
+![A 4x4 Medium grid half solved: found words in green down the right and empty slots beside
+them, a word part-traced in amber across the letters, and the counts each tile has picked up
+along the way.](docs/screenshot.png)
+
 Built as a React + TypeScript single-page app. See [DESIGN.md](DESIGN.md) for the
 requirements this was built to and the decisions behind it.
 
@@ -64,6 +70,7 @@ src/view/        presentational components and their CSS modules
 src/data/        the dictionary, generated from SCOWL
 e2e/             Playwright specs, run against a production build
 scripts/         the word-list build, and the single-file bundler
+docs/            the screenshot above
 ```
 
 The model is where the puzzle lives: the dictionary, the grid generator, the solver, and a
@@ -93,13 +100,16 @@ Node 24 (the current LTS) is what CI runs, and `@types/node` tracks it.
 
 ## Deploying
 
-Merging to `main` publishes the site; opening a pull request gets you a comment with a link to
-a playable build of that branch, updated on every push. Both run from the `deploy` job in
-`.github/workflows/ci.yml`, after the lint, type, unit and end-to-end checks have passed, and
-both go to [Cloudflare Pages](https://pages.cloudflare.com/).
+Merging to `main` publishes the site to [squiggle.cmp.mov](https://squiggle.cmp.mov); opening
+a pull request gets you a comment with a link to a playable build of that branch, updated on
+every push. Both run from the `deploy` job in `.github/workflows/ci.yml`, after the lint, type,
+unit and end-to-end checks have passed, and both go to
+[Cloudflare Pages](https://pages.cloudflare.com/).
 
 A fresh checkout needs a Pages project called `squiggle-gb` whose production branch is `main`,
-and two repository secrets — `CLOUDFLARE_API_TOKEN` (a token with the Cloudflare Pages _Edit_
+the custom domain attached to it — production answers on both `squiggle.cmp.mov` and the
+`squiggle-gb.pages.dev` it came with, and previews keep their `pages.dev` hostnames — and two
+repository secrets — `CLOUDFLARE_API_TOKEN` (a token with the Cloudflare Pages _Edit_
 permission) and `CLOUDFLARE_ACCOUNT_ID`. Pull requests from forks are skipped, as are the
 ones Dependabot opens weekly to keep npm packages and workflow actions current: neither can
 read the secrets.

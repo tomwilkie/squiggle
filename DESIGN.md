@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F15** for the rounds of feedback that followed.
+**F1**–**F16** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -39,6 +39,10 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R23 | A new grid starts clean: the clock back to zero, and nothing carried over from the grid before it                                                               | F13                                                 |
 | R24 | Every merge to `main` publishes a new version, and every pull request carries a link to a playable preview of it                                                | F14                                                 |
 | R25 | Dependencies and the actions CI runs on are kept current on their own, as pull requests                                                                         | F15                                                 |
+| R26 | The page carries the usual diagonal GitHub banner in its top right                                                                                              | F16                                                 |
+| R27 | Where the page mentions Squaredle, it links to it                                                                                                               | F16                                                 |
+| R28 | The site answers on a domain of its own, `squiggle.cmp.mov`, and the README sends a reader there                                                                | F16                                                 |
+| R29 | The README shows a screenshot of a board part-way through                                                                                                       | F16                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -271,6 +275,23 @@ the choice is remembered, and the device setting is read through `useSyncExterna
 any other external source. The counts in the corners of the tiles are sized from the letter
 (R16), so they grow with a big 3×3 tile and still fit on a small 6×6 one.
 
+The GitHub banner (R26) is the familiar diagonal corner, after Tim Holman's github-corners,
+recoloured from the tokens so it reads in both themes: the accent navy under a white octocat,
+inverting to ink on hover, with the arm's wave stopped by the global `prefers-reduced-motion`
+rule along with everything else. It is positioned against the initial containing block rather
+than the centred column — a diagonal that stops short of the corner it is meant to fill looks
+like a mistake — which also means it scrolls away with the header instead of sitting over the
+word list on a phone, where it comes down to 54px. The footer's "A Squaredle-style word hunt"
+now links to [Squaredle](https://squaredle.app) itself (R27); the credits either side of it
+already linked to SCOWL and WordNet, and the one thing the game is openly modelled on was the
+odd one out.
+
+The README's screenshot (R29) is grid `M-c28w7` with exactly half its list found — far enough
+in that both tile counts are showing, and the progress bar is honestly half full — plus one
+bonus word and a word part-traced, so the amber path and the readout are doing something.
+Retaking it means playing to the same place: every other word off the list, so no length group
+is finished off and the empty slots stay in shot.
+
 **The board never spans the full width** (R22). It takes every gesture that starts on it —
 `touch-action: none`, because a trace can go in any direction and the browser must not steal a
 downward one for scrolling — so on a phone a board that reached both edges left nowhere to
@@ -293,6 +314,7 @@ src/data/words.ts        the dictionary, generated from SCOWL
 src/data/definitions.ts  the glosses, generated from WordNet
 e2e/                     Playwright specs, run against a production build
 scripts/                 the word-list and definition builds, and the single-file bundler
+docs/screenshot.png      the board mid-game, for the README
 ```
 
 **Model.** The dictionary, grid generator, solver, and the game itself as a pure reducer over
@@ -355,6 +377,13 @@ and this way there is one build to reason about instead of two. `main` deploys t
 production branch; any other branch deploys to a preview, and the job rewrites a single
 comment on the pull request with the branch alias URL — one link that follows the branch,
 plus the immutable per-commit one beside it — rather than leaving a stack of dead links.
+
+Production answers on **squiggle.cmp.mov** (R28), a custom domain attached to the Pages
+project, alongside the `squiggle-gb.pages.dev` hostname it came with. Nothing in the build
+knows about it, and that is the point: `base: './'` and a grid code in the fragment mean the
+same artefact serves from any origin, so the domain is Cloudflare configuration rather than an
+environment variable the deploy job has to be told about. Previews keep their `pages.dev`
+names, which is what a preview should look like.
 
 GitHub Pages was the first thought and does not fit. A repository gets one Pages site, so
 previews would mean publishing into `pr-<n>/` subdirectories of a `gh-pages` branch, and at
@@ -419,13 +448,15 @@ trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle
 definition lists line up with the word lists they run parallel to, and that the dictionary is
 British in both directions.
 
-56 end-to-end tests (Playwright) run against a production build, over two projects — a desktop
+60 end-to-end tests (Playwright) run against a production build, over two projects — a desktop
 and a phone viewport — so the phone-specific rules are checked where they apply rather than
 asserted about a resized desktop: typing, dragging, the diagonal and fast-drag cases, bonus
 words, hints, reveal, turning, definitions, the theme toggle, sharing, reload, starting a new
 grid (R23: the clock back to zero, and no progress carried over), finishing a
-grid, the scroll gutters (R22, skipped on desktop, the one skip in the suite), and horizontal
-overflow including mid-turn. The page object waits for the grid code it asked for rather than
+grid, the scroll gutters (R22, skipped on desktop, the one skip in the suite), horizontal
+overflow including mid-turn, and the two links out of the page — that the corner is flush with
+the page's own top right and points at the repository (R26), and that the footer credits
+Squaredle with a link (R27). The page object waits for the grid code it asked for rather than
 for any grid, so a spec cannot pass by looking at the previous puzzle. Where a check exists for
 a bug that was fixed, it has been run against the broken code to confirm it fails.
 
