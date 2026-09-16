@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F18** for the rounds of feedback that followed.
+**F1**–**F19** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -46,6 +46,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R30 | Two players race the same board live, each on their own device, the first to find a word taking it                                                              | F17                                                 |
 | R31 | Words score by length; a hint halves a word, a reveal voids it, and the longest word found cold counts twice                                                    | F17                                                 |
 | R32 | Starting a match is reachable from the board itself, not out of the help dialog                                                                                 | F18                                                 |
+| R33 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                                                     | F19                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -679,9 +680,33 @@ will look: TypeScript stays below 6.1 while typescript-eslint's peer range does,
 `@playwright/test` matches the Chromium in the dev environment, so moving it means installing
 a browser to match rather than editing a number.
 
+## Asking Claude in an issue (R33)
+
+`.github/workflows/claude.yml` runs `anthropics/claude-code-action` when a comment, issue or
+review mentions `@claude`, and `.github/workflows/claude-code-review.yml` runs the same action
+over every pull request. Only the first of the two does any work on the repository, and it
+needs two things the action's starter template does not give it.
+
+**The job's `permissions:` block is where the runner's token comes from**, and nothing above it
+can widen the result. It was left on `contents: read`, so `git push` came back `403: Write
+access to repository not granted` — twice, once with the repository and App settings checked in
+between, because the message points at the wrong layer. Pushing a branch needs `contents:
+write`, opening the pull request needs `pull-requests: write`, and writing back to the issue
+that asked needs `issues: write`.
+
+**The action allows file edits, read-only git and the GitHub tools, and nothing else.** Every
+command in _Before committing_ — `npm run lint`, `format:check`, `typecheck`, `test`, `build` —
+came back "requires approval" in a run with nobody there to approve it, so the change that was
+asked for was reasoned about but never executed. `claude_args` adds `npm`, `npx`, `node` and
+`git` to that base. The runner also has to be prepared like any other: `actions/setup-node` and
+`npm ci` run before the action, on the same Node 24 as `check` in `ci.yml`, because there is no
+`node_modules` to lint against otherwise. Playwright's browser is deliberately _not_
+pre-installed — `npx playwright install chromium` is one allowed command away on the runs that
+change behaviour, and a 174MB download is not worth paying on the ones that answer a question.
+
 ## Testing
 
-160 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
+162 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
 helpers: the generation invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the

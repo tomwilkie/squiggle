@@ -18,10 +18,14 @@ jobs:
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
     runs-on: ubuntu-latest
+    # The runner's token is minted from exactly this block, and it is what the
+    # git credential and the GitHub API calls are capped by — a repository or
+    # App setting cannot widen it. `contents: read` here is what a "403: Write
+    # access to repository not granted" on `git push` actually means.
     permissions:
-      contents: read
-      pull-requests: read
-      issues: read
+      contents: write # Push the branch the work is done on
+      pull-requests: write # Open the pull request that carries it
+      issues: write # Write back to the issue that asked
       id-token: write
       actions: read # Required for Claude to read CI results on PRs
     steps:
@@ -29,6 +33,16 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
+
+      # CLAUDE.md asks for lint, format, typecheck, tests and a build before
+      # anything opens a pull request, and a bare runner has no node_modules to
+      # run them with. Node tracks `check` in ci.yml — see _Dependencies_ in
+      # DESIGN.md, which is why these version numbers move together.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
 
       - name: Run Claude Code
         id: claude
@@ -40,10 +54,18 @@ jobs:
           additional_permissions: |
             actions: read
 
+          # The action allows file edits, read-only git and the GitHub tools by
+          # default, and nothing else: every `npm` line in CLAUDE.md came back
+          # "requires approval" with nobody there to approve it. These are added
+          # to that base rather than replacing it. `npx` covers
+          # `npx playwright install chromium`, so the e2e suite can be run on
+          # the runs that change behaviour without paying for a 174MB browser
+          # download on the ones that only answer a question.
+          claude_args: >-
+            --allowedTools "Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(git:*)"
+
           # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
           # prompt: 'Update the pull request description to include a summary of changes.'
 
-          # Optional: Add claude_args to customize behavior and configuration
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
-          # claude_args: '--allowed-tools Bash(gh pr *)'
