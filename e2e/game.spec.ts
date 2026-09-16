@@ -325,6 +325,7 @@ test.describe('sharing and saving', () => {
     await game.open('medium', SEED);
 
     await page.click('#share-button');
+    await page.click('#share-link');
     await expect(page.locator('#share-url')).toHaveValue(
       new RegExp(`#medium-${SEED.toString(36)}$`),
     );
@@ -334,6 +335,36 @@ test.describe('sharing and saving', () => {
     await page.click('#code-form button[type="submit"]');
     await game.ready('E-1ii');
     await expect(page).toHaveURL(/#easy-1ii$/);
+  });
+
+  test('offers the board and a match from the same place', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    // Nothing until it is asked for, and both ways in are here.
+    await expect(page.locator('#share-menu')).toHaveCount(0);
+    await page.click('#share-button');
+    await expect(page.locator('#share-link')).toBeVisible();
+    await expect(page.locator('#start-match')).toBeVisible();
+    await expect(page.locator('#leave-match')).toHaveCount(0);
+
+    // Escape closes it without disturbing the grid underneath.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#share-menu')).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`#medium-${SEED.toString(36)}$`));
+
+    await page.click('#share-button');
+    await page.click('#start-match');
+    await expect(page).toHaveURL(new RegExp(`#medium-${SEED.toString(36)}/[a-z0-9]+$`));
+    await expect(page.locator('#scoreboard')).toBeVisible();
+
+    // In a match the menu offers the way out instead of the way in.
+    await page.click('#share-button');
+    await expect(page.locator('#leave-match')).toBeVisible();
+    await expect(page.locator('#start-match')).toHaveCount(0);
+    await page.click('#leave-match');
+    await expect(page).toHaveURL(new RegExp(`#medium-${SEED.toString(36)}$`));
+    await expect(page.locator('#scoreboard')).toHaveCount(0);
   });
 
   test('follows a link opened in a tab that is already playing', async ({ page }) => {

@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F17** for the rounds of feedback that followed.
+**F1**–**F18** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -45,6 +45,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R29 | The README shows a screenshot of a board part-way through                                                                                                       | F16                                                 |
 | R30 | Two players race the same board live, each on their own device, the first to find a word taking it                                                              | F17                                                 |
 | R31 | Words score by length; a hint halves a word, a reveal voids it, and the longest word found cold counts twice                                                    | F17                                                 |
+| R32 | Starting a match is reachable from the board itself, not out of the help dialog                                                                                 | F18                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -389,6 +390,17 @@ the link that joins the game on it, and no second sharing mechanism was needed. 
 no socket is opened at all: the ordinary game is the ordinary game, and R1 holds for it
 untouched.
 
+**Starting one is a menu on the board's code** (R32), which is where somebody looks when they
+want to play the board with another person. It began buried in the help dialog, behind a
+paragraph — which is to say it was as good as unfindable, and the first thing asked for once
+the game worked was a way in that was not. The code now opens on _Copy link_ and _Start a
+match_, and in a match on _Copy the invite link_ and _Leave the match_. Starting one copies the
+invite link in the same gesture, because sending it is the next thing anybody wants.
+
+The URL is the controller's business, so the room lives in `useRoom` rather than in the view
+(R13). The view asking for a match should not know where that gets written, and the lint rule
+that objected to a component reaching for `window.location` was right about it.
+
 That put one trap in the way, and it is worth knowing about because it looked like the match
 was broken rather than the URL. `useGame` keeps the address bar on the grid being played, and
 it used to do that by comparing the whole fragment — so the moment a board finished building
@@ -482,8 +494,8 @@ is why all of it is unit-testable in milliseconds without a browser.
 **Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which grid
 is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typing, the
 reveal animation), `useFlash`, `useElapsed`, `useToast`, `useTheme` (R17) and `useDefinition`
-(R18, which is where the lazy import of the glosses lives), `useMatch` and `useHash` (R30),
-plus plain modules for storage, the clipboard and `matchSocket` — a plain class, so
+(R18, which is where the lazy import of the glosses lives), `useMatch`, `useHash` and `useRoom`
+(R30, R32), plus plain modules for storage, the clipboard and `matchSocket` — a plain class, so
 reconnecting and asking only for what was missed are testable without a browser. The pointer maths in `hitTest.ts` is pure and separately tested — the rule that
 makes diagonals work (R5) is a unit test, not only a browser test.
 

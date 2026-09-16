@@ -52,8 +52,10 @@ ship with the game, so they work with no network at all.
 
 ## Playing against someone
 
-Two of you, two devices, one board. Open **How to play** and press **Start a match**, then send
-the other player the link: it carries the board and the room together, so joining is opening it.
+Two of you, two devices, one board. Click the board's code above the grid and choose **Start a
+match** — the invite link is copied for you. Send it to the other player: it carries the board
+and the room together, so joining is opening it. The same menu copies a plain link to the board
+if you only want to share the puzzle, and offers a way out of a match once you are in one.
 
 Whoever finds a word first takes it. The other sees which word went — greyed rather than green,
 but still spelled out, so neither of you keeps hunting a slot that has already closed. Scores

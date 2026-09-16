@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { DIFFICULTIES } from '../model/difficulties';
 import type { Difficulty, DifficultyId } from '../model/types';
 import type { ThemeController } from '../controller/useTheme';
@@ -123,10 +124,23 @@ interface StatBarProps {
   readonly bonus: number;
   readonly clock: string;
   readonly code: string;
-  readonly onShare: () => void;
+  readonly inMatch: boolean;
+  readonly onCopyLink: () => void;
+  readonly onStartMatch: () => void;
+  readonly onLeaveMatch: () => void;
 }
 
-export function StatBar({ found, total, bonus, clock, code, onShare }: StatBarProps) {
+export function StatBar({
+  found,
+  total,
+  bonus,
+  clock,
+  code,
+  inMatch,
+  onCopyLink,
+  onStartMatch,
+  onLeaveMatch,
+}: StatBarProps) {
   const label = `${code.slice(0, 1).toUpperCase()}-${code.split('-')[1]}`;
   return (
     <div className={styles.stats}>
@@ -144,19 +158,110 @@ export function StatBar({ found, total, bonus, clock, code, onShare }: StatBarPr
         <b id="stat-time">{clock}</b>
         <small>time</small>
       </div>
+      <ShareMenu
+        label={label}
+        inMatch={inMatch}
+        onCopyLink={onCopyLink}
+        onStartMatch={onStartMatch}
+        onLeaveMatch={onLeaveMatch}
+      />
+    </div>
+  );
+}
+
+/**
+ * The board's code, and what you can do with it.
+ *
+ * It used to copy a link and nothing else, which left starting a match
+ * buried in the help dialog — the wrong place for the main way into the
+ * thing. Both live here now, because this is where someone looks when they
+ * want to play the board with somebody.
+ */
+function ShareMenu({
+  label,
+  inMatch,
+  onCopyLink,
+  onStartMatch,
+  onLeaveMatch,
+}: {
+  readonly label: string;
+  readonly inMatch: boolean;
+  readonly onCopyLink: () => void;
+  readonly onStartMatch: () => void;
+  readonly onLeaveMatch: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (): void => {
+      setOpen(false);
+    };
+    const onPointerDown = (event: PointerEvent): void => {
+      if (!wrap.current?.contains(event.target as Node)) close();
+    };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      // The board is listening too, and Escape there clears a half-typed
+      // word. Closing the menu is the only thing that should happen.
+      event.stopPropagation();
+      close();
+      trigger.current?.focus();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [open]);
+
+  const choose = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
+
+  return (
+    <div className={styles.shareWrap} ref={wrap}>
       <button
         type="button"
         id="share-button"
+        ref={trigger}
         className={`${styles.stat} ${styles.shareStat}`}
-        title="Copy a link to this grid"
-        onClick={(event) => {
-          event.currentTarget.blur();
-          onShare();
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title="Share this grid, or play it against someone"
+        onClick={() => {
+          setOpen((was) => !was);
         }}
       >
         <b id="stat-code">{label}</b>
-        <small>copy link</small>
+        <small>{inMatch ? 'match' : 'share'}</small>
       </button>
+
+      {open && (
+        <div className={styles.menu} role="menu" id="share-menu">
+          <button type="button" role="menuitem" id="share-link" onClick={choose(onCopyLink)}>
+            <b>{inMatch ? 'Copy the invite link' : 'Copy link'}</b>
+            <small>
+              {inMatch ? 'this board and this match' : 'this board, to play on your own'}
+            </small>
+          </button>
+          {inMatch ? (
+            <button type="button" role="menuitem" id="leave-match" onClick={choose(onLeaveMatch)}>
+              <b>Leave the match</b>
+              <small>back to playing on your own</small>
+            </button>
+          ) : (
+            <button type="button" role="menuitem" id="start-match" onClick={choose(onStartMatch)}>
+              <b>Start a match</b>
+              <small>two of you on one board</small>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
