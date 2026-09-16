@@ -78,13 +78,25 @@ jobs:
       - run: npm run build
         env:
           NO_SOURCEMAPS: '1'
+          # The relay is a Worker of its own, so the build has to be told where
+          # it answers. A repository variable rather than a literal: the
+          # hostname is account-specific, and nothing else here knows one.
+          VITE_RELAY_URL: ${{ vars.RELAY_URL }}
+
       # main publishes; every other branch uploads a version that answers on a
       # preview URL without becoming what the custom domain serves. wrangler
       # itself is a pinned devDependency now, so its version is Dependabot's
       # business like every other tool here, rather than a string in this file.
-      - name: Publish
+      - name: Publish the site
         if: github.event_name == 'push'
         run: npx wrangler deploy
+
+      # The relay is deployed from main only: a pull request gets a preview of
+      # the site, and both the preview and production talk to the one relay.
+      # Deploying it per branch would hand two players a different room each.
+      - name: Publish the relay
+        if: github.event_name == 'push'
+        run: npx wrangler deploy -c worker/wrangler.jsonc
 
       - name: Upload a preview
         id: deploy

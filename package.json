@@ -18,7 +18,7 @@
     "test:e2e": "playwright test",
     "test:worker": "vitest run --config vitest.worker.config.ts",
     "words": "python3 scripts/build_wordlists.py",
-    "deploy:check": "wrangler deploy --dry-run"
+    "deploy:check": "wrangler deploy --dry-run && wrangler deploy --dry-run -c worker/wrangler.jsonc"
   },
   "dependencies": {
     "react": "^19.3.0",

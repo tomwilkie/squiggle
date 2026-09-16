@@ -462,7 +462,7 @@ src/controller/          React hooks binding the model to the browser
 src/view/                presentational components and their CSS modules
 src/data/words.ts        the dictionary, generated from SCOWL
 src/data/definitions.ts  the glosses, generated from WordNet
-worker/                  the match relay: a Durable Object, and nothing else
+worker/                  the match relay: a Worker of its own, with its own config
 e2e/                     Playwright specs, run against a production build
 scripts/                 the word-list and definition builds, the single-file bundler, and
                          the two helpers the deploy job needs
@@ -590,10 +590,12 @@ public preview URLs wants. Neither figure is what a player downloads — a cold 
 467KB gzipped (the app and the word list), with the 1.07MB gzipped definitions chunk fetched
 only when a definition is asked for.
 
-Setting this up on a fresh account is three things, done once: an API token with the Workers
+Setting this up on a fresh account is four things, done once: an API token with the Workers
 _Edit_ permission, that token and the account ID as the `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID` repository secrets, and the custom domain attached to the Worker. The
-Worker itself needs no creating — the first `wrangler deploy` makes it. Pull requests from
+`CLOUDFLARE_ACCOUNT_ID` repository secrets, the custom domain attached to the site Worker, and
+`RELAY_URL` as a repository **variable** pointing at the relay
+(`wss://squiggle-relay.<subdomain>.workers.dev`). Neither Worker needs creating — the first
+`wrangler deploy` of each makes it. Pull requests from
 forks skip the job, as do Dependabot's: neither can see the secrets, and neither should be
 able to deploy anyway.
 
@@ -612,24 +614,30 @@ That one is once per new Durable Object class, and it is the same shape as the b
 it: a preview is a new version of something already there, so anything that has to exist first
 belongs to a deploy.
 
-**There are no preview URLs at all any more, and there will not be.** Cloudflare does not
-generate them for a Worker that implements a Durable Object, which this one now does:
+**There are two Workers, and the reason is preview URLs.** Cloudflare does not generate them
+for a Worker that implements a Durable Object:
 
 > Preview URLs are not generated for Workers that implement a Durable Object, including
 > Containers and Sandbox Workers.
 
-So R24's second half — a playable preview on every pull request — is met for as long as the
-relay is part of this Worker, which is to say no longer. The upload still happens, so the
-build is still proved deployable on every pull request; what the comment carries is a line
-saying why there is no link rather than a dead one. The job does not fail over it: nothing is
-wrong, and a red tick on every pull request for a platform limitation teaches people to ignore
-red ticks.
+The relay is a Durable Object, so for one change the site had none — R24's second half went
+with it, and the pull request comment carried a line explaining itself rather than a link.
+That was recorded here as a narrowing and then undone, because a preview on every pull request
+turned out to be worth more than one Worker was: `wrangler.jsonc` is now the site, files and
+nothing else, and `worker/wrangler.jsonc` is `squiggle-relay`, code and nothing else. The site
+has no Durable Object, so it has its previews back.
 
-Getting previews back would mean **splitting the Worker in two** — the site on one, which has
-no Durable Object and so keeps its preview URLs, and the relay on another — and then telling
-the client where the relay lives. That is a real cost: the relay's hostname would have to be
-built into the page or reached through a service binding, where today it is simply the origin
-the page came from. It has not been done, and _Not built_ says so.
+What it costs is that the page can no longer assume the relay is wherever it came from.
+`VITE_RELAY_URL` tells the build where the relay answers, and CI passes it from a repository
+variable rather than a literal, because the hostname is account-specific and nothing else here
+knows one. Unset, it falls back to the page's own origin, which is what a deployment serving
+both from one place wants and what `wrangler dev` gives you. A preview therefore plays against
+the **production** relay, which is harmless: a room is a grid code and a room code, so a
+preview and production only meet if two people pick the same pair.
+
+The relay deploys from `main` only. A pull request gets a preview of the site; deploying a
+relay per branch would hand two players a different room each, which is the one thing a relay
+must not do.
 
 ## Dependencies (R25)
 
@@ -719,10 +727,10 @@ No daily puzzle, no accounts or leaderboards. No server **yet**: the live two-pl
 around it: no lobby beyond a room code on the end of the link, no names (the scoreboard says
 _You_ and _Them_), no more than two players, no rematch button, and no spectating.
 
-**Preview URLs are gone with the relay**, and getting them back is not built: it would mean
-splitting the site and the relay into two Workers, since Cloudflare withholds preview URLs
-from any Worker implementing a Durable Object. _Deploying_ has the reasoning. R24's deploy
-half still holds; its preview half no longer does. The help tiers are not adjustable;
+R24 holds again in both halves, at the cost of a second Worker and a build that has to be
+told where the relay is — see _Deploying_. What is still not there: the relay accepts a socket
+from any origin, since a room code is the only thing guarding it, which is proportionate for a
+game two people play against each other and would not be for anything else. The help tiers are not adjustable;
 the word list is fixed at build time. There is no mobile keyboard input beyond tracing, which
 matches the original. No routing library: one screen, and the grid code lives in the fragment.
 No state-management library either — a reducer in the model and a handful of hooks around it
