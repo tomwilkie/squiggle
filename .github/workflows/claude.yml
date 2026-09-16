@@ -69,3 +69,56 @@ jobs:
 
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
+
+      # The action has no tool that can open a pull request: it pushes the branch
+      # and leaves a "Create PR" link in its comment for somebody to click. The
+      # app token it used is revoked inside the action before anything here runs,
+      # so these steps carry their own — and CLAUDE.md wants the pull request
+      # opened as part of finishing the work rather than left as a link.
+      #
+      # CLAUDE_PR_TOKEN is a fine-grained token with Contents: read and Pull
+      # requests: read and write. The job's own GITHUB_TOKEN cannot stand in: a
+      # pull request opened with it does not trigger `pull_request` workflows, so
+      # ci.yml would never run on the result, which is most of the point of
+      # opening one. Without the secret the branch and the link are still there,
+      # so a missing one warns rather than failing the run.
+      - name: Work out what the pull request should say
+        id: pr
+        if: steps.claude.outputs.branch_name != ''
+        env:
+          GH_TOKEN: ${{ secrets.CLAUDE_PR_TOKEN }}
+          BRANCH: ${{ steps.claude.outputs.branch_name }}
+          BASE: ${{ github.event.repository.default_branch }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::CLAUDE_PR_TOKEN is not set, so no pull request was opened. The branch is pushed, and Claude's comment carries a link that opens one."
+            exit 0
+          fi
+          # Triggered on an open pull request, the action pushes to that branch
+          # rather than a new one, and it already has its pull request.
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            echo "$BRANCH already has an open pull request."
+            exit 0
+          fi
+          # Answering a question leaves the branch where it started. Asked over
+          # the API because this checkout is shallow and has no merge base.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$BRANCH" --jq .ahead_by)" -eq 0 ]; then
+            echo "$BRANCH carries no commits of its own."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/commits/$BRANCH" --jq .commit.message \
+            | node scripts/claudePr.mjs >> "$GITHUB_OUTPUT"
+
+      # Through the environment, never interpolated into the command: the title
+      # and body come from a commit message, and `${{ }}` inside a run: script is
+      # a shell injection waiting for the first backtick somebody commits.
+      - name: Open the pull request
+        if: steps.pr.outputs.title != ''
+        env:
+          GH_TOKEN: ${{ secrets.CLAUDE_PR_TOKEN }}
+          BRANCH: ${{ steps.claude.outputs.branch_name }}
+          BASE: ${{ github.event.repository.default_branch }}
+          TITLE: ${{ steps.pr.outputs.title }}
+          BODY: ${{ steps.pr.outputs.body }}
+        run: gh pr create --base "$BASE" --head "$BRANCH" --title "$TITLE" --body "$BODY"

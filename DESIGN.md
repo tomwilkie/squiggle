@@ -46,7 +46,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R30 | Two players race the same board live, each on their own device, the first to find a word taking it                                                              | F17                                                 |
 | R31 | Words score by length; a hint halves a word, a reveal voids it, and the longest word found cold counts twice                                                    | F17                                                 |
 | R32 | Starting a match is reachable from the board itself, not out of the help dialog                                                                                 | F18                                                 |
-| R33 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                                                     | F19                                                 |
+| R33 | Tagging `@claude` on an issue can actually finish the job: run the checks, push a branch and open its pull request                                              | F19                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -704,9 +704,26 @@ asked for was reasoned about but never executed. `claude_args` adds `npm`, `npx`
 pre-installed — `npx playwright install chromium` is one allowed command away on the runs that
 change behaviour, and a 174MB download is not worth paying on the ones that answer a question.
 
+**Nothing in that tool set can open a pull request**, which is the third thing the action does
+not give you and the one that looks most like a bug. It pushes the branch and leaves a "Create
+PR" link in its comment for somebody to click — its own prompt instructs it to — so the first
+working run ended with three branches pushed and nothing to review. _Every change lands through
+a pull request_ asks for the pull request as part of finishing the work, so the workflow opens
+it: `scripts/claudePr.mjs` turns the branch's head commit into a title and body, and `gh pr
+create` opens it. The commit message is the source rather than Claude's comment, because a
+commit here already says what changed and why and names the checks that were run.
+
+This needs a token of its own, `CLAUDE_PR_TOKEN`, for two separate reasons. The action revokes
+its app token in its own last step, before any later step in the job runs. And the job's
+`GITHUB_TOKEN` cannot stand in even though it has the rights: a pull request opened with it
+does not trigger `pull_request` workflows, so `ci.yml` would never run on the result — a pull
+request nobody has checked, which is most of what opening one is for. Without the secret the
+push and the link still happen and the step warns, so the failure mode is the old behaviour
+rather than a red run.
+
 ## Testing
 
-162 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
+178 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
 helpers: the generation invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
@@ -718,7 +735,12 @@ altogether, which is how a match hands it to one player. The deploy helpers are 
 they run nowhere but CI, where a mistake is a red pull request rather than a failed assertion:
 that a branch name comes out as a legal preview alias whatever is in it, that the alias plus
 the Worker's name still fits a DNS label, and that the preview URLs are read back from what
-wrangler recorded. Each of those checks was run against a deliberately broken scorer or helper
+wrangler recorded. The pull request `@claude` opens (R33) is held to the same rule: that a
+title is the commit subject and fits what GitHub accepts, that the body keeps the line naming
+the checks — `Ran: …` reads exactly like a git trailer, and a rule matching trailers by shape
+swallowed it — while dropping the trailers themselves, that the issue to close is read from
+the branch name and not guessed at when it says nothing, and that neither value can close off
+its own step output early and start writing others. Each of those checks was run against a deliberately broken scorer or helper
 to confirm it fails.
 
 The match rules (R30) get their own suite over the event log: that a word goes to whoever
