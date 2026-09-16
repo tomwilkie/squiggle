@@ -16,5 +16,14 @@
     "allowJs": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e", "scripts/*.mjs", "scripts/*.ts"]
+  "include": [
+    "vite.config.ts",
+    "vitest.worker.config.ts",
+    "playwright.config.ts",
+    "e2e",
+    "scripts/*.mjs",
+    "scripts/*.ts",
+    /* The relay runs on Workers, but the suite that drives it is Node. */
+    "worker/*.test.ts"
+  ]
 }

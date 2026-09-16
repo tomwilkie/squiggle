@@ -1,4 +1,5 @@
 import { MIN_WORD_LENGTH, type GameState } from './game';
+import type { Aid } from './wire';
 
 /**
  * Scoring (R31).
@@ -19,14 +20,12 @@ export function wordScore(length: number): number {
 /** A bonus word is off the list, so it pays a flat rate rather than rivalling it. */
 export const BONUS_WORD_SCORE = 2;
 
-/** What help a word was found with. Points are the currency, so help costs. */
-export type Aid =
-  /** Found cold. */
-  | 'none'
-  /** At least one hint was spent on it: worth half. */
-  | 'hinted'
-  /** Handed over by "Reveal a word": worth nothing, but it still clears the slot. */
-  | 'given';
+/**
+ * What help a word was found with — `none` found cold, `hinted` worth half,
+ * `given` (handed over by _Reveal a word_) worth nothing though it still
+ * clears its slot. Defined with the protocol, because a match sends it.
+ */
+export type { Aid };
 
 export interface ScoredWord {
   readonly word: string;
@@ -56,7 +55,12 @@ export function aidFor(state: GameState, word: string): Aid {
   return state.hinted.has(word) ? 'hinted' : 'none';
 }
 
-function listedScore(word: string, aid: Aid): number {
+/**
+ * What one find is worth. A match scores the same finds as a solo game, so
+ * this is the single place the rule lives and both of them call it (R30).
+ */
+export function findValue(kind: ScoredWord['kind'], word: string, aid: Aid): number {
+  if (kind === 'bonus') return BONUS_WORD_SCORE;
   if (aid === 'given') return 0;
   const full = wordScore(word.length);
   // Rounded up, so a hint never leaves a word worth nothing — it is a
@@ -95,10 +99,10 @@ export function scoreGame(state: GameState, { crown = true }: ScoreOptions = {})
   for (const word of state.puzzle.required) {
     if (!state.found.has(word)) continue;
     const aid = aidFor(state, word);
-    words.push({ word, kind: 'listed', aid, points: listedScore(word, aid) });
+    words.push({ word, kind: 'listed', aid, points: findValue('listed', word, aid) });
   }
   for (const word of state.bonusFound) {
-    words.push({ word, kind: 'bonus', aid: 'none', points: BONUS_WORD_SCORE });
+    words.push({ word, kind: 'bonus', aid: 'none', points: findValue('bonus', word, 'none') });
   }
 
   words.sort(
