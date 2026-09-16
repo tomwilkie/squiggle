@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F21** for the rounds of feedback that followed.
+**F1**–**F22** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -48,6 +48,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R32 | Starting a match is reachable from the board itself, not out of the help dialog                                                                                 | F18                                                 |
 | R33 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                                                     | F19                                                 |
 | R34 | A new grid's clock must never show a negative time, even for the first second                                                                                   | F21                                                 |
+| R35 | The start counts on the tiles should sum to the number of words left to find, not more                                                                          | F22                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -166,7 +167,7 @@ Cost: around 3ms for a 3×3, 8ms for a 4×4, 22ms for a 5×5 and 70ms for a 6×6
 trie dominates, so tries are cached by letter-set — a repair usually does not change which
 letters are on the board.
 
-## Help that arrives on its own (R9–R12)
+## Help that arrives on its own (R9–R12, R35)
 
 | Found      | What appears                                                       |
 | ---------- | ------------------------------------------------------------------ |
@@ -178,11 +179,16 @@ An opening is one letter up to five (`p••••`), two from six (`ra••�
 a glimpse of the ending too (`pr•••••••on`). A line under the progress bar names the next
 tier and how many words away it is.
 
-**Counts are about the words you have left**, so they fall as the grid clears, and they allow
-for _every_ route a word has rather than the one the solver happened to keep — a word
-traceable from two different squares is counted on both. This is why step 7 of generation
-exists. The numbers are held in `data-` attributes and drawn with `::before`/`::after`, so
-they stay out of the tiles' text content and nothing downstream has to know about them.
+**Counts are about the words you have left**, so they fall as the grid clears. The two counts
+answer different questions, though, and so behave differently for a word with more than one
+route through the grid (R35). **Start counts add up to the words left to find**: each word is
+counted once, at the one route already kept in `paths` for tracing it out, even though it may
+in fact be startable from several squares — a sum bigger than the words remaining was
+confusing rather than informative, not a hint. **Run-through counts allow for every route** a
+word has, because a letter genuinely is "in use" by a word if any of that word's routes crosses
+it; this is why step 7 of generation exists. The numbers are held in `data-` attributes and
+drawn with `::before`/`::after`, so they stay out of the tiles' text content and nothing
+downstream has to know about them.
 
 The fade (R12) is the same per-tile count asking a different question, and is not gated
 behind a tier: the generator guarantees every letter starts out in at least one word, so the
@@ -718,7 +724,7 @@ change behaviour, and a 174MB download is not worth paying on the ones that answ
 
 ## Testing
 
-157 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
+158 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
 helpers: the generation invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the

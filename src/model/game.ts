@@ -303,7 +303,8 @@ export function revealableWords(state: GameState): string[] {
 }
 
 export interface TileInfo {
-  /** Unfound words that can start on each square. */
+  /** Unfound words counted once each, at their one canonical start square, so
+      the total across the board equals the words left to find. */
   readonly starts: readonly number[];
   /** Unfound words that can run through each square. */
   readonly uses: readonly number[];
@@ -318,7 +319,8 @@ export function tileInfo(state: GameState): TileInfo {
 
   for (const word of state.puzzle.required) {
     if (state.found.has(word)) continue;
-    for (const cell of state.puzzle.starts.get(word) ?? []) starts[cell]++;
+    const path = state.puzzle.paths.get(word);
+    if (path && path.length > 0) starts[path[0]]++;
     for (const cell of state.puzzle.uses.get(word) ?? []) uses[cell]++;
   }
 
