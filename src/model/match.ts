@@ -4,11 +4,11 @@
  * The relay is deliberately ignorant: what crosses the wire is an *index*
  * into the puzzle, never a word, because both sides rebuilt the identical
  * puzzle from the grid code and can look it up themselves. So the rules —
- * who owns what, what it scored, who takes the crown — all live here, as a
- * fold over an append-only log, and are unit-testable without a network.
+ * who owns what and what it scored — all live here, as a fold over an
+ * append-only log, and are unit-testable without a network.
  */
 import type { Puzzle } from './types';
-import { findValue, wordScore } from './scoring';
+import { findValue } from './scoring';
 import type { Aid, Claim, MatchEvent, PlayerId, WordKind } from './wire';
 
 export type { Aid, Claim, MatchEvent, PlayerId, WordKind };
@@ -68,8 +68,8 @@ export function claimFor(puzzle: Puzzle, word: string, aid: Aid): Claim | null {
  *
  * A *gap* stops the fold rather than skipping over it: a hole would silently
  * lose whoever owned the words in it, and every consequence of that (the
- * score, the crown, which slots are gone) would be quietly wrong. The caller
- * sees the returned `seq` fall short and asks the relay again from there.
+ * score, which slots are gone) would be quietly wrong. The caller sees the
+ * returned `seq` fall short and asks the relay again from there.
  */
 export function applyEvents(
   state: MatchState,
@@ -104,12 +104,7 @@ export interface PlayerScore {
   /** Listed words taken, which is the race; bonus words are counted apart. */
   readonly words: number;
   readonly bonus: number;
-  readonly base: number;
-  /** The crown, if this player took it, and nothing if they did not. */
-  readonly crown: number;
   readonly total: number;
-  /** This player's own longest word found cold, crown or no crown. */
-  readonly longest: string | null;
 }
 
 interface Taken {
@@ -133,12 +128,9 @@ function taken(puzzle: Puzzle, state: MatchState): Taken[] {
 }
 
 /**
- * Both players' scores, from the log alone.
- *
- * The crown goes to whoever holds the **strictly** longest word found cold.
- * Where two players tie at that length nobody takes it — the rule is "the
- * longest word wins", and a draw is not a win. Bonus words never qualify
- * (R15), the same as in a solo game.
+ * Both players' scores, from the log alone. Every find is worth what it is
+ * worth in a solo game and nothing more: `findValue` is shared with the solo
+ * scorer, so the two cannot drift (R31).
  */
 export function scoreboard(
   puzzle: Puzzle,
@@ -146,32 +138,15 @@ export function scoreboard(
   players: readonly PlayerId[],
 ): PlayerScore[] {
   const found = taken(puzzle, state);
-  const cold = found.filter((one) => one.kind === 'listed' && one.aid === 'none');
-
-  const best = cold.reduce((length, one) => Math.max(length, one.word.length), 0);
-  const holders = new Set(cold.filter((one) => one.word.length === best).map((one) => one.player));
-  const crowned = best > 0 && holders.size === 1 ? [...holders][0] : null;
 
   return players.map((player) => {
     const mine = found.filter((one) => one.player === player);
-    const base = mine.reduce((sum, one) => sum + findValue(one.kind, one.word, one.aid), 0);
-    const longest =
-      cold
-        .filter((one) => one.player === player)
-        .reduce<string | null>(
-          (top, one) => (top && top.length >= one.word.length ? top : one.word),
-          null,
-        ) ?? null;
-    const crown = player === crowned ? wordScore(best) : 0;
 
     return {
       player,
       words: mine.filter((one) => one.kind === 'listed').length,
       bonus: mine.filter((one) => one.kind === 'bonus').length,
-      base,
-      crown,
-      total: base + crown,
-      longest,
+      total: mine.reduce((sum, one) => sum + findValue(one.kind, one.word, one.aid), 0),
     };
   });
 }

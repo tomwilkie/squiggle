@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F19** for the rounds of feedback that followed.
+**F1**–**F20** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -44,7 +44,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R28 | The site answers on a domain of its own, `squiggle.cmp.mov`, and the README sends a reader there                                                                | F16                                                 |
 | R29 | The README shows a screenshot of a board part-way through                                                                                                       | F16                                                 |
 | R30 | Two players race the same board live, each on their own device, the first to find a word taking it                                                              | F17                                                 |
-| R31 | Words score by length; a hint halves a word, a reveal voids it, and the longest word found cold counts twice                                                    | F17                                                 |
+| R31 | Words score by length, and a hint halves a word while a reveal voids it — but no word counts twice, whatever its length                                         | F17, F20                                            |
 | R32 | Starting a match is reachable from the board itself, not out of the help dialog                                                                                 | F18                                                 |
 | R33 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                                                     | F19                                                 |
 
@@ -296,16 +296,22 @@ pressing Hint does. Rounding up rather than down keeps a hint a penalty rather t
 forfeit, and the side effect is that a four-letter word is too cheap to halve and comes out
 unscathed.
 
-The **crown** is how the house rule survives being turned into points: the longest word found
-cold counts twice. Bonus words never take it — they are off the dictionary by definition
-(R15), and the rule was always about English words — and they score a flat 2 apiece: worth
-finding, never worth rivalling the list. A tie goes to whichever word comes first in the
-puzzle's own order, which is fixed for a grid, so the crown does not move about.
+Bonus words sit outside all of this and score a flat 2 apiece: worth finding, never worth
+rivalling the list, because they are off the dictionary by definition (R15).
 
-The model already held everything this needs. `given` (revealed) and `hinted` (per word) have
-been tracked separately from `found` since long before there was a score, so `scoreGame` is a
-pure function of an existing `GameState` and adds no state of its own. It takes a `crown`
-option because in a match only one of the two players takes the crown.
+**There was a crown, and it has been taken out again (F20).** The first cut of the scoring
+carried the house rule twice over: the curve above, _and_ a bonus that scored the longest
+word found cold a second time. Playing a match with it made the reason it had to go plain —
+an eight-letter word took a score from 36 to 47, so the scoreboard stopped reading as a
+count of what each player had found and the second helping needed a line of copy on the
+screen to explain itself. The curve already says what the crown was there to say: a nine is
+worth eight fours, which is the house rule in the only place it needs to live. So a find is
+worth what it is worth, once, and the arithmetic is now something a player can do in their
+head from the word list alone.
+
+The model already held everything the scorer needs. `given` (revealed) and `hinted` (per
+word) have been tracked separately from `found` since long before there was a score, so
+`scoreGame` is a pure function of an existing `GameState` and adds no state of its own.
 
 ### The match (R30)
 
@@ -372,16 +378,15 @@ not joining, which is how a round survives a locked phone, and a reconnect close
 it replaces. A third player is turned away.
 
 `src/model/match.ts` is the fold over that log, and everything the game wants to know comes
-out of it: who owns what, both scores, who takes the crown, whether the board is cleared. Two
-rules in it are worth naming. **A gap stops the fold** rather than being skipped: a hole would
-silently lose whoever owned the words inside it, and the score, the crown and the emptied
-slots would all be quietly wrong — so the caller sees the sequence fall short and asks again
-from there. And **an index this grid does not have still advances the sequence**, because
+out of it: who owns what, both scores, whether the board is cleared. Two rules in it are worth
+naming. **A gap stops the fold** rather than being skipped: a hole would silently lose whoever
+owned the words inside it, and the score and the emptied slots would both be quietly wrong —
+so the caller sees the sequence fall short and asks again from there. And **an index this grid does not have still advances the sequence**, because
 refusing to would wedge the fold on one bad event for ever.
 
-The crown in a match goes to whoever holds the **strictly** longest word found cold; where
-both hold one of that length, nobody takes it, because the rule is "the longest word wins" and
-a draw is not a win. `findValue` is shared with the solo scorer so a match and a single game
+A match scores each player on what they took and nothing else, so a scoreboard total is the
+sum of that player's finds — there is no longest-word bonus for either of them to hold
+(F20, see _Scoring_). `findValue` is shared with the solo scorer so a match and a single game
 cannot drift on what a find is worth, and a test asserts they agree.
 
 #### On the screen
@@ -487,8 +492,8 @@ docs/screenshot.png      the board mid-game, for the README
 an immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`,
 `slotFor`) for everything the screen needs. `scoring.ts` is another such selector: `scoreGame`
 reads a `GameState` and adds no state of its own (R31). `match.ts` is the same idea over a
-match: a fold from an event log to owners, scores and the crown. `wire.ts` is what travels,
-and imports nothing at all — see _Playing against someone_ for why that matters. Actions carry their own `now`, so even the clock
+match: a fold from an event log to owners and scores. `wire.ts` is what travels, and imports
+nothing at all — see _Playing against someone_ for why that matters. Actions carry their own `now`, so even the clock
 is pure. Nothing here imports React or touches the DOM, and an ESLint rule enforces that, which
 is why all of it is unit-testable in milliseconds without a browser.
 
@@ -706,16 +711,17 @@ change behaviour, and a 174MB download is not worth paying on the ones that answ
 
 ## Testing
 
-162 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
+154 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
 helpers: the generation invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
 definition lists line up with the word lists they run parallel to, and that the dictionary is
 British in both directions. The scoring rules (R31) get their own suite: the published curve
-and that it stays superlinear, what a hint and a reveal each cost, and every way the crown can
-move — past a hinted word, past a revealed one, never onto a bonus word, and withheld
-altogether, which is how a match hands it to one player. The deploy helpers are tested because
-they run nowhere but CI, where a mistake is a red pull request rather than a failed assertion:
+and that it stays superlinear, what a hint and a reveal each cost, a bonus word's flat rate,
+and that no find is ever paid twice — a card totals its words exactly, and a longer word adds
+the curve price rather than double it (F20). Those last checks were run against the scorer with
+its old crown still in to confirm they fail. The deploy helpers are tested because they run
+nowhere but CI, where a mistake is a red pull request rather than a failed assertion:
 that a branch name comes out as a legal preview alias whatever is in it, that the alias plus
 the Worker's name still fits a DNS label, and that the preview URLs are read back from what
 wrangler recorded. Each of those checks was run against a deliberately broken scorer or helper
@@ -723,9 +729,10 @@ to confirm it fails.
 
 The match rules (R30) get their own suite over the event log: that a word goes to whoever
 claimed it first, that a replayed tail changes nothing, that a gap stops the fold rather than
-leaving a hole, and every way the crown can move or fail to.
+leaving a hole, and that a scoreboard total is the sum of that player's finds and agrees with
+the solo scorer on every one of them.
 
-13 relay tests (`npm run test:worker`) run against a real Worker under `wrangler dev`, two
+14 relay tests (`npm run test:worker`) run against a real Worker under `wrangler dev`, two
 WebSocket clients at a time, because the property the whole design rests on — that one of two
 simultaneous claims wins and the other is told who beat them — cannot be asserted about a pure
 function. They cover joining, a third player being turned away, a dropped player taking their
@@ -758,10 +765,9 @@ a bug that was fixed, it has been run against the broken code to confirm it fail
 
 ## Not built
 
-No daily puzzle, no accounts or leaderboards. No server **yet**: the live two-player match
-(R30) is designed and recorded under _Playing against someone_, but only its scoring half
-(R31) is built, and so is the live match (R30) — relay, rules and screen. What is not built
-around it: no lobby beyond a room code on the end of the link, no names (the scoreboard says
+No daily puzzle, no accounts or leaderboards. The live two-player match (R30) is built — relay,
+rules and screen — and recorded under _Playing against someone_, along with the scoring (R31)
+it shares with a solo game. What is not built around it: no lobby beyond a room code on the end of the link, no names (the scoreboard says
 _You_ and _Them_), no more than two players, no rematch button, and no spectating.
 
 R24 holds again in both halves, at the cost of a second Worker and a build that has to be
@@ -771,4 +777,5 @@ game two people play against each other and would not be for anything else. The 
 the word list is fixed at build time. There is no mobile keyboard input beyond tracing, which
 matches the original. No routing library: one screen, and the grid code lives in the fragment.
 No state-management library either — a reducer in the model and a handful of hooks around it
-is the whole of it.
+is the whole of it. And there is no longest-word bonus any more: one was built and then taken
+out again, for the reasons under _Scoring_ (F20).
