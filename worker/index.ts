@@ -158,9 +158,20 @@ const ROOM = /^\/room\/([A-Za-z0-9_-]{1,32})\/([A-Za-z0-9_-]{1,32})\/?$/;
 
 export default {
   fetch(request: Request, env: Env): Response | Promise<Response> {
-    // Static assets are matched before this runs, so anything arriving here
-    // is either a room or a path the built site does not have.
-    const match = ROOM.exec(new URL(request.url).pathname);
+    const { pathname } = new URL(request.url);
+
+    // A plain word about what this is, at the root. It costs nothing, it is
+    // what anyone who opens the hostname deserves rather than a 404, and it
+    // gives anything waiting for the relay to come up something to wait for —
+    // every other path here answers 404 or 426, and neither reads as ready.
+    if (pathname === '/') {
+      return new Response('squiggle match relay\n', {
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      });
+    }
+
+    // Beyond that it serves no files: a room is all it answers to.
+    const match = ROOM.exec(pathname);
     if (!match) return new Response('not found', { status: 404 });
 
     const name = `${match[1]}/${match[2]}`;

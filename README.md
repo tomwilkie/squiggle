@@ -131,8 +131,9 @@ A fresh checkout needs the custom domain attached to the Worker — production a
 `squiggle.cmp.mov` and the `squiggle.<subdomain>.workers.dev` it comes with, while a pull
 request gets `<branch>-squiggle.<subdomain>.workers.dev` — and two repository secrets:
 `CLOUDFLARE_API_TOKEN` (a token with the Workers _Edit_ permission) and
-`CLOUDFLARE_ACCOUNT_ID`. The Worker itself needs no creating; the first `wrangler deploy`
-makes it. Pull requests from forks are skipped, as are the ones Dependabot opens weekly to
+`CLOUDFLARE_ACCOUNT_ID` — plus `RELAY_URL` as a repository _variable_ pointing at the match
+relay, which is a second Worker (`worker/wrangler.jsonc`) with a hostname of its own. Neither
+Worker needs creating; the first `wrangler deploy` of each makes it. Pull requests from forks are skipped, as are the ones Dependabot opens weekly to
 keep npm packages and workflow actions current: neither can read the secrets.
 
 ## The dictionaries

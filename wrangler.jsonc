@@ -1,28 +1,15 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
 
-  // The Worker that serves the built site. Deliberately *not* named
-  // `squiggle-gb`, which is the Cloudflare Pages project this replaces: the
-  // two have to run side by side while the custom domain is moved across, and
-  // a name of its own is what makes that possible — and makes moving the
-  // domain back the whole of a rollback.
+  // The site: files to serve and nothing else. It has no `main` and no Durable
+  // Object, and that is the point — Cloudflare withholds preview URLs from any
+  // Worker that implements one, so the relay lives in a Worker of its own
+  // (`worker/wrangler.jsonc`) and this one keeps its previews (R24).
   "name": "squiggle",
   "compatibility_date": "2026-09-15",
-
-  // Static assets are matched first, so the Worker itself only ever sees
-  // `/room/...` — the relay — and paths the built site does not have.
-  "main": "./worker/index.ts",
   "assets": {
     "directory": "./dist",
   },
-
-  // One room per match (R30). A Durable Object is single-threaded, which is
-  // the only reason it is here: it is the one thing that can say which of two
-  // players claimed a word first when both did inside a round trip.
-  "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
-  },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
 
   // `squiggle.<subdomain>.workers.dev` alongside the custom domain, standing in
   // for the `squiggle-gb.pages.dev` hostname Pages came with. Preview URLs

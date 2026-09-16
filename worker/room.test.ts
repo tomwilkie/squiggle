@@ -15,7 +15,7 @@ beforeAll(async () => {
      the suite passed once and then failed identically for ever. */
   state = await mkdtemp(joinPath(tmpdir(), 'squiggle-relay-'));
   worker = await unstable_dev('worker/index.ts', {
-    config: 'wrangler.jsonc',
+    config: 'worker/wrangler.jsonc',
     local: true,
     persistTo: state,
     experimental: { disableExperimentalWarning: true },
@@ -252,9 +252,14 @@ describe('the endpoint itself', () => {
     expect(response.status).toBe(404);
   });
 
-  it('still serves the built site', async () => {
+  it('says what it is at its root', async () => {
     const response = await worker.fetch('http://example.com/');
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain('<title>');
+    expect(await response.text()).toContain('relay');
+  });
+
+  it('serves no files \u2014 the site is a Worker of its own now', async () => {
+    const response = await worker.fetch('http://example.com/index.html');
+    expect(response.status).toBe(404);
   });
 });

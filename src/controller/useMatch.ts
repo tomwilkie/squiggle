@@ -22,9 +22,23 @@ export interface MatchController {
 
 const IDLE: MatchSnapshot = { status: 'closed', players: [], events: [] };
 
+/**
+ * Where the relay lives.
+ *
+ * It is a Worker of its own now, on a hostname of its own, because Cloudflare
+ * withholds preview URLs from any Worker implementing a Durable Object and the
+ * site wants its previews back (R24). So the build has to be told, through
+ * `VITE_RELAY_URL`.
+ *
+ * Unset falls back to the page's own origin, which is what a deployment
+ * serving both from one place wants, and what `wrangler dev` gives you.
+ */
 function relayUrl(code: string, room: string): string {
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${protocol}//${window.location.host}${roomPath(code, room)}`;
+  const configured = import.meta.env.VITE_RELAY_URL;
+  const base = configured
+    ? configured.replace(/^http/, 'ws').replace(/\/+$/, '')
+    : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
+  return `${base}${roomPath(code, room)}`;
 }
 
 /**

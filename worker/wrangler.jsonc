@@ -1,0 +1,25 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+
+  // The match relay, on a Worker of its own (R30). It is separate from the
+  // site for one reason: Cloudflare does not generate preview URLs for a
+  // Worker that implements a Durable Object, and the site needs them (R24).
+  // Being separate also means the site deploys on every merge while this
+  // deploys only when it changes.
+  "name": "squiggle-relay",
+  "compatibility_date": "2026-09-15",
+  "main": "./index.ts",
+
+  // A Durable Object is single-threaded, which is the only reason it is here:
+  // it is the one thing that can say which of two players claimed a word first
+  // when both did inside a round trip.
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+
+  // No assets: this Worker serves no files, only `/room/...`. It answers on
+  // `squiggle-relay.<subdomain>.workers.dev`, which is what the built site is
+  // told to talk to.
+  "workers_dev": true,
+}
