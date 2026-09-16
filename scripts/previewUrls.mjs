@@ -23,12 +23,24 @@ export function previewUrls(ndjson) {
 
   const last = uploads.at(-1);
   if (!last) throw new Error('wrangler recorded no version-upload');
-  if (!last.preview_url) throw new Error('wrangler recorded no preview URL');
-  return {
-    // The alias follows the branch; the versioned one is pinned to this commit.
-    alias: last.preview_alias_url ?? last.preview_url,
-    version: last.preview_url,
-  };
+
+  // The alias follows the branch; the versioned one is pinned to this commit.
+  // Either alone is still a link worth posting, so neither is required as
+  // long as one of them turned up.
+  const alias = last.preview_alias_url ?? last.preview_url;
+  const version = last.preview_url ?? last.preview_alias_url;
+  if (!alias || !version) {
+    // Say what was actually there: an upload that succeeds and records no URL
+    // means preview URLs are off for the Worker, and a bare "no preview URL"
+    // sends you looking in the wrong place for it.
+    throw new Error(
+      `wrangler recorded no preview URL. The version-upload entry held: ${Object.keys(last).join(', ')}. ` +
+        'Preview URLs are probably disabled on the Worker — check `preview_urls` and the ' +
+        'workers.dev subdomain, and note that subdomain settings are applied by ' +
+        '`wrangler deploy`, not by `versions upload`.',
+    );
+  }
+  return { alias, version };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

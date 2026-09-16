@@ -83,8 +83,24 @@ describe('reading the URLs wrangler recorded', () => {
     expect(previewUrls(ndjson).alias).toBe('https://abc1234-squiggle.example.workers.dev');
   });
 
+  it('falls back to the alias when only that was recorded', () => {
+    const ndjson = entry({ preview_alias_url: 'https://my-branch-squiggle.example.workers.dev' });
+    expect(previewUrls(ndjson)).toEqual({
+      alias: 'https://my-branch-squiggle.example.workers.dev',
+      version: 'https://my-branch-squiggle.example.workers.dev',
+    });
+  });
+
   it('says so rather than posting an empty link', () => {
     expect(() => previewUrls('')).toThrow(/no version-upload/);
-    expect(() => previewUrls(entry({}))).toThrow(/no preview URL/);
+  });
+
+  /* An upload that succeeds and records no URL at all means preview URLs are
+     off for the Worker; the message has to point there rather than at this
+     script, which is where the last one sent me. */
+  it('names what wrangler did record when there is no URL in it', () => {
+    const ndjson = entry({ worker_name: 'squiggle', version_id: 'abc' });
+    expect(() => previewUrls(ndjson)).toThrow(/worker_name, version_id/);
+    expect(() => previewUrls(ndjson)).toThrow(/preview_urls/);
   });
 });
