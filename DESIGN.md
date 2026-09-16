@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F20** for the rounds of feedback that followed.
+**F1**–**F21** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -47,6 +47,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R31 | Words score by length, and a hint halves a word while a reveal voids it — but no word counts twice, whatever its length                                         | F17, F20                                            |
 | R32 | Starting a match is reachable from the board itself, not out of the help dialog                                                                                 | F18                                                 |
 | R33 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                                                     | F19                                                 |
+| R34 | A new grid's clock must never show a negative time, even for the first second                                                                                   | F21                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -524,6 +525,12 @@ Three details worth naming:
 - **The word data is a generated TypeScript module**, not JSON. Every toolchain in the project
   imports it without a loader, and the words arrive as four string literals rather than as
   122,235 object keys.
+- **`elapsedSeconds` clamps its delta at zero (R34).** `useElapsed` floors the wall clock to
+  whole seconds so `useSyncExternalStore` has a stable snapshot, but `runningSince` keeps
+  millisecond precision from `Date.now()`, so a grid started mid-second could see the floored
+  clock read up to a second behind it — a new grid briefly showed `-1:-1` before this was
+  clamped. `formatClock` also clamps, belt-and-braces, since `Math.floor` and `%` both keep the
+  sign of a negative dividend.
 
 ## Building
 
@@ -711,7 +718,7 @@ change behaviour, and a 174MB download is not worth paying on the ones that answ
 
 ## Testing
 
-154 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
+157 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
 helpers: the generation invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
