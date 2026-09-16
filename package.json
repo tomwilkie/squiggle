@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "words": "python3 scripts/build_wordlists.py"
+    "words": "python3 scripts/build_wordlists.py",
+    "deploy:check": "wrangler deploy --dry-run"
   },
   "dependencies": {
     "react": "^19.3.0",
@@ -39,6 +40,7 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.70.0",
     "vite": "^8.3.0",
-    "vitest": "^5.0.0"
+    "vitest": "^5.0.0",
+    "wrangler": "^4.131.2"
   }
 }

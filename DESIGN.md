@@ -347,11 +347,10 @@ more to re-derive than to write down.
   still plays through with no network, and multiplayer is the one mode that needs one. That is
   a deliberate narrowing rather than a dropped requirement.
 
-Getting the Durable Object cleanly also means moving the host from Cloudflare Pages to a
-Worker with static assets — a Durable Object class cannot be defined inside Pages Functions,
-so staying on Pages would mean two deploys for one app. Cloudflare's own guidance now points
-new projects at Workers rather than Pages, and there is a documented migration. It rewrites
-_Deploying_, so it wants to be its own change with no behaviour in it.
+Getting the Durable Object cleanly also meant moving the host off Cloudflare Pages, since a
+Durable Object class cannot be defined inside Pages Functions and staying would have meant two
+deploys for one app. That move is **done** — it went in on its own, with no behaviour in it,
+and _Deploying_ describes where the site lives now.
 
 ## Presentation
 
@@ -405,7 +404,9 @@ src/view/                presentational components and their CSS modules
 src/data/words.ts        the dictionary, generated from SCOWL
 src/data/definitions.ts  the glosses, generated from WordNet
 e2e/                     Playwright specs, run against a production build
-scripts/                 the word-list and definition builds, and the single-file bundler
+scripts/                 the word-list and definition builds, the single-file bundler, and
+                         the two helpers the deploy job needs
+wrangler.jsonc           the Worker that serves the built site
 docs/screenshot.png      the board mid-game, for the README
 ```
 
@@ -464,19 +465,48 @@ Merges to `main` publish; pull requests get a preview. Both come out of the `dep
 nobody can trust, or a production deploy of a build that does not typecheck, is worse than
 none.
 
-The host is **Cloudflare Pages**, uploaded from CI with `wrangler pages deploy` rather than
-letting Cloudflare build the repo itself: the build already happens here, behind the checks,
-and this way there is one build to reason about instead of two. `main` deploys to the
-production branch; any other branch deploys to a preview, and the job rewrites a single
-comment on the pull request with the branch alias URL — one link that follows the branch,
-plus the immutable per-commit one beside it — rather than leaving a stack of dead links.
+The host is a **Cloudflare Worker serving static assets**, uploaded from CI with `wrangler
+deploy` rather than letting Cloudflare build the repo itself: the build already happens here,
+behind the checks, and this way there is one build to reason about instead of two. The Worker
+has no `main` — there is no code, only files to serve — so `wrangler.jsonc` is barely more
+than a name and a directory. `main` publishes; any other branch runs `wrangler versions
+upload` instead, which uploads a version that answers on a preview URL without becoming what
+the custom domain serves. The job then rewrites a single comment on the pull request with the
+branch's aliased preview URL — one link that follows the branch, plus the immutable
+per-version one beside it — rather than leaving a stack of dead links.
 
-Production answers on **squiggle.cmp.mov** (R28), a custom domain attached to the Pages
-project, alongside the `squiggle-gb.pages.dev` hostname it came with. Nothing in the build
+This replaced **Cloudflare Pages**, which is where it started and ran happily for some time.
+Two things moved it. Cloudflare's own guidance now sends new projects to Workers and says
+plainly that Pages is no longer where the work is going; and a Durable Object class cannot be
+defined inside Pages Functions, so the multiplayer relay (R30) would have meant a second
+deploy of a second artefact alongside the first. The migration is recorded here because it is
+the sort of thing that looks arbitrary a year later.
+
+Production answers on **squiggle.cmp.mov** (R28), a custom domain attached to the Worker,
+alongside the `squiggle.<subdomain>.workers.dev` hostname it comes with. Nothing in the build
 knows about it, and that is the point: `base: './'` and a grid code in the fragment mean the
 same artefact serves from any origin, so the domain is Cloudflare configuration rather than an
-environment variable the deploy job has to be told about. Previews keep their `pages.dev`
-names, which is what a preview should look like.
+environment variable the deploy job has to be told about.
+
+The Worker is named `squiggle`, deliberately **not** `squiggle-gb` after the Pages project it
+replaced. The two have to run side by side while the domain is moved across, which a shared
+name would not allow, and it makes a rollback the whole of moving the domain back.
+
+Branch names need sanitising now, which Pages did silently and Workers does not. A preview
+alias takes lowercase letters, numbers and dashes, has to begin with a letter, and together
+with the Worker's name and a joining dash has to fit inside a 63-character DNS label — so
+`scripts/previewAlias.mjs` reduces a branch name to something that satisfies all three, and
+reads the Worker's name out of `wrangler.jsonc` rather than repeating it. The branch this
+arrived on has a slash in it and would have failed the upload untouched, so the rule is
+load-bearing from the first pull request and is unit-tested accordingly.
+
+Reading back what was deployed needs its own step for a duller reason: `wrangler versions
+upload` prints both preview URLs but has no machine-readable output, and
+`cloudflare/wrangler-action` exposes only the versioned one. Both are written to the file
+`WRANGLER_OUTPUT_FILE_PATH` names, one JSON object per line, so `scripts/previewUrls.mjs`
+reads them from there. That is also why the action is gone: with wrangler a pinned
+devDependency, the job runs it directly and its version is Dependabot's business like every
+other tool here, rather than a string in a YAML file that nothing checks.
 
 GitHub Pages was the first thought and does not fit. A repository gets one Pages site, so
 previews would mean publishing into `pr-<n>/` subdirectories of a `gh-pages` branch, and at
@@ -487,8 +517,8 @@ and Pages from a private repository needs a paid plan while still serving the si
 Two properties of the app make preview URLs free of configuration, and both are worth keeping:
 `base: './'` in `vite.config.ts` emits relative asset URLs, so a build runs from any path; and
 the grid code lives in the URL fragment, so there is no history routing needing server-side
-rewrites. A preview at `<branch>.squiggle-gb.pages.dev` behaves exactly as the production site
-does, share links included — `useGame` reads the fragment and `clipboard.ts` builds share URLs
+rewrites. A preview at `<branch>-squiggle.<subdomain>.workers.dev` behaves exactly as the
+production site does, share links included — `useGame` reads the fragment and `clipboard.ts` builds share URLs
 from `window.location.href`, so both follow whatever origin they find themselves on.
 
 Deployed builds are the `NO_SOURCEMAPS=1` variant: 4.2MB rather than the 9.3MB a local build
@@ -497,12 +527,15 @@ public preview URLs wants. Neither figure is what a player downloads — a cold 
 467KB gzipped (the app and the word list), with the 1.07MB gzipped definitions chunk fetched
 only when a definition is asked for.
 
-Setting this up on a fresh account is four things, done once: a Pages project named
-`squiggle-gb` with `main` as its production branch (`wrangler pages project create`), an API
-token with the Cloudflare Pages _Edit_ permission, and that token and the account ID as the
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Pull requests from
+Setting this up on a fresh account is three things, done once: an API token with the Workers
+_Edit_ permission, that token and the account ID as the `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` repository secrets, and the custom domain attached to the Worker. The
+Worker itself needs no creating — the first `wrangler deploy` makes it. Pull requests from
 forks skip the job, as do Dependabot's: neither can see the secrets, and neither should be
 able to deploy anyway.
+
+`npm run deploy:check` is `wrangler deploy --dry-run`, and the `check` job runs it after the
+build: a Worker config that will not load is then a red pull request rather than a red `main`.
 
 ## Dependencies (R25)
 
@@ -534,16 +567,20 @@ a browser to match rather than editing a number.
 
 ## Testing
 
-117 unit tests (Vitest) cover the model and the pure parts of the controller: the generation
-invariants above across every difficulty, a brute-force check that the start and used-square
+129 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
+helpers: the generation invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
 definition lists line up with the word lists they run parallel to, and that the dictionary is
 British in both directions. The scoring rules (R31) get their own suite: the published curve
 and that it stays superlinear, what a hint and a reveal each cost, and every way the crown can
 move — past a hinted word, past a revealed one, never onto a bonus word, and withheld
-altogether, which is how a match hands it to one player. Each of those checks was run against
-a deliberately broken scorer to confirm it fails.
+altogether, which is how a match hands it to one player. The deploy helpers are tested because
+they run nowhere but CI, where a mistake is a red pull request rather than a failed assertion:
+that a branch name comes out as a legal preview alias whatever is in it, that the alias plus
+the Worker's name still fits a DNS label, and that the preview URLs are read back from what
+wrangler recorded. Each of those checks was run against a deliberately broken scorer or helper
+to confirm it fails.
 
 60 end-to-end tests (Playwright) run against a production build, over two projects — a desktop
 and a phone viewport — so the phone-specific rules are checked where they apply rather than
@@ -561,8 +598,8 @@ a bug that was fixed, it has been run against the broken code to confirm it fail
 
 No daily puzzle, no accounts or leaderboards. No server **yet**: the live two-player match
 (R30) is designed and recorded under _Playing against someone_, but only its scoring half
-(R31) is built — the Durable Object relay, the Pages-to-Workers move it needs, and the
-match UI are all outstanding. The help tiers are not adjustable;
+(R31) is built. The move to a Worker that the relay needs is done (see _Deploying_); the
+relay itself and the match UI are still outstanding. The help tiers are not adjustable;
 the word list is fixed at build time. There is no mobile keyboard input beyond tracing, which
 matches the original. No routing library: one screen, and the grid code lives in the fragment.
 No state-management library either — a reducer in the model and a handful of hooks around it

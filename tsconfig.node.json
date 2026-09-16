@@ -12,7 +12,9 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "skipLibCheck": true,
+    /* The deploy helpers are plain ESM; this lets their tests see real types. */
+    "allowJs": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e", "scripts/*.mjs"]
+  "include": ["vite.config.ts", "playwright.config.ts", "e2e", "scripts/*.mjs", "scripts/*.ts"]
 }

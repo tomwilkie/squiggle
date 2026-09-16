@@ -108,16 +108,17 @@ Node 24 (the current LTS) is what CI runs, and `@types/node` tracks it.
 Merging to `main` publishes the site to [squiggle.cmp.mov](https://squiggle.cmp.mov); opening
 a pull request gets you a comment with a link to a playable build of that branch, updated on
 every push. Both run from the `deploy` job in `.github/workflows/ci.yml`, after the lint, type,
-unit and end-to-end checks have passed, and both go to
-[Cloudflare Pages](https://pages.cloudflare.com/).
+unit and end-to-end checks have passed, and both go to a
+[Cloudflare Worker](https://developers.cloudflare.com/workers/static-assets/) that serves the
+built files — described by `wrangler.jsonc`, which is a name and a directory and little else.
 
-A fresh checkout needs a Pages project called `squiggle-gb` whose production branch is `main`,
-the custom domain attached to it — production answers on both `squiggle.cmp.mov` and the
-`squiggle-gb.pages.dev` it came with, and previews keep their `pages.dev` hostnames — and two
-repository secrets — `CLOUDFLARE_API_TOKEN` (a token with the Cloudflare Pages _Edit_
-permission) and `CLOUDFLARE_ACCOUNT_ID`. Pull requests from forks are skipped, as are the
-ones Dependabot opens weekly to keep npm packages and workflow actions current: neither can
-read the secrets.
+A fresh checkout needs the custom domain attached to the Worker — production answers on both
+`squiggle.cmp.mov` and the `squiggle.<subdomain>.workers.dev` it comes with, while a pull
+request gets `<branch>-squiggle.<subdomain>.workers.dev` — and two repository secrets:
+`CLOUDFLARE_API_TOKEN` (a token with the Workers _Edit_ permission) and
+`CLOUDFLARE_ACCOUNT_ID`. The Worker itself needs no creating; the first `wrangler deploy`
+makes it. Pull requests from forks are skipped, as are the ones Dependabot opens weekly to
+keep npm packages and workflow actions current: neither can read the secrets.
 
 ## The dictionaries
 
