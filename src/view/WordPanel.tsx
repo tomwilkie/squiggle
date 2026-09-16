@@ -209,15 +209,6 @@ function EndCard({ state, found }: { readonly state: GameState; readonly found: 
         <b>
           {card.total} point{card.total === 1 ? '' : 's'}
         </b>
-        {card.longest ? (
-          <>
-            {' — '}
-            <i data-longest={card.longest}>{card.longest}</i>, your longest word found cold, counts
-            twice.
-          </>
-        ) : (
-          ' — nothing was found cold, so no word counts twice.'
-        )}
       </p>
     </div>
   );

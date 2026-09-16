@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, gameReducer, type GameState } from './game';
-import { BONUS_WORD_SCORE, longestUnaided, scoreGame, wordScore } from './scoring';
+import { BONUS_WORD_SCORE, scoreGame, wordScore } from './scoring';
 import { buildPuzzle } from './testFixtures';
 
 const puzzle = buildPuzzle('medium', 20260231);
@@ -44,7 +44,7 @@ describe('what a find is worth', () => {
   it('pays a word found cold in full', () => {
     const card = scoreGame(play(fresh(), 'exclusive'));
     expect(card.words).toEqual([{ word: 'exclusive', kind: 'listed', aid: 'none', points: 16 }]);
-    expect(card.base).toBe(16);
+    expect(card.total).toBe(16);
   });
 
   it('halves a word a hint was spent on, rounding up', () => {
@@ -82,54 +82,24 @@ describe('what a find is worth', () => {
   });
 });
 
-describe('the crown', () => {
-  it('counts the longest unaided word twice', () => {
+describe('nothing counts twice (F20)', () => {
+  it('pays the longest word found cold once, like every other find', () => {
     const card = scoreGame(playAll(fresh(), ['aces', 'exclusive']));
-    expect(card.longest).toBe('exclusive');
-    expect(card.base).toBe(17);
-    expect(card.crown).toBe(16);
-    expect(card.total).toBe(33);
+    expect(card.words.map((scored) => scored.points)).toEqual([16, 1]);
+    expect(card.total).toBe(17);
   });
 
-  it('passes over a word a hint was spent on', () => {
-    const state = hint(playAll(fresh(), ['excels', 'exclusive']), 'exclusive');
-    expect(longestUnaided(state)).toBe('excels');
-    expect(scoreGame(state).crown).toBe(wordScore(6));
+  it('adds a longer word at the curve price, not twice it', () => {
+    const before = scoreGame(playAll(fresh(), ['aces', 'excels']));
+    const after = scoreGame(playAll(fresh(), ['aces', 'excels', 'exclusive']));
+    expect(after.total - before.total).toBe(wordScore(9));
   });
 
-  it('passes over a revealed word', () => {
-    const state = gameReducer(play(fresh(), 'excels'), {
-      type: 'reveal',
-      word: 'exclusive',
-      now: T0,
-    });
-    expect(scoreGame(state).longest).toBe('excels');
-  });
-
-  it('never goes to a bonus word, which is off the list', () => {
-    const card = scoreGame(playAll(fresh(), ['aces', 'lucile']));
-    expect(card.longest).toBe('aces');
-    expect(card.crown).toBe(wordScore(4));
-  });
-
-  it('is not awarded when nothing was found without help', () => {
-    const state = gameReducer(fresh(), { type: 'reveal', word: 'aces', now: T0 });
-    expect(scoreGame(state).longest).toBeNull();
-    expect(scoreGame(state).crown).toBe(0);
-  });
-
-  it('breaks a tie on the puzzle’s own word order, so it is stable', () => {
-    const state = playAll(fresh(), ['seclusive', 'exclusive']);
-    expect(scoreGame(state).longest).toBe('exclusive');
-    expect(scoreGame(playAll(fresh(), ['exclusive', 'seclusive'])).longest).toBe('exclusive');
-  });
-
-  it('can be withheld, which is how a match hands it to one player (R30)', () => {
-    const state = playAll(fresh(), ['aces', 'exclusive']);
-    const withheld = scoreGame(state, { crown: false });
-    expect(withheld.longest).toBe('exclusive');
-    expect(withheld.crown).toBe(0);
-    expect(withheld.total).toBe(withheld.base);
+  it('leaves the total flat when the longest find was helped', () => {
+    const cold = scoreGame(playAll(fresh(), ['excels', 'exclusive']));
+    const helped = scoreGame(hint(playAll(fresh(), ['excels', 'exclusive']), 'exclusive'));
+    expect(cold.total).toBe(wordScore(6) + wordScore(9));
+    expect(helped.total).toBe(wordScore(6) + Math.ceil(wordScore(9) / 2));
   });
 });
 
@@ -147,9 +117,11 @@ describe('through the reducer', () => {
       aid: 'hinted',
       points: 8,
     });
-    // The crown moves to the nine nobody helped with.
-    expect(card.longest).toBe('seclusive');
-    expect(card.crown).toBe(16);
+    // The nine nobody helped with is worth full price, and no more than that.
+    expect(card.words.find((scored) => scored.word === 'seclusive')).toMatchObject({
+      aid: 'none',
+      points: 16,
+    });
   });
 });
 
@@ -157,12 +129,11 @@ describe('a whole scorecard', () => {
   it('always totals its parts', () => {
     const state = hint(playAll(fresh(), [...puzzle.required, 'clive']), 'excels');
     const card = scoreGame(state);
-    expect(card.base).toBe(card.words.reduce((sum, scored) => sum + scored.points, 0));
-    expect(card.total).toBe(card.base + card.crown);
+    expect(card.total).toBe(card.words.reduce((sum, scored) => sum + scored.points, 0));
   });
 
   it('scores an empty game at nothing', () => {
     const card = scoreGame(fresh());
-    expect(card).toEqual({ words: [], base: 0, longest: null, crown: 0, total: 0 });
+    expect(card).toEqual({ words: [], total: 0 });
   });
 });

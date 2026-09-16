@@ -260,7 +260,6 @@ test.describe('help', () => {
     await expect(page.locator('[data-slot="exposed"]')).toHaveCount(puzzle.required.length);
     await expect(page.locator('#endcard')).toContainText('Grid revealed');
     await expect(page.locator('#score')).toContainText('0 points');
-    await expect(page.locator('#score')).toContainText('nothing was found cold');
   });
 });
 
@@ -437,16 +436,11 @@ test.describe('finishing', () => {
     await expect(page.locator('#endcard')).toContainText('Grid cleared');
     expect(await game.spent()).toBe(puzzle.grid.filter(Boolean).length);
 
-    // Every word found cold, so the score is the whole list plus the crown
-    // on the longest (R31) — worked out here rather than asked of the model.
-    const longest = puzzle.required.reduce((best, word) =>
-      word.length > best.length ? word : best,
-    );
-    const expected =
-      puzzle.required.reduce((sum, word) => sum + wordScore(word.length), 0) +
-      wordScore(longest.length);
+    // Every word found cold, so the score is the curve over the whole list
+    // and nothing besides — no word counts twice (R31, F20). Worked out here
+    // rather than asked of the model.
+    const expected = puzzle.required.reduce((sum, word) => sum + wordScore(word.length), 0);
     await expect(page.locator('#score')).toContainText(`${String(expected)} points`);
-    await expect(page.locator('#score i')).toHaveAttribute('data-longest', longest);
   });
 });
 

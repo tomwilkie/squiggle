@@ -9,7 +9,8 @@ import type { Aid } from './wire';
  * letter is worth more than the one before it. Each step up adds one more
  * than the last step did, which makes the run 1, 2, 4, 7, 11, 16, 22 … so a
  * nine-letter word is worth eight four-letter ones without being worth the
- * whole board.
+ * whole board. The curve carries the house rule on its own: there is no
+ * longest-word bonus on top of it (F20).
  */
 export function wordScore(length: number): number {
   if (length < MIN_WORD_LENGTH) return 0;
@@ -37,12 +38,6 @@ export interface ScoredWord {
 export interface Scorecard {
   /** Every find that scored or could have, best first. */
   readonly words: readonly ScoredWord[];
-  /** The words alone, before the crown. */
-  readonly base: number;
-  /** The longest listed word found with no help at all. */
-  readonly longest: string | null;
-  /** What the crown is worth: the longest unaided word counts twice. */
-  readonly crown: number;
   readonly total: number;
 }
 
@@ -69,31 +64,7 @@ export function findValue(kind: ScoredWord['kind'], word: string, aid: Aid): num
   return aid === 'hinted' ? Math.ceil(full / 2) : full;
 }
 
-/**
- * The longest listed word found cold. Bonus words are outside the list —
- * slang, names, American spellings — so they never take the crown. Ties go
- * to whichever comes first in the puzzle's own word order, which is fixed
- * for a given grid.
- */
-export function longestUnaided(state: GameState): string | null {
-  let best: string | null = null;
-  for (const word of state.puzzle.required) {
-    if (!state.found.has(word) || aidFor(state, word) !== 'none') continue;
-    if (!best || word.length > best.length) best = word;
-  }
-  return best;
-}
-
-export interface ScoreOptions {
-  /**
-   * Whether this player takes the longest-word crown. Always true on your
-   * own; in a match only the player with the strictly longest unaided word
-   * takes it (R30).
-   */
-  readonly crown?: boolean;
-}
-
-export function scoreGame(state: GameState, { crown = true }: ScoreOptions = {}): Scorecard {
+export function scoreGame(state: GameState): Scorecard {
   const words: ScoredWord[] = [];
 
   for (const word of state.puzzle.required) {
@@ -109,9 +80,5 @@ export function scoreGame(state: GameState, { crown = true }: ScoreOptions = {})
     (a, b) => b.points - a.points || b.word.length - a.word.length || a.word.localeCompare(b.word),
   );
 
-  const base = words.reduce((sum, scored) => sum + scored.points, 0);
-  const longest = longestUnaided(state);
-  const awarded = crown && longest ? wordScore(longest.length) : 0;
-
-  return { words, base, longest, crown: awarded, total: base + awarded };
+  return { words, total: words.reduce((sum, scored) => sum + scored.points, 0) };
 }

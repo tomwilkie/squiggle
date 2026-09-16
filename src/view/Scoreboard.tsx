@@ -42,7 +42,6 @@ export function Scoreboard({ scores, me, players, status }: Props) {
             <span className={styles.detail}>
               {score.words} word{score.words === 1 ? '' : 's'}
               {score.bonus > 0 && ` · ${String(score.bonus)} bonus`}
-              {score.crown > 0 && ` · ${score.longest ?? ''} counts twice`}
             </span>
           </li>
         ))}
