@@ -9,11 +9,20 @@
   "name": "squiggle",
   "compatibility_date": "2026-09-15",
 
-  // No `main`: there is no Worker code, only files to serve, which is all this
-  // game has ever needed. The multiplayer relay (R30) is what will add one.
+  // Static assets are matched first, so the Worker itself only ever sees
+  // `/room/...` — the relay — and paths the built site does not have.
+  "main": "./worker/index.ts",
   "assets": {
     "directory": "./dist",
   },
+
+  // One room per match (R30). A Durable Object is single-threaded, which is
+  // the only reason it is here: it is the one thing that can say which of two
+  // players claimed a word first when both did inside a round trip.
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
 
   // `squiggle.<subdomain>.workers.dev` alongside the custom domain, standing in
   // for the `squiggle-gb.pages.dev` hostname Pages came with. Preview URLs

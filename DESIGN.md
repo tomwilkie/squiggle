@@ -305,10 +305,11 @@ been tracked separately from `found` since long before there was a score, so `sc
 pure function of an existing `GameState` and adds no state of its own. It takes a `crown`
 option because in a match only one of the two players takes the crown.
 
-### The match (R30) — designed, not built
+### The match (R30) — the relay, built; the screen, not yet
 
-Recorded here because the scoring above was built to fit it, and because the decisions cost
-more to re-derive than to write down.
+The decisions below were recorded before any of it existed, because they cost more to
+re-derive than to write down. The relay and the rules are now built to them; what is missing
+is the part a player can see, which is its own change.
 
 - **The first to find a word takes it**, and the other player sees the word itself, not just
   a closed slot. Those two go together: once a word is gone from the list, seeing _which_ word
@@ -351,6 +352,36 @@ Getting the Durable Object cleanly also meant moving the host off Cloudflare Pag
 Durable Object class cannot be defined inside Pages Functions and staying would have meant two
 deploys for one app. That move is **done** — it went in on its own, with no behaviour in it,
 and _Deploying_ describes where the site lives now.
+
+#### How it is built
+
+`src/model/wire.ts` is what travels, and it **imports nothing**. That is the rule that keeps
+the relay small: it holds the claim and event shapes, the guards that check a message before
+it is believed, and the bounds. Pulling the dictionary in to talk to the relay would have put
+a megabyte of word list in the Worker, so `Aid` is defined here and `scoring.ts` takes it from
+here rather than the other way round. The deployed Worker is **4.65KB**.
+
+`worker/index.ts` is the Durable Object, one per room, keyed by grid code and room code. It
+appends a claim only if that word is unclaimed, and hands a losing claimer **the event that
+beat them** — which is what tells their screen the word is gone _and whose it is_, in one
+message, rather than a bare refusal. Sockets are hibernated, so the in-memory log is rebuilt
+from storage on every wake rather than only at first use; events are stored a key each, so the
+log has no size ceiling to keep an eye on. A player who drops keeps their seat: rejoining is
+not joining, which is how a round survives a locked phone, and a reconnect closes the socket
+it replaces. A third player is turned away.
+
+`src/model/match.ts` is the fold over that log, and everything the game wants to know comes
+out of it: who owns what, both scores, who takes the crown, whether the board is cleared. Two
+rules in it are worth naming. **A gap stops the fold** rather than being skipped: a hole would
+silently lose whoever owned the words inside it, and the score, the crown and the emptied
+slots would all be quietly wrong — so the caller sees the sequence fall short and asks again
+from there. And **an index this grid does not have still advances the sequence**, because
+refusing to would wedge the fold on one bad event for ever.
+
+The crown in a match goes to whoever holds the **strictly** longest word found cold; where
+both hold one of that length, nobody takes it, because the rule is "the longest word wins" and
+a draw is not a win. `findValue` is shared with the solo scorer so a match and a single game
+cannot drift on what a find is worth, and a test asserts they agree.
 
 ## Presentation
 
@@ -403,17 +434,20 @@ src/controller/          React hooks binding the model to the browser
 src/view/                presentational components and their CSS modules
 src/data/words.ts        the dictionary, generated from SCOWL
 src/data/definitions.ts  the glosses, generated from WordNet
+worker/                  the match relay: a Durable Object, and nothing else
 e2e/                     Playwright specs, run against a production build
 scripts/                 the word-list and definition builds, the single-file bundler, and
                          the two helpers the deploy job needs
-wrangler.jsonc           the Worker that serves the built site
+wrangler.jsonc           the Worker that serves the built site and the relay
 docs/screenshot.png      the board mid-game, for the README
 ```
 
 **Model.** The dictionary, grid generator, solver, and the game itself as a pure reducer over
 an immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`,
 `slotFor`) for everything the screen needs. `scoring.ts` is another such selector: `scoreGame`
-reads a `GameState` and adds no state of its own (R31). Actions carry their own `now`, so even the clock
+reads a `GameState` and adds no state of its own (R31). `match.ts` is the same idea over a
+match: a fold from an event log to owners, scores and the crown. `wire.ts` is what travels,
+and imports nothing at all — see _Playing against someone_ for why that matters. Actions carry their own `now`, so even the clock
 is pure. Nothing here imports React or touches the DOM, and an ESLint rule enforces that, which
 is why all of it is unit-testable in milliseconds without a browser.
 
@@ -567,7 +601,7 @@ a browser to match rather than editing a number.
 
 ## Testing
 
-129 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
+154 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
 helpers: the generation invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
@@ -581,6 +615,23 @@ that a branch name comes out as a legal preview alias whatever is in it, that th
 the Worker's name still fits a DNS label, and that the preview URLs are read back from what
 wrangler recorded. Each of those checks was run against a deliberately broken scorer or helper
 to confirm it fails.
+
+The match rules (R30) get their own suite over the event log: that a word goes to whoever
+claimed it first, that a replayed tail changes nothing, that a gap stops the fold rather than
+leaving a hole, and every way the crown can move or fail to.
+
+13 relay tests (`npm run test:worker`) run against a real Worker under `wrangler dev`, two
+WebSocket clients at a time, because the property the whole design rests on — that one of two
+simultaneous claims wins and the other is told who beat them — cannot be asserted about a pure
+function. They cover joining, a third player being turned away, a dropped player taking their
+own seat back, a contested word, gapless numbering, a rejoin replaying only the unseen tail,
+and rubbish from a client being dropped without reaching the log. Each was run against a
+relay broken in the matching way to confirm it fails.
+
+That suite needs a state directory of its own, and finding out why cost an hour: a Durable
+Object keeps its storage on disk between runs, so the first run passed and every run after it
+failed identically, on rooms that were already full and already played. It is worth knowing
+that a green relay suite proves nothing if it has been run twice.
 
 60 end-to-end tests (Playwright) run against a production build, over two projects — a desktop
 and a phone viewport — so the phone-specific rules are checked where they apply rather than
@@ -598,8 +649,9 @@ a bug that was fixed, it has been run against the broken code to confirm it fail
 
 No daily puzzle, no accounts or leaderboards. No server **yet**: the live two-player match
 (R30) is designed and recorded under _Playing against someone_, but only its scoring half
-(R31) is built. The move to a Worker that the relay needs is done (see _Deploying_); the
-relay itself and the match UI are still outstanding. The help tiers are not adjustable;
+(R31) is built, as are the move to a Worker (see _Deploying_) and the relay itself. What is
+left is the part a player can see: joining a room, the other player's score on screen, and the
+word list showing what they have taken. The help tiers are not adjustable;
 the word list is fixed at build time. There is no mobile keyboard input beyond tracing, which
 matches the original. No routing library: one screen, and the grid code lives in the fragment.
 No state-management library either — a reducer in the model and a handful of hooks around it

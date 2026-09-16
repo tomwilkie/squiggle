@@ -40,7 +40,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['e2e/**/*.ts', '*.config.ts', 'scripts/**/*.{mjs,ts}'],
+    files: ['e2e/**/*.ts', '*.config.ts', 'scripts/**/*.{mjs,ts}', 'worker/**/*.test.ts'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {

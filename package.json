@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:worker": "vitest run --config vitest.worker.config.ts",
     "words": "python3 scripts/build_wordlists.py",
     "deploy:check": "wrangler deploy --dry-run"
   },
@@ -24,6 +25,7 @@
     "react-dom": "^19.3.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260916.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.56.1",
     "@types/node": "^24.13.4",

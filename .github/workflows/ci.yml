@@ -23,6 +23,9 @@ jobs:
       # The Worker config is part of the build's contract now, so a broken one
       # fails here on the pull request rather than on the merge to main.
       - run: npm run deploy:check
+      # The relay's own suite starts a real Worker, which wants the built site
+      # beside it — so it runs here rather than inside `npm test`.
+      - run: npm run test:worker
 
   e2e:
     runs-on: ubuntu-latest
