@@ -50,6 +50,21 @@ half, and a word the game revealed is worth nothing, though it still clears its 
 Click any word you have found to see what it means and where it was on the grid — definitions
 ship with the game, so they work with no network at all.
 
+## Playing against someone
+
+Two of you, two devices, one board. Open **How to play** and press **Start a match**, then send
+the other player the link: it carries the board and the room together, so joining is opening it.
+
+Whoever finds a word first takes it. The other sees which word went — greyed rather than green,
+but still spelled out, so neither of you keeps hunting a slot that has already closed. Scores
+run as they do on your own (longer words worth disproportionately more, the longest word found
+cold counting twice), and the round runs until the board is cleared, so the hard words at the
+end belong to whoever can find them.
+
+A dropped connection is not a lost game: your phone locking, or a reload, comes back into the
+same match with the same words. Playing on your own needs no network at all — a match is the
+one part that does.
+
 Turn the board with ↺ and ↻ (or `[` and `]`) — the letters stay upright, but words you kept
 missing downwards start reading across. The ◐ button cycles the theme between following your
 device, light and dark.

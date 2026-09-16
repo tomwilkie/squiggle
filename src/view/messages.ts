@@ -10,6 +10,7 @@ export const OUTCOME_MESSAGES: Record<SubmitOutcome, Message> = {
   found: { note: 'Found it!', tone: 'good' },
   bonus: { note: 'Bonus word!', tone: 'bonus' },
   notListed: { note: 'A word — but too rare for this list.', tone: 'dupe' },
+  taken: { note: 'Too slow — they got there first.', tone: 'dupe' },
   duplicate: { note: 'Already found.', tone: 'dupe' },
   tooShort: { note: 'Too short — four letters or more.', tone: 'bad' },
   notOnGrid: { note: 'A word, but not on this grid.', tone: 'bad' },

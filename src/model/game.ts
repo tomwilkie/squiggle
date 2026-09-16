@@ -2,6 +2,7 @@ import { dictionary } from './dictionary';
 import { helpState, maskWord, opening, type HelpTierKey } from './help';
 import { turnBy } from './grid';
 import type { Cell, Puzzle, Turns } from './types';
+import type { Aid } from './wire';
 
 export const MIN_WORD_LENGTH = 4;
 /** Words longer than this are the puzzle, and are never given away. */
@@ -14,6 +15,8 @@ export type SubmitOutcome =
   | 'bonus'
   /** A word, and on the grid, but too rare for the list. */
   | 'notListed'
+  /** In a match: right, but the other player reached it first (R30). */
+  | 'taken'
   | 'duplicate'
   | 'tooShort'
   | 'notOnGrid'
@@ -51,6 +54,21 @@ export type GameAction =
       readonly type: 'submit';
       readonly word: string;
       readonly cells: readonly Cell[];
+      readonly now: number;
+    }
+  /**
+   * A find the relay has confirmed, which is the only way a word lands in a
+   * match: a submission is sent and nothing commits until the one order says
+   * whose it is, so a word is never taken back off the screen (R30).
+   */
+  | {
+      readonly type: 'claimed';
+      readonly word: string;
+      readonly mine: boolean;
+      /** What help it was found with, so a revealed word stays revealed. */
+      readonly aid: Aid;
+      /** The path to flash, when it was this player who traced it. */
+      readonly cells: readonly Cell[] | null;
       readonly now: number;
     }
   | { readonly type: 'hint' }
@@ -124,7 +142,8 @@ function settle(state: GameState, now: number): GameState {
   return { ...state, status: 'cleared', elapsed: elapsedSeconds(state, now), runningSince: null };
 }
 
-function classify(state: GameState, word: string): SubmitOutcome {
+/** What a word would be, without submitting it: a match asks before it sends. */
+export function classify(state: GameState, word: string): SubmitOutcome {
   if (word.length < MIN_WORD_LENGTH) return 'tooShort';
   if (state.found.has(word) || state.bonusFound.has(word)) return 'duplicate';
   if (state.puzzle.listed.has(word)) return 'found';
@@ -154,6 +173,34 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         return { ...state, bonusFound: new Set(state.bonusFound).add(action.word), feedback };
       }
       return { ...state, feedback };
+    }
+
+    case 'claimed': {
+      if (state.status !== 'playing') return state;
+      const listed = state.puzzle.listed.has(action.word);
+      const bonus = state.puzzle.bonus.has(action.word);
+      if (!listed && !bonus) return state;
+      if (state.found.has(action.word) || state.bonusFound.has(action.word)) return state;
+
+      const feedback: Feedback = {
+        id: (state.feedback?.id ?? 0) + 1,
+        outcome: action.mine ? (listed ? 'found' : 'bonus') : 'taken',
+        word: action.word,
+        cells: action.cells ?? [],
+      };
+      // Both players' finds go into the one set, because every selector on a
+      // shared board asks what is *left* on it (R30).
+      if (listed) {
+        const given =
+          action.mine && action.aid === 'given'
+            ? new Set(state.given).add(action.word)
+            : state.given;
+        return settle(
+          { ...state, found: new Set(state.found).add(action.word), given, feedback },
+          action.now,
+        );
+      }
+      return { ...state, bonusFound: new Set(state.bonusFound).add(action.word), feedback };
     }
 
     case 'hint': {

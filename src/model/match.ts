@@ -18,9 +18,15 @@ export interface MatchState {
   readonly seq: number;
   /** Word to whoever got there first. */
   readonly owners: ReadonlyMap<string, PlayerId>;
+  /**
+   * Word to what help it was found with. It has to come off the log rather
+   * than out of local state, because half of it is the *other* player's help
+   * and this side never sees their hints.
+   */
+  readonly aids: ReadonlyMap<string, Aid>;
 }
 
-export const emptyMatch: MatchState = { seq: 0, owners: new Map() };
+export const emptyMatch: MatchState = { seq: 0, owners: new Map(), aids: new Map() };
 
 /**
  * `puzzle.bonus` is a `Set`, and a set has no index to send. Sorting it gives
@@ -82,7 +88,11 @@ export function applyEvents(
       next = { ...next, seq: event.seq };
       continue;
     }
-    next = { seq: event.seq, owners: new Map(next.owners).set(word, event.player) };
+    next = {
+      seq: event.seq,
+      owners: new Map(next.owners).set(word, event.player),
+      aids: new Map(next.aids).set(word, event.aid),
+    };
   }
   return next;
 }
@@ -109,12 +119,14 @@ interface Taken {
   readonly player: PlayerId;
 }
 
-function taken(puzzle: Puzzle, state: MatchState, aids: ReadonlyMap<string, Aid>): Taken[] {
+function taken(puzzle: Puzzle, state: MatchState): Taken[] {
   const found: Taken[] = [];
   for (const kind of ['listed', 'bonus'] as const) {
     for (const word of wordsOf(puzzle, kind)) {
       const player = state.owners.get(word);
-      if (player !== undefined) found.push({ word, kind, aid: aids.get(word) ?? 'none', player });
+      if (player !== undefined) {
+        found.push({ word, kind, aid: state.aids.get(word) ?? 'none', player });
+      }
     }
   }
   return found;
@@ -132,9 +144,8 @@ export function scoreboard(
   puzzle: Puzzle,
   state: MatchState,
   players: readonly PlayerId[],
-  aids: ReadonlyMap<string, Aid> = new Map(),
 ): PlayerScore[] {
-  const found = taken(puzzle, state, aids);
+  const found = taken(puzzle, state);
   const cold = found.filter((one) => one.kind === 'listed' && one.aid === 'none');
 
   const best = cold.reduce((length, one) => Math.max(length, one.word.length), 0);

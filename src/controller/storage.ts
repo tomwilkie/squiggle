@@ -10,6 +10,7 @@ const RECENT = 'squiggle-gb-recent';
 const LAST = 'squiggle-gb-last';
 const DIFFICULTY = 'squiggle-gb-difficulty';
 const THEME = 'squiggle-gb-theme';
+const PLAYER = 'squiggle-gb-player';
 const LIMIT = 12;
 
 /** Storage can be missing or blocked; the game just will not resume. */
@@ -118,6 +119,24 @@ export function unfinishedGrid(difficultyId: string): GridRef | null {
 
 export function lastDifficulty(): string | null {
   return read(DIFFICULTY);
+}
+
+/**
+ * Who this browser is in a match, kept so a reload or a locked phone comes
+ * back as the same player and takes its own seat rather than a third one
+ * (R30). It is a name for a socket, not an account: nothing is shared with
+ * it, and anyone reading it learns nothing.
+ */
+export function playerId(): string {
+  const stored = read(PLAYER);
+  if (stored && /^[a-z0-9]{6,32}$/.test(stored)) return stored;
+  const minted = Array.from({ length: 4 }, () =>
+    Math.floor(Math.random() * 0x7fffffff).toString(36),
+  )
+    .join('')
+    .slice(0, 16);
+  write(PLAYER, minted);
+  return minted;
 }
 
 export function readTheme(): ThemePreference {

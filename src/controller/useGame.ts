@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { formatGridCode, parseGridCode, randomSeed, type GridRef } from '../model/code';
 import { DEFAULT_DIFFICULTY, difficultyById, isDifficultyId } from '../model/difficulties';
 import {
+  classify,
   createGame,
   gameReducer,
   help,
@@ -11,6 +12,9 @@ import {
   type GameAction,
   type GameState,
 } from '../model/game';
+import { claimFor, wordAt } from '../model/match';
+import { aidFor } from '../model/scoring';
+import type { MatchController } from './useMatch';
 import { HELP_TIERS } from '../model/help';
 import { generate } from '../model/generator';
 import type { Cell, Difficulty, DifficultyId } from '../model/types';
@@ -69,7 +73,10 @@ function openingRef(): GridRef {
   };
 }
 
-export function useGame(announce: (message: string) => void): GameController {
+export function useGame(
+  announce: (message: string) => void,
+  match: MatchController,
+): GameController {
   const [loaded, dispatch] = useReducer(rootReducer, null);
   const state = loaded?.state ?? null;
   const [ref, setRef] = useState<GridRef>(openingRef);
@@ -117,7 +124,11 @@ export function useGame(announce: (message: string) => void): GameController {
      shared link is opened in a tab that already has the game running. */
   const code = formatGridCode(ref);
   useEffect(() => {
-    if (window.location.hash.replace(/^#/, '') !== code) window.location.hash = code;
+    /* Compare the grid code rather than the whole fragment: a match hangs a
+       room on the end of it, and rewriting the fragment whole would throw the
+       room away the moment the board finished building. */
+    const current = parseGridCode(window.location.hash.replace(/^#/, ''));
+    if (!current || formatGridCode(current) !== code) window.location.hash = code;
   }, [code]);
 
   useEffect(() => {
@@ -147,6 +158,58 @@ export function useGame(announce: (message: string) => void): GameController {
     dispatch({ type: 'helpSeen', keys: fresh.map((tier) => tier.key) });
   }, [state]);
 
+  /* Confirmed finds arrive here and nowhere else while a match is on. The
+     cells are kept from the submission so this player's own word still
+     flashes its path when the relay says it is theirs. */
+  const traced = useRef(new Map<string, readonly Cell[]>());
+  const applied = useRef(0);
+  useEffect(() => {
+    applied.current = 0;
+    traced.current.clear();
+  }, [loaded?.ref]);
+
+  useEffect(() => {
+    if (!loaded || !match.active) return;
+    for (const event of match.events) {
+      if (event.seq <= applied.current) continue;
+      // A gap means something was missed; stop rather than apply out of order
+      // and leave a hole in who owns what.
+      if (event.seq !== applied.current + 1) break;
+      applied.current = event.seq;
+
+      const word = wordAt(loaded.state.puzzle, event.kind, event.index);
+      if (!word) continue;
+      dispatch({
+        type: 'claimed',
+        word,
+        mine: event.player === match.me,
+        aid: event.aid,
+        cells: traced.current.get(word) ?? null,
+        now: Date.now(),
+      });
+    }
+  }, [loaded, match.active, match.events, match.me]);
+
+  /** In a match nothing commits locally: it is sent, and the relay decides. */
+  const submit = useCallback(
+    (word: string, cells: readonly Cell[]) => {
+      const current = loaded?.state;
+      if (current && match.active && current.status === 'playing') {
+        const outcome = classify(current, word);
+        if (outcome === 'found' || outcome === 'bonus') {
+          const claim = claimFor(current.puzzle, word, aidFor(current, word));
+          if (claim) {
+            traced.current.set(word, cells);
+            match.claim(claim);
+            return;
+          }
+        }
+      }
+      dispatch({ type: 'submit', word, cells, now: Date.now() });
+    },
+    [loaded, match],
+  );
+
   const newGrid = useCallback(
     (difficultyId?: DifficultyId) => {
       changeGrid({ difficultyId: difficultyId ?? ref.difficultyId, seed: randomSeed() });
@@ -170,9 +233,18 @@ export function useGame(announce: (message: string) => void): GameController {
       return null;
     }
     const word = pool[Math.floor(Math.random() * pool.length)];
+    // In a match even a given word goes through the relay, or the other
+    // player would never see the slot close.
+    if (match.active) {
+      const claim = claimFor(state.puzzle, word, 'given');
+      if (claim) {
+        match.claim(claim);
+        return word;
+      }
+    }
     dispatch({ type: 'reveal', word, now: Date.now() });
     return word;
-  }, [state]);
+  }, [state, match]);
 
   return {
     state,
@@ -182,9 +254,7 @@ export function useGame(announce: (message: string) => void): GameController {
     newGrid,
     chooseDifficulty,
     playRef: changeGrid,
-    submit: useCallback((word, cells) => {
-      dispatch({ type: 'submit', word, cells, now: Date.now() });
-    }, []),
+    submit,
     hint: useCallback(() => {
       dispatch({ type: 'hint' });
     }, []),

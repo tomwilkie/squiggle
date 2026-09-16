@@ -24,6 +24,11 @@ export class GamePage {
     return puzzle;
   }
 
+  /** The grid code as it goes in the fragment. */
+  static code(difficultyId: DifficultyId, seed: number): string {
+    return formatGridCode({ difficultyId, seed });
+  }
+
   /** The grid code as the stat bar prints it: "M-c28w7". */
   static label(difficultyId: DifficultyId, seed: number): string {
     return `${difficultyId.slice(0, 1).toUpperCase()}-${(seed >>> 0).toString(36)}`;

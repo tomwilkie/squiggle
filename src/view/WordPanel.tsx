@@ -8,11 +8,15 @@ import styles from './WordPanel.module.css';
 interface Props {
   readonly state: GameState;
   readonly found: number;
+  /** Who took each word in a match; empty in an ordinary game. */
+  readonly owners: ReadonlyMap<string, string>;
+  /** Null when this is not a match, which is what turns the marks off. */
+  readonly me: string | null;
   readonly definition: DefinitionController;
   readonly onShowWord: (word: string) => void;
 }
 
-export function WordPanel({ state, found, definition, onShowWord }: Props) {
+export function WordPanel({ state, found, owners, me, definition, onShowWord }: Props) {
   const total = state.puzzle.required.length;
   const open = help(state);
   const given = state.given.size;
@@ -53,7 +57,12 @@ export function WordPanel({ state, found, definition, onShowWord }: Props) {
             </div>
             <ul className={styles.slots}>
               {group.slots.map((slot) => (
-                <SlotChip key={slot.word} slot={slot} onShowWord={onShowWord} />
+                <SlotChip
+                  key={slot.word}
+                  slot={slot}
+                  mine={me === null ? null : owners.get(slot.word) === me}
+                  onShowWord={onShowWord}
+                />
               ))}
             </ul>
           </div>
@@ -90,9 +99,12 @@ export function WordPanel({ state, found, definition, onShowWord }: Props) {
 
 function SlotChip({
   slot,
+  mine,
   onShowWord,
 }: {
   readonly slot: Slot;
+  /** True yours, false theirs, null when nobody is playing against you. */
+  readonly mine: boolean | null;
   readonly onShowWord: (word: string) => void;
 }) {
   const kindClass =
@@ -112,13 +124,17 @@ function SlotChip({
       </li>
     );
   }
+  /* Seeing *which* word went is what stops you hunting a slot that is
+     already closed, so the other player's finds are named, not hidden. */
+  const owner = mine === null ? undefined : mine ? 'mine' : 'theirs';
   return (
     <li>
       <button
         type="button"
         className={className}
         data-slot={slot.kind}
-        title="Show where it is"
+        data-owner={owner}
+        title={owner === 'theirs' ? 'They found this one' : 'Show where it is'}
         onClick={() => {
           onShowWord(slot.word);
         }}

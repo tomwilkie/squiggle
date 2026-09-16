@@ -14,6 +14,7 @@ export default defineConfig([
     'playwright-report',
     'test-results',
     'node_modules',
+    '.wrangler', // wrangler's own build scratch, not ours
     'src/data/words.ts', // generated, and a megabyte of it
   ]),
   js.configs.recommended,
