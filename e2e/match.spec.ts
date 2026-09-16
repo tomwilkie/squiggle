@@ -6,11 +6,15 @@ test('two players race the same board', async ({ browser }) => {
   const [a, b] = [await browser.newContext(), await browser.newContext()];
   const [tom, beth] = [await a.newPage(), await b.newPage()];
 
-  const room = 'zz9plural';
-  const url = `/#${GamePage.code('easy', 4242)}/${room}`;
+  // Started the way a player starts one, rather than by a hand-built URL.
+  await tom.goto(`/#${GamePage.code('easy', 4242)}`);
+  await new GamePage(tom).ready(GamePage.label('easy', 4242));
+  await tom.click('#share-button');
+  await tom.click('#start-match');
+  await expect(tom).toHaveURL(/\/[a-z0-9]+$/);
 
-  await tom.goto(url);
-  await beth.goto(url);
+  const url = new URL(tom.url()).hash;
+  await beth.goto(`/${url}`);
   await expect(tom.locator('#scoreboard')).toBeVisible();
   await expect(beth.locator('#scoreboard')).toBeVisible();
 

@@ -12,19 +12,9 @@ interface Props {
   readonly onCopy: () => void;
   readonly onPlayCode: (ref: GridRef) => void;
   readonly inMatch: boolean;
-  readonly onPlayTogether: () => void;
 }
 
-export function HelpDialog({
-  open,
-  code,
-  shareUrl,
-  onClose,
-  onCopy,
-  onPlayCode,
-  inMatch,
-  onPlayTogether,
-}: Props) {
+export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, inMatch }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [entered, setEntered] = useState('');
 
@@ -112,15 +102,13 @@ export function HelpDialog({
         </p>
         {inMatch ? (
           <p>
-            You are in a match. Send the link below to the other player and they will join this
-            board and this game.
+            You are in a match. Copy the invite link from the board code above the grid and send it
+            to the other player: it carries the board and the game together.
           </p>
         ) : (
           <p>
-            <button type="button" className="btn" id="play-together" onClick={onPlayTogether}>
-              Start a match
-            </button>{' '}
-            then send them the link.
+            Click the board code above the grid and choose <b>Start a match</b>. The invite link is
+            copied for you; send it to whoever you are playing.
           </p>
         )}
 

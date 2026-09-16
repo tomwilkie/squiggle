@@ -7,11 +7,12 @@ import { useDefinition } from '../controller/useDefinition';
 import { useGame } from '../controller/useGame';
 import { useHash } from '../controller/useHash';
 import { useMatch } from '../controller/useMatch';
+import { useRoom } from '../controller/useRoom';
 import { useTheme } from '../controller/useTheme';
 import { useToast } from '../controller/useToast';
 import { canHint, foundCount, help, revealableWords, tileInfo } from '../model/game';
 import { applyEvents, emptyMatch, scoreboard } from '../model/match';
-import { formatGridCode, parseGridCode, parseRoom, randomRoom, type GridRef } from '../model/code';
+import { formatGridCode, formatRoomCode, parseGridCode, type GridRef } from '../model/code';
 import { Scoreboard } from './Scoreboard';
 import { Board } from './Board';
 import { Actions, Controls, Footer, GitHubCorner, Header, Readout, StatBar } from './Chrome';
@@ -26,7 +27,8 @@ export function App() {
   /* The room rides on the fragment, so the link that shares a board is the
      link that joins the match on it. No room means no socket at all. */
   const hash = useHash();
-  const room = parseRoom(hash);
+  const rooms = useRoom();
+  const room = rooms.room;
   const hashRef = parseGridCode(hash);
   const match = useMatch(hashRef ? formatGridCode(hashRef) : '', room);
   const game = useGame(toast.show, match);
@@ -54,7 +56,7 @@ export function App() {
   const found = state ? foundCount(state) : 0;
 
   const readout = describeReadout();
-  const link = shareUrl(room ? `${game.code}/${room}` : game.code);
+  const link = shareUrl(room ? formatRoomCode(game.code, room) : game.code);
 
   const matchState = useMemo(
     () => (puzzle && match.active ? applyEvents(emptyMatch, puzzle, match.events) : emptyMatch),
@@ -65,9 +67,16 @@ export function App() {
     [puzzle, match.active, matchState, match.players],
   );
 
-  /** Starting a match is a room code on the end of the fragment. */
-  function playTogether(): void {
-    window.location.hash = `${game.code}/${randomRoom()}`;
+  /* Starting a match copies the link too, because sending it is the next
+     thing anybody wants. The fragment comes back from `start` rather than
+     being read out of state: it has only just been written, and the link is
+     wanted now. */
+  function startMatch(): void {
+    void copyTo(shareUrl(rooms.start(game.code)), 'Invite link copied');
+  }
+
+  function leaveMatch(): void {
+    rooms.leave(game.code);
   }
 
   function describeReadout(): { word: string; note: string; tone: string | null } {
@@ -85,9 +94,11 @@ export function App() {
     return { word: '', note: IDLE_NOTE, tone: null };
   }
 
-  async function copyLink(): Promise<void> {
-    if (await copyText(link)) {
-      toast.show('Link copied');
+  const copyLink = () => copyTo(link, 'Link copied');
+
+  async function copyTo(target: string, note: string): Promise<void> {
+    if (await copyText(target)) {
+      toast.show(note);
       return;
     }
     // Clipboard barred, as it is inside a sandboxed frame: show the link.
@@ -133,7 +144,10 @@ export function App() {
             bonus={state?.bonusFound.size ?? 0}
             clock={formatClock(elapsed)}
             code={game.code}
-            onShare={() => void copyLink()}
+            inMatch={match.active}
+            onCopyLink={() => void copyLink()}
+            onStartMatch={startMatch}
+            onLeaveMatch={leaveMatch}
           />
 
           {match.active && (
@@ -203,7 +217,6 @@ export function App() {
         onCopy={() => void copyLink()}
         onPlayCode={playCode}
         inMatch={match.active}
-        onPlayTogether={playTogether}
       />
     </div>
   );
