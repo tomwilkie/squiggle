@@ -570,6 +570,21 @@ able to deploy anyway.
 
 `npm run deploy:check` is `wrangler deploy --dry-run`, and the `check` job runs it after the
 build: a Worker config that will not load is then a red pull request rather than a red `main`.
+It does not catch everything, and one gap is worth knowing about.
+
+**A pull request that introduces a Durable Object cannot have a preview.** Migrations are
+applied by `wrangler deploy` and refused by `wrangler versions upload` — _"This Worker has a
+pending Durable Object migration, which cannot be applied by `wrangler versions upload`"_ —
+so the preview upload fails until the migration has landed in production, which happens on
+merge. The dry run does not see it, because nothing is wrong with the configuration; the
+migration is simply not applied yet.
+
+It is once per new Durable Object class rather than once ever, and every pull request after
+the merge that introduces one gets its preview back. It is the same shape as the bootstrap
+that came before it: the Worker could not have a preview until it existed either, because
+`versions upload` will not create one. Both are cases of the same rule — a preview is a new
+version of something that is already there, and anything that has to exist first belongs to a
+deploy.
 
 ## Dependencies (R25)
 
