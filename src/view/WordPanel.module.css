@@ -236,10 +236,3 @@
   color: var(--ink);
   font-size: 16px;
 }
-
-/* The longest word found cold: the one the crown was awarded for. */
-.score i {
-  color: var(--good);
-  font-style: normal;
-  font-weight: 600;
-}

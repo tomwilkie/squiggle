@@ -88,7 +88,7 @@ describe('folding the log', () => {
   });
 
   /* A hole would silently lose whoever owned the words inside it, and the
-     score, the crown and the emptied slots would all be quietly wrong. */
+     score and the emptied slots would both be quietly wrong. */
   it('stops at a gap rather than carrying a hole', () => {
     reset();
     const one = event(TOM, 'exclusive');
@@ -136,16 +136,16 @@ describe('the scoreboard', () => {
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
 
     expect(tom.words).toBe(1);
-    expect(tom.base).toBe(wordScore(9));
+    expect(tom.total).toBe(wordScore(9));
     expect(beth.words).toBe(2);
-    expect(beth.base).toBe(wordScore(6) + wordScore(4));
+    expect(beth.total).toBe(wordScore(6) + wordScore(4));
   });
 
   it('agrees with a solo game on what a find is worth', () => {
     reset();
     const state = log(event(TOM, 'excels'), event(TOM, 'clive'));
     const [tom] = scoreboard(puzzle, state, [TOM]);
-    expect(tom.base).toBe(
+    expect(tom.total).toBe(
       findValue('listed', 'excels', 'none') + findValue('bonus', 'clive', 'none'),
     );
   });
@@ -155,8 +155,8 @@ describe('the scoreboard', () => {
     const state = log(event(TOM, 'exclusive', 'hinted'), event(BETH, 'excels'));
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
 
-    expect(tom.base).toBe(Math.ceil(wordScore(9) / 2));
-    expect(beth.base).toBe(wordScore(6));
+    expect(tom.total).toBe(Math.ceil(wordScore(9) / 2));
+    expect(beth.total).toBe(wordScore(6));
   });
 
   it('counts bonus words apart from the list', () => {
@@ -170,68 +170,43 @@ describe('the scoreboard', () => {
   it('gives a player with nothing a clean zero', () => {
     reset();
     const [, beth] = scoreboard(puzzle, log(event(TOM, 'aces')), BOTH);
-    expect(beth).toMatchObject({ words: 0, base: 0, crown: 0, total: 0, longest: null });
+    expect(beth).toMatchObject({ words: 0, bonus: 0, total: 0 });
   });
 });
 
-describe('the crown', () => {
-  it('goes to whoever holds the longest word found cold', () => {
+describe('nothing counts twice (F20)', () => {
+  it('pays the longest word found cold once, and to nobody else', () => {
     reset();
     const state = log(event(TOM, 'exclusive'), event(BETH, 'excels'));
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
 
-    expect(tom.crown).toBe(wordScore(9));
-    expect(tom.total).toBe(tom.base + wordScore(9));
-    expect(beth.crown).toBe(0);
-    expect(beth.total).toBe(beth.base);
+    expect(tom.total).toBe(wordScore(9));
+    expect(beth.total).toBe(wordScore(6));
   });
 
-  /* "The longest word wins" — and a draw is not a win. */
-  it('goes to nobody when the two longest are the same length', () => {
+  it('scores a match exactly as the solo scorer scores the same finds', () => {
+    reset();
+    const state = log(
+      event(TOM, 'exclusive'),
+      event(TOM, 'aces'),
+      event(TOM, 'clive'),
+      event(BETH, 'excels', 'hinted'),
+    );
+    const [tom, beth] = scoreboard(puzzle, state, BOTH);
+
+    expect(tom.total).toBe(
+      findValue('listed', 'exclusive', 'none') +
+        findValue('listed', 'aces', 'none') +
+        findValue('bonus', 'clive', 'none'),
+    );
+    expect(beth.total).toBe(findValue('listed', 'excels', 'hinted'));
+  });
+
+  it('leaves two players who tie on length level with each other', () => {
     reset();
     const state = log(event(TOM, 'exclusive'), event(BETH, 'seclusive'));
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
-    expect(tom.crown).toBe(0);
-    expect(beth.crown).toBe(0);
-  });
-
-  it('stays with the one player who holds both of the longest', () => {
-    reset();
-    const state = log(event(TOM, 'exclusive'), event(TOM, 'seclusive'), event(BETH, 'aces'));
-    const [tom, beth] = scoreboard(puzzle, state, BOTH);
-    expect(tom.crown).toBe(wordScore(9));
-    expect(beth.crown).toBe(0);
-  });
-
-  it('passes over a word that was helped, and moves down to a cold one', () => {
-    reset();
-    const state = log(event(TOM, 'exclusive', 'hinted'), event(BETH, 'excels'));
-    const [tom, beth] = scoreboard(puzzle, state, BOTH);
-
-    expect(beth.crown).toBe(wordScore(6));
-    expect(tom.crown).toBe(0);
-    expect(tom.longest).toBeNull();
-  });
-
-  it('never lands on a bonus word', () => {
-    reset();
-    const state = log(event(TOM, 'lucile'), event(BETH, 'aces'));
-    const [tom, beth] = scoreboard(puzzle, state, BOTH);
-    expect(tom.crown).toBe(0);
-    expect(beth.crown).toBe(wordScore(4));
-  });
-
-  it('is not awarded on an empty board', () => {
-    const [tom, beth] = scoreboard(puzzle, emptyMatch, BOTH);
-    expect(tom.crown + beth.crown).toBe(0);
-  });
-
-  it('reports each player their own longest, crown or no crown', () => {
-    reset();
-    const state = log(event(TOM, 'exclusive'), event(BETH, 'excels'));
-    const [tom, beth] = scoreboard(puzzle, state, BOTH);
-    expect(tom.longest).toBe('exclusive');
-    expect(beth.longest).toBe('excels');
+    expect(tom.total).toBe(beth.total);
   });
 });
 
