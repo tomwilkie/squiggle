@@ -83,8 +83,23 @@ describe('reading the URLs wrangler recorded', () => {
     expect(previewUrls(ndjson).alias).toBe('https://abc1234-squiggle.example.workers.dev');
   });
 
-  it('says so rather than posting an empty link', () => {
+  it('falls back to the alias when only that was recorded', () => {
+    const ndjson = entry({ preview_alias_url: 'https://my-branch-squiggle.example.workers.dev' });
+    expect(previewUrls(ndjson)).toEqual({
+      alias: 'https://my-branch-squiggle.example.workers.dev',
+      version: 'https://my-branch-squiggle.example.workers.dev',
+    });
+  });
+
+  it('says so when wrangler wrote nothing at all', () => {
     expect(() => previewUrls('')).toThrow(/no version-upload/);
-    expect(() => previewUrls(entry({}))).toThrow(/no preview URL/);
+  });
+
+  /* A Worker that implements a Durable Object never gets a preview URL, and
+     the upload itself succeeded, so this is not a failure — the comment says
+     why there is no link instead of carrying one. */
+  it('reports no link, rather than failing, when the upload recorded none', () => {
+    const ndjson = entry({ worker_name: 'squiggle', version_id: 'abc' });
+    expect(previewUrls(ndjson)).toEqual({ alias: null, version: null });
   });
 });

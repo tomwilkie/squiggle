@@ -305,11 +305,10 @@ been tracked separately from `found` since long before there was a score, so `sc
 pure function of an existing `GameState` and adds no state of its own. It takes a `crown`
 option because in a match only one of the two players takes the crown.
 
-### The match (R30) — the relay, built; the screen, not yet
+### The match (R30)
 
 The decisions below were recorded before any of it existed, because they cost more to
-re-derive than to write down. The relay and the rules are now built to them; what is missing
-is the part a player can see, which is its own change.
+re-derive than to write down. All of it is now built to them.
 
 - **The first to find a word takes it**, and the other player sees the word itself, not just
   a closed slot. Those two go together: once a word is gone from the list, seeing _which_ word
@@ -383,6 +382,35 @@ both hold one of that length, nobody takes it, because the rule is "the longest 
 a draw is not a win. `findValue` is shared with the solo scorer so a match and a single game
 cannot drift on what a find is worth, and a test asserts they agree.
 
+#### On the screen
+
+**The room rides on the fragment** — `medium-c28w2/7k3qz` — so the link that shares a board is
+the link that joins the game on it, and no second sharing mechanism was needed. No room means
+no socket is opened at all: the ordinary game is the ordinary game, and R1 holds for it
+untouched.
+
+That put one trap in the way, and it is worth knowing about because it looked like the match
+was broken rather than the URL. `useGame` keeps the address bar on the grid being played, and
+it used to do that by comparing the whole fragment — so the moment a board finished building
+it rewrote `code/room` back to `code` and threw the room away. It compares the grid code now.
+
+**A submission commits nowhere until the relay answers.** `classify` says what a word would be
+without submitting it; a word that would count is sent rather than applied, and lands only when
+an event comes back saying whose it is. That is what makes "too slow" possible without ever
+taking a word off the screen that had already appeared on it. Once a word is on your screen as
+theirs, typing it again is an ordinary duplicate — _"too slow"_ belongs to the moment you
+actually lost a race.
+
+**The other player's words are named, and deliberately not green.** Green is what you found;
+theirs is grey, still carrying the word, so the slot reads as closed rather than won and one
+glance down the list says who has been getting what. Hiding the word would only make you hunt
+a slot that had already gone.
+
+Both players' finds go into the one `found` set, which is what leaves every existing selector
+right as it stands: the tile counts, the fade, the help tiers and the progress bar all ask what
+is _left_ on the board, and on a shared board that is the union. Ownership is the parallel map
+the scoreboard and the word list consult, and nothing else.
+
 ## Presentation
 
 Newsreader for the wordmark over an Archivo UI on cool newsprint. Navy is for anything you
@@ -454,8 +482,9 @@ is why all of it is unit-testable in milliseconds without a browser.
 **Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which grid
 is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typing, the
 reveal animation), `useFlash`, `useElapsed`, `useToast`, `useTheme` (R17) and `useDefinition`
-(R18, which is where the lazy import of the glosses lives), plus plain modules for storage and
-the clipboard. The pointer maths in `hitTest.ts` is pure and separately tested — the rule that
+(R18, which is where the lazy import of the glosses lives), `useMatch` and `useHash` (R30),
+plus plain modules for storage, the clipboard and `matchSocket` — a plain class, so
+reconnecting and asking only for what was missed are testable without a browser. The pointer maths in `hitTest.ts` is pure and separately tested — the rule that
 makes diagonals work (R5) is a unit test, not only a browser test.
 
 **View.** Components that take props and render, with CSS modules and a token file carrying
@@ -572,19 +601,35 @@ able to deploy anyway.
 build: a Worker config that will not load is then a red pull request rather than a red `main`.
 It does not catch everything, and one gap is worth knowing about.
 
-**A pull request that introduces a Durable Object cannot have a preview.** Migrations are
-applied by `wrangler deploy` and refused by `wrangler versions upload` — _"This Worker has a
-pending Durable Object migration, which cannot be applied by `wrangler versions upload`"_ —
-so the preview upload fails until the migration has landed in production, which happens on
-merge. The dry run does not see it, because nothing is wrong with the configuration; the
-migration is simply not applied yet.
+Two things about previews are worth knowing, and the second **narrows R24**.
 
-It is once per new Durable Object class rather than once ever, and every pull request after
-the merge that introduces one gets its preview back. It is the same shape as the bootstrap
-that came before it: the Worker could not have a preview until it existed either, because
-`versions upload` will not create one. Both are cases of the same rule — a preview is a new
-version of something that is already there, and anything that has to exist first belongs to a
-deploy.
+**A pull request that introduces a Durable Object cannot upload a version at all.** Migrations
+are applied by `wrangler deploy` and refused by `wrangler versions upload` — _"This Worker has
+a pending Durable Object migration, which cannot be applied by `wrangler versions upload`"_ —
+until the migration has landed in production, which happens on merge. The dry run does not see
+it, because nothing is wrong with the configuration; the migration is simply not applied yet.
+That one is once per new Durable Object class, and it is the same shape as the bootstrap before
+it: a preview is a new version of something already there, so anything that has to exist first
+belongs to a deploy.
+
+**There are no preview URLs at all any more, and there will not be.** Cloudflare does not
+generate them for a Worker that implements a Durable Object, which this one now does:
+
+> Preview URLs are not generated for Workers that implement a Durable Object, including
+> Containers and Sandbox Workers.
+
+So R24's second half — a playable preview on every pull request — is met for as long as the
+relay is part of this Worker, which is to say no longer. The upload still happens, so the
+build is still proved deployable on every pull request; what the comment carries is a line
+saying why there is no link rather than a dead one. The job does not fail over it: nothing is
+wrong, and a red tick on every pull request for a platform limitation teaches people to ignore
+red ticks.
+
+Getting previews back would mean **splitting the Worker in two** — the site on one, which has
+no Durable Object and so keeps its preview URLs, and the relay on another — and then telling
+the client where the relay lives. That is a real cost: the relay's hostname would have to be
+built into the page or reached through a service binding, where today it is simply the origin
+the page came from. It has not been done, and _Not built_ says so.
 
 ## Dependencies (R25)
 
@@ -616,7 +661,7 @@ a browser to match rather than editing a number.
 
 ## Testing
 
-154 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
+160 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
 helpers: the generation invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
@@ -648,8 +693,8 @@ Object keeps its storage on disk between runs, so the first run passed and every
 failed identically, on rooms that were already full and already played. It is worth knowing
 that a green relay suite proves nothing if it has been run twice.
 
-60 end-to-end tests (Playwright) run against a production build, over two projects — a desktop
-and a phone viewport — so the phone-specific rules are checked where they apply rather than
+61 end-to-end tests (Playwright) run against a production build, over three projects — a
+desktop and a phone viewport, plus a **match** project for the two-player specs — so the phone-specific rules are checked where they apply rather than
 asserted about a resized desktop: typing, dragging, the diagonal and fast-drag cases, bonus
 words, hints, reveal, turning, definitions, the theme toggle, sharing, reload, starting a new
 grid (R23: the clock back to zero, and no progress carried over), finishing a
@@ -657,16 +702,27 @@ grid, the scroll gutters (R22, skipped on desktop, the one skip in the suite), h
 overflow including mid-turn, and the two links out of the page — that the corner is flush with
 the page's own top right and points at the repository (R26), and that the footer credits
 Squaredle with a link (R27). The page object waits for the grid code it asked for rather than
-for any grid, so a spec cannot pass by looking at the previous puzzle. Where a check exists for
+for any grid, so a spec cannot pass by looking at the previous puzzle.
+
+The match project exists because `vite preview` has no relay in it: it answers 200 to the
+WebSocket path and the game sits reconnecting for ever, which is exactly what it looked like
+the first time. Those specs run against the real Worker under `wrangler dev` instead, two
+browser contexts at once, and check that a word one player finds arrives on the other's screen
+marked as theirs and counted on both boards. Where a check exists for
 a bug that was fixed, it has been run against the broken code to confirm it fails.
 
 ## Not built
 
 No daily puzzle, no accounts or leaderboards. No server **yet**: the live two-player match
 (R30) is designed and recorded under _Playing against someone_, but only its scoring half
-(R31) is built, as are the move to a Worker (see _Deploying_) and the relay itself. What is
-left is the part a player can see: joining a room, the other player's score on screen, and the
-word list showing what they have taken. The help tiers are not adjustable;
+(R31) is built, and so is the live match (R30) — relay, rules and screen. What is not built
+around it: no lobby beyond a room code on the end of the link, no names (the scoreboard says
+_You_ and _Them_), no more than two players, no rematch button, and no spectating.
+
+**Preview URLs are gone with the relay**, and getting them back is not built: it would mean
+splitting the site and the relay into two Workers, since Cloudflare withholds preview URLs
+from any Worker implementing a Durable Object. _Deploying_ has the reasoning. R24's deploy
+half still holds; its preview half no longer does. The help tiers are not adjustable;
 the word list is fixed at build time. There is no mobile keyboard input beyond tracing, which
 matches the original. No routing library: one screen, and the grid code lives in the fragment.
 No state-management library either — a reducer in the model and a handful of hooks around it

@@ -5,10 +5,14 @@ import { useEntry } from '../controller/useEntry';
 import { useFlash } from '../controller/useFlash';
 import { useDefinition } from '../controller/useDefinition';
 import { useGame } from '../controller/useGame';
+import { useHash } from '../controller/useHash';
+import { useMatch } from '../controller/useMatch';
 import { useTheme } from '../controller/useTheme';
 import { useToast } from '../controller/useToast';
 import { canHint, foundCount, help, revealableWords, tileInfo } from '../model/game';
-import type { GridRef } from '../model/code';
+import { applyEvents, emptyMatch, scoreboard } from '../model/match';
+import { formatGridCode, parseGridCode, parseRoom, randomRoom, type GridRef } from '../model/code';
+import { Scoreboard } from './Scoreboard';
 import { Board } from './Board';
 import { Actions, Controls, Footer, GitHubCorner, Header, Readout, StatBar } from './Chrome';
 import { HelpDialog } from './HelpDialog';
@@ -18,7 +22,14 @@ import styles from './App.module.css';
 
 export function App() {
   const toast = useToast();
-  const game = useGame(toast.show);
+
+  /* The room rides on the fragment, so the link that shares a board is the
+     link that joins the match on it. No room means no socket at all. */
+  const hash = useHash();
+  const room = parseRoom(hash);
+  const hashRef = parseGridCode(hash);
+  const match = useMatch(hashRef ? formatGridCode(hashRef) : '', room);
+  const game = useGame(toast.show, match);
   const theme = useTheme();
   const definition = useDefinition();
   const [helpOpen, setHelpOpen] = useState(false);
@@ -43,7 +54,21 @@ export function App() {
   const found = state ? foundCount(state) : 0;
 
   const readout = describeReadout();
-  const link = shareUrl(game.code);
+  const link = shareUrl(room ? `${game.code}/${room}` : game.code);
+
+  const matchState = useMemo(
+    () => (puzzle && match.active ? applyEvents(emptyMatch, puzzle, match.events) : emptyMatch),
+    [puzzle, match.active, match.events],
+  );
+  const scores = useMemo(
+    () => (puzzle && match.active ? scoreboard(puzzle, matchState, match.players) : []),
+    [puzzle, match.active, matchState, match.players],
+  );
+
+  /** Starting a match is a room code on the end of the fragment. */
+  function playTogether(): void {
+    window.location.hash = `${game.code}/${randomRoom()}`;
+  }
 
   function describeReadout(): { word: string; note: string; tone: string | null } {
     if (entry.showing) {
@@ -111,6 +136,15 @@ export function App() {
             onShare={() => void copyLink()}
           />
 
+          {match.active && (
+            <Scoreboard
+              scores={scores}
+              me={match.me}
+              players={match.players}
+              status={match.status}
+            />
+          )}
+
           {puzzle && state ? (
             <>
               <Board
@@ -145,6 +179,8 @@ export function App() {
           <WordPanel
             state={state}
             found={found}
+            owners={matchState.owners}
+            me={match.active ? match.me : null}
             definition={definition}
             onShowWord={(word) => {
               /* Clicking a word does both: traces it on the board, and says
@@ -166,6 +202,8 @@ export function App() {
         }}
         onCopy={() => void copyLink()}
         onPlayCode={playCode}
+        inMatch={match.active}
+        onPlayTogether={playTogether}
       />
     </div>
   );

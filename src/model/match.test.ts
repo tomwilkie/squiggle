@@ -152,9 +152,8 @@ describe('the scoreboard', () => {
 
   it('charges the player who took the help, not the other one', () => {
     reset();
-    const aids = new Map<string, Aid>([['exclusive', 'hinted']]);
     const state = log(event(TOM, 'exclusive', 'hinted'), event(BETH, 'excels'));
-    const [tom, beth] = scoreboard(puzzle, state, BOTH, aids);
+    const [tom, beth] = scoreboard(puzzle, state, BOTH);
 
     expect(tom.base).toBe(Math.ceil(wordScore(9) / 2));
     expect(beth.base).toBe(wordScore(6));
@@ -206,9 +205,8 @@ describe('the crown', () => {
 
   it('passes over a word that was helped, and moves down to a cold one', () => {
     reset();
-    const aids = new Map<string, Aid>([['exclusive', 'hinted']]);
     const state = log(event(TOM, 'exclusive', 'hinted'), event(BETH, 'excels'));
-    const [tom, beth] = scoreboard(puzzle, state, BOTH, aids);
+    const [tom, beth] = scoreboard(puzzle, state, BOTH);
 
     expect(beth.crown).toBe(wordScore(6));
     expect(tom.crown).toBe(0);

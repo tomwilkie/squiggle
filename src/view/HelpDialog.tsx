@@ -11,9 +11,20 @@ interface Props {
   readonly onClose: () => void;
   readonly onCopy: () => void;
   readonly onPlayCode: (ref: GridRef) => void;
+  readonly inMatch: boolean;
+  readonly onPlayTogether: () => void;
 }
 
-export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode }: Props) {
+export function HelpDialog({
+  open,
+  code,
+  shareUrl,
+  onClose,
+  onCopy,
+  onPlayCode,
+  inMatch,
+  onPlayTogether,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [entered, setEntered] = useState('');
 
@@ -90,6 +101,28 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode }
           long as it is {MAX_REVEAL_LENGTH} letters or fewer — the long ones are the puzzle, so you
           keep those. Words given to you are marked hollow in the list.
         </p>
+
+        <h3>Playing against someone</h3>
+        <p>
+          Two of you, two devices, one board. Whoever finds a word first takes it — the other sees
+          which word went, so neither of you keeps hunting a slot that has already closed. Longer
+          words are worth disproportionately more, and the longest word found cold counts twice. The
+          round runs until the board is cleared, so the hard words at the end belong to whoever can
+          find them.
+        </p>
+        {inMatch ? (
+          <p>
+            You are in a match. Send the link below to the other player and they will join this
+            board and this game.
+          </p>
+        ) : (
+          <p>
+            <button type="button" className="btn" id="play-together" onClick={onPlayTogether}>
+              Start a match
+            </button>{' '}
+            then send them the link.
+          </p>
+        )}
 
         <h3>Sharing a grid</h3>
         <p>

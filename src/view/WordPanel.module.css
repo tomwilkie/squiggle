@@ -122,6 +122,18 @@
   cursor: pointer;
 }
 
+/* In a match, a word the other player took. Green is for what you found, so
+   theirs is deliberately not green: the slot reads as closed rather than won,
+   and one glance over the list says who has been getting what. It keeps the
+   word itself, because that is what stops you hunting a slot already gone. */
+.slot[data-owner='theirs'] {
+  background: var(--sunk);
+  border-color: var(--line);
+  color: var(--ink);
+  font-weight: 600;
+  opacity: 0.75;
+}
+
 .bonusSlot {
   background: var(--bonus);
   color: var(--on-solid);

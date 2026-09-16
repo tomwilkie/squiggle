@@ -24,3 +24,25 @@ export function parseGridCode(input: string): GridRef | null {
 export function randomSeed(): number {
   return Math.floor(Math.random() * 0xffffffff) >>> 0;
 }
+
+/**
+ * A match hangs a room on the end of the grid code — `medium-c28w2/7k3qz` —
+ * so the link that shares a board is also the link that joins the game on it
+ * (R30). The grid code is read by the same pattern either way, so a fragment
+ * with a room in it still opens the right board on a client that ignores it.
+ */
+export function formatRoomCode(code: string, room: string): string {
+  return `${code}/${room}`;
+}
+
+export function parseRoom(input: string): string | null {
+  const match = /\/([a-z0-9]{4,12})\/?$/i.exec(input.trim());
+  return match ? match[1].toLowerCase() : null;
+}
+
+export function randomRoom(): string {
+  return Math.floor(Math.random() * 0x7fffffff)
+    .toString(36)
+    .padStart(6, '0')
+    .slice(-6);
+}

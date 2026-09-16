@@ -34,6 +34,62 @@ describe('the fixture grid', () => {
   });
 });
 
+describe('a find the relay confirmed (R30)', () => {
+  let state: GameState;
+  beforeEach(() => (state = createGame(puzzle, T0)));
+
+  const claimed = (word: string, mine: boolean, aid: 'none' | 'given' = 'none') =>
+    gameReducer(state, { type: 'claimed', word, mine, aid, cells: null, now: T0 });
+
+  it('counts the other player\u2019s word towards the board, not towards you', () => {
+    const next = claimed(puzzle.required[0], false);
+    expect(next.found.has(puzzle.required[0])).toBe(true);
+    expect(next.feedback?.outcome).toBe('taken');
+  });
+
+  it('reads as an ordinary find when it is yours', () => {
+    expect(claimed(puzzle.required[0], true).feedback?.outcome).toBe('found');
+  });
+
+  it('keeps a word you revealed marked as revealed', () => {
+    const next = claimed(puzzle.required[0], true, 'given');
+    expect(next.given.has(puzzle.required[0])).toBe(true);
+  });
+
+  it('does not mark their reveal as yours', () => {
+    expect(claimed(puzzle.required[0], false, 'given').given.size).toBe(0);
+  });
+
+  it('changes nothing for a word already in', () => {
+    const once = claimed(puzzle.required[0], true);
+    const twice = gameReducer(once, {
+      type: 'claimed',
+      word: puzzle.required[0],
+      mine: false,
+      aid: 'none',
+      cells: null,
+      now: T0,
+    });
+    expect(twice).toBe(once);
+  });
+
+  it('clears the grid when the last word goes in, whoever got it', () => {
+    const all = puzzle.required.reduce(
+      (current, word, index) =>
+        gameReducer(current, {
+          type: 'claimed',
+          word,
+          mine: index % 2 === 0,
+          aid: 'none',
+          cells: null,
+          now: T0,
+        }),
+      state,
+    );
+    expect(all.status).toBe('cleared');
+  });
+});
+
 describe('submitting a word', () => {
   let state: GameState;
   beforeEach(() => (state = createGame(puzzle, T0)));

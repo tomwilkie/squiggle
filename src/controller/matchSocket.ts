@@ -1,0 +1,167 @@
+/**
+ * The connection to a match relay (R30).
+ *
+ * A plain class rather than a hook, so the awkward parts — reconnecting,
+ * asking only for what was missed, never losing an event — are testable
+ * without a browser. `useMatch` subscribes to it through
+ * `useSyncExternalStore`, like every other external source here.
+ *
+ * It collects events and nothing else. What they *mean* needs the puzzle, and
+ * that fold lives in the model.
+ */
+import { MAX_PLAYER_ID, type Claim, type MatchEvent, type PlayerId } from '../model/wire';
+
+export type MatchStatus =
+  /** Trying, or trying again. */
+  | 'joining'
+  | 'live'
+  /** Two players are already in there. */
+  | 'full'
+  | 'closed';
+
+export interface MatchSnapshot {
+  readonly status: MatchStatus;
+  readonly players: readonly PlayerId[];
+  /** Every event seen, in order. Folding it is the model's business. */
+  readonly events: readonly MatchEvent[];
+}
+
+const EMPTY: MatchSnapshot = { status: 'joining', players: [], events: [] };
+
+/** Backing off rather than hammering a relay that is down. */
+const RETRY_MS = [500, 1000, 2000, 5000, 10_000] as const;
+
+export interface SocketOptions {
+  readonly url: string;
+  readonly player: PlayerId;
+  /** Swappable so the tests do not need a browser. */
+  readonly open?: (url: string) => WebSocket;
+}
+
+export class MatchSocket {
+  private snapshot: MatchSnapshot = EMPTY;
+  private listeners = new Set<() => void>();
+  private socket: WebSocket | null = null;
+  private retries = 0;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private stopped = false;
+  private readonly open: (url: string) => WebSocket;
+
+  constructor(private readonly options: SocketOptions) {
+    this.open = options.open ?? ((url) => new WebSocket(url));
+    this.connect();
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  getSnapshot = (): MatchSnapshot => this.snapshot;
+
+  /** Sent and not applied: nothing commits until the relay says whose it is. */
+  claim(claim: Claim): void {
+    this.socket?.send(JSON.stringify({ type: 'claim', claim }));
+  }
+
+  close(): void {
+    this.stopped = true;
+    if (this.timer) clearTimeout(this.timer);
+    this.socket?.close(1000, 'left the match');
+    this.socket = null;
+  }
+
+  private seq(): number {
+    return this.snapshot.events.at(-1)?.seq ?? 0;
+  }
+
+  private connect(): void {
+    if (this.stopped) return;
+    const { url, player } = this.options;
+    // Asking from the last sequence seen is what makes a locked phone cost
+    // nothing: it comes back and is handed only what it missed.
+    const query = `player=${encodeURIComponent(player.slice(0, MAX_PLAYER_ID))}&since=${String(this.seq())}`;
+    const socket = this.open(`${url}?${query}`);
+    this.socket = socket;
+
+    socket.addEventListener('message', (message: MessageEvent) => {
+      this.receive(String(message.data));
+    });
+    socket.addEventListener('close', (event: CloseEvent) => {
+      if (socket !== this.socket) return;
+      // A relay that turned us away will turn us away again.
+      if (event.code === 1008 || this.snapshot.status === 'full') {
+        this.update({ status: 'full' });
+        return;
+      }
+      this.update({ status: this.stopped ? 'closed' : 'joining' });
+      this.retry();
+    });
+    socket.addEventListener('error', () => {
+      if (socket === this.socket) socket.close();
+    });
+  }
+
+  private retry(): void {
+    if (this.stopped || this.timer) return;
+    const wait = RETRY_MS[Math.min(this.retries, RETRY_MS.length - 1)];
+    this.retries += 1;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.connect();
+    }, wait);
+  }
+
+  private receive(raw: string): void {
+    let message: unknown;
+    try {
+      message = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (typeof message !== 'object' || message === null) return;
+    const body = message as Record<string, unknown>;
+
+    if (body.type === 'welcome' || body.type === 'events') {
+      const arriving = Array.isArray(body.events) ? (body.events as MatchEvent[]) : [];
+      const players = Array.isArray(body.players)
+        ? (body.players as PlayerId[])
+        : this.snapshot.players;
+
+      this.retries = 0;
+      this.update({ status: 'live', players, events: merge(this.snapshot.events, arriving) });
+      return;
+    }
+    if (body.type === 'players' && Array.isArray(body.players)) {
+      this.update({ players: body.players as PlayerId[] });
+    }
+  }
+
+  private update(change: Partial<MatchSnapshot>): void {
+    const next = { ...this.snapshot, ...change };
+    if (
+      next.status === this.snapshot.status &&
+      next.players === this.snapshot.players &&
+      next.events === this.snapshot.events
+    ) {
+      return;
+    }
+    this.snapshot = next;
+    for (const listener of this.listeners) listener();
+  }
+}
+
+/**
+ * Events in, by sequence, without duplicates. The relay repeats itself on
+ * purpose — a losing claimer is handed the event that beat them, which they
+ * may already have — so taking the same event twice has to be free.
+ */
+export function merge(
+  have: readonly MatchEvent[],
+  arriving: readonly MatchEvent[],
+): readonly MatchEvent[] {
+  const known = new Set(have.map((event) => event.seq));
+  const fresh = arriving.filter((event) => !known.has(event.seq));
+  if (!fresh.length) return have;
+  return [...have, ...fresh].sort((a, b) => a.seq - b.seq);
+}
