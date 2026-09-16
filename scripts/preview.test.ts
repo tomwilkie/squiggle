@@ -91,16 +91,15 @@ describe('reading the URLs wrangler recorded', () => {
     });
   });
 
-  it('says so rather than posting an empty link', () => {
+  it('says so when wrangler wrote nothing at all', () => {
     expect(() => previewUrls('')).toThrow(/no version-upload/);
   });
 
-  /* An upload that succeeds and records no URL at all means preview URLs are
-     off for the Worker; the message has to point there rather than at this
-     script, which is where the last one sent me. */
-  it('names what wrangler did record when there is no URL in it', () => {
+  /* A Worker that implements a Durable Object never gets a preview URL, and
+     the upload itself succeeded, so this is not a failure — the comment says
+     why there is no link instead of carrying one. */
+  it('reports no link, rather than failing, when the upload recorded none', () => {
     const ndjson = entry({ worker_name: 'squiggle', version_id: 'abc' });
-    expect(() => previewUrls(ndjson)).toThrow(/worker_name, version_id/);
-    expect(() => previewUrls(ndjson)).toThrow(/preview_urls/);
+    expect(previewUrls(ndjson)).toEqual({ alias: null, version: null });
   });
 });

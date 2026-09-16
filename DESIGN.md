@@ -601,19 +601,35 @@ able to deploy anyway.
 build: a Worker config that will not load is then a red pull request rather than a red `main`.
 It does not catch everything, and one gap is worth knowing about.
 
-**A pull request that introduces a Durable Object cannot have a preview.** Migrations are
-applied by `wrangler deploy` and refused by `wrangler versions upload` — _"This Worker has a
-pending Durable Object migration, which cannot be applied by `wrangler versions upload`"_ —
-so the preview upload fails until the migration has landed in production, which happens on
-merge. The dry run does not see it, because nothing is wrong with the configuration; the
-migration is simply not applied yet.
+Two things about previews are worth knowing, and the second **narrows R24**.
 
-It is once per new Durable Object class rather than once ever, and every pull request after
-the merge that introduces one gets its preview back. It is the same shape as the bootstrap
-that came before it: the Worker could not have a preview until it existed either, because
-`versions upload` will not create one. Both are cases of the same rule — a preview is a new
-version of something that is already there, and anything that has to exist first belongs to a
-deploy.
+**A pull request that introduces a Durable Object cannot upload a version at all.** Migrations
+are applied by `wrangler deploy` and refused by `wrangler versions upload` — _"This Worker has
+a pending Durable Object migration, which cannot be applied by `wrangler versions upload`"_ —
+until the migration has landed in production, which happens on merge. The dry run does not see
+it, because nothing is wrong with the configuration; the migration is simply not applied yet.
+That one is once per new Durable Object class, and it is the same shape as the bootstrap before
+it: a preview is a new version of something already there, so anything that has to exist first
+belongs to a deploy.
+
+**There are no preview URLs at all any more, and there will not be.** Cloudflare does not
+generate them for a Worker that implements a Durable Object, which this one now does:
+
+> Preview URLs are not generated for Workers that implement a Durable Object, including
+> Containers and Sandbox Workers.
+
+So R24's second half — a playable preview on every pull request — is met for as long as the
+relay is part of this Worker, which is to say no longer. The upload still happens, so the
+build is still proved deployable on every pull request; what the comment carries is a line
+saying why there is no link rather than a dead one. The job does not fail over it: nothing is
+wrong, and a red tick on every pull request for a platform limitation teaches people to ignore
+red ticks.
+
+Getting previews back would mean **splitting the Worker in two** — the site on one, which has
+no Durable Object and so keeps its preview URLs, and the relay on another — and then telling
+the client where the relay lives. That is a real cost: the relay's hostname would have to be
+built into the page or reached through a service binding, where today it is simply the origin
+the page came from. It has not been done, and _Not built_ says so.
 
 ## Dependencies (R25)
 
@@ -701,7 +717,12 @@ No daily puzzle, no accounts or leaderboards. No server **yet**: the live two-pl
 (R30) is designed and recorded under _Playing against someone_, but only its scoring half
 (R31) is built, and so is the live match (R30) — relay, rules and screen. What is not built
 around it: no lobby beyond a room code on the end of the link, no names (the scoreboard says
-_You_ and _Them_), no more than two players, no rematch button, and no spectating. The help tiers are not adjustable;
+_You_ and _Them_), no more than two players, no rematch button, and no spectating.
+
+**Preview URLs are gone with the relay**, and getting them back is not built: it would mean
+splitting the site and the relay into two Workers, since Cloudflare withholds preview URLs
+from any Worker implementing a Durable Object. _Deploying_ has the reasoning. R24's deploy
+half still holds; its preview half no longer does. The help tiers are not adjustable;
 the word list is fixed at build time. There is no mobile keyboard input beyond tracing, which
 matches the original. No routing library: one screen, and the grid code lives in the fragment.
 No state-management library either — a reducer in the model and a handful of hooks around it

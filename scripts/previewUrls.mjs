@@ -29,23 +29,33 @@ export function previewUrls(ndjson) {
   // long as one of them turned up.
   const alias = last.preview_alias_url ?? last.preview_url;
   const version = last.preview_url ?? last.preview_alias_url;
-  if (!alias || !version) {
-    // Say what was actually there: an upload that succeeds and records no URL
-    // means preview URLs are off for the Worker, and a bare "no preview URL"
-    // sends you looking in the wrong place for it.
-    throw new Error(
-      `wrangler recorded no preview URL. The version-upload entry held: ${Object.keys(last).join(', ')}. ` +
-        'Preview URLs are probably disabled on the Worker — check `preview_urls` and the ' +
-        'workers.dev subdomain, and note that subdomain settings are applied by ' +
-        '`wrangler deploy`, not by `versions upload`.',
-    );
-  }
+  // Either alone is still a link worth posting, so neither is required as long
+  // as one of them turned up. None at all is not an error: a Worker that
+  // implements a Durable Object never gets one, and the upload itself
+  // succeeded — see UNAVAILABLE.
+  if (!alias || !version) return { alias: null, version: null };
   return { alias, version };
 }
+
+/**
+ * Why there is no link, in the words the pull request comment uses.
+ *
+ * Cloudflare does not generate preview URLs for a Worker that implements a
+ * Durable Object, and the relay (R30) is one. It is a platform limitation
+ * rather than anything wrong here, so the deploy still succeeds and the
+ * comment says this instead of carrying a link.
+ */
+export const UNAVAILABLE =
+  'No preview for this branch: Cloudflare does not generate preview URLs for a Worker that ' +
+  'implements a Durable Object, and the match relay is one.';
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const path = process.env.WRANGLER_OUTPUT_FILE_PATH;
   if (!path) throw new Error('WRANGLER_OUTPUT_FILE_PATH is not set');
   const { alias, version } = previewUrls(readFileSync(path, 'utf8'));
-  process.stdout.write(`alias-url=${alias}\nversion-url=${version}\n`);
+  process.stdout.write(
+    alias && version
+      ? `alias-url=${alias}\nversion-url=${version}\n`
+      : `alias-url=\nversion-url=\nunavailable=${UNAVAILABLE}\n`,
+  );
 }
