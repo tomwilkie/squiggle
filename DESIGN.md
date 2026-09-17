@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F25** for the rounds of feedback that followed.
+**F1**–**F26** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -54,6 +54,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R38 | The letters must turn in step with the squares, rather than snapping upright once the squares have stopped                                                      | F24                                                 |
 | R39 | One turn button, turning clockwise, with shift-click for the other way                                                                                          | F24                                                 |
 | R40 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 | F25                                                 |
+| R41 | Starting a match deals a new grid, hidden from both players until the second one joins, so neither gets a head start                                            | F26                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -383,6 +384,13 @@ re-derive than to write down. All of it is now built to them.
   the other player got there first. On a home connection that costs perhaps 20–40ms per
   submission, which nobody can feel; taking a word back off the screen after it has landed is
   the thing that would be felt.
+- **A match deals its own grid, and hides it until both players are there (R41).** Added after
+  the fact, and the reason is the one thing the first cut got wrong: starting a match kept the
+  board already on screen, which the player who started it may have been staring at for ten
+  minutes, and then let them carry on staring at it while the invite was in the post. Both
+  halves of that are a head start. So _Start a match_ now mints a fresh grid down the same
+  path the _New grid_ button takes, hangs the room on that, and shows the waiting screen
+  instead of the board until the room has two players.
 - **This narrows R1.** "No network at runtime" cannot hold for a mode whose entire point is
   two devices agreeing, so it narrows to single-player: the game still opens from disk and
   still plays through with no network, and multiplayer is the one mode that needs one. That is
@@ -463,7 +471,7 @@ right as it stands: the tile counts, the fade, the help tiers and the progress b
 is _left_ on the board, and on a shared board that is the union. Ownership is the parallel map
 the scoreboard and the word list consult, and nothing else.
 
-#### Pausing (R36)
+#### Pausing (R40)
 
 Somebody has to answer the door. **Pause** is in the actions under the board in a match and
 nowhere else — on your own there is nobody to hide the board from, and the clock is yours to
@@ -520,6 +528,58 @@ sits waiting on a player who has gone.
 The grace is the one thing the relay takes from its environment (`PAUSE_GRACE_MS`), because a
 test suite cannot wait two minutes out; nothing else reads it and the deployed Worker does not
 set it.
+
+#### Waiting for the other player (R41)
+
+Starting a match deals a new grid and keeps it out of sight until there are two of you. Three
+things move together, and they are all one rule: nobody sees the letters before both players
+can.
+
+**The new grid comes off the existing path.** `useGame.newGrid` is what the _New grid_ button
+already calls; it now returns the code it moved to, so `startMatch` can hang the room on that
+board in the same gesture — `rooms.start(game.newGrid())`. Minting a seed a second way in
+`useRoom` would have been the obvious mistake, and would have put half of _Sharing_ in two
+places.
+
+**`matchOpen` is the whole of the reveal rule**, and it lives in the model with the rest of the
+match: `players.length >= MAX_PLAYERS || events.length > 0`. The relay keeps a seat for good —
+rejoining is not joining — so its roster only ever grows, which is what makes this survive a
+locked phone and a reload: every later `welcome` still names both players, and nobody is sent
+back to the waiting screen mid-match. The event log is the second way in, for the case where
+the roster is not to hand but words have plainly been claimed on this board. `useMatch` derives
+`waiting` from it, and the App derives everything else from `waiting`: no hook holds a "have
+they arrived yet" flag of its own. What this costs is a beat: a page that has just been
+reloaded knows nothing about the roster until the relay's `welcome` lands, so it shows
+_Connecting…_ on the waiting screen for that round trip before the board comes back. Guessing
+otherwise would mean showing the letters to somebody the relay has not yet said is in a match,
+which is the thing this is for.
+
+**The clock is held, not restarted.** A match whose timer had been running while one player
+stared at a hidden board is wrong for both of them, so the reducer takes a `clock` action —
+running or not, with its own `now` like every other action — and `useGame` asks for `running:
+!match.waiting`. It is idempotent on purpose: the effect says what it wants every render rather
+than tracking what it last said, and pausing banks what has run instead of losing it. A
+finished grid's clock is left alone, because that is the time it took. This is the same
+`elapsed`/`runningSince` pair R34 clamps, and the clamp is what keeps a clock started
+mid-second from reading `-1:-1` (see _Structure_).
+
+**The hiding is real, and it is worth being plain about what it is not.** While a match is
+waiting the board, the readout, the actions and the word list are simply not rendered: there
+are no letters in the DOM to read out of devtools, no tiles to trace, and `useEntry` is
+disabled so typing reaches nothing. What it cannot do is keep the puzzle secret from a
+determined player at their own screen — the grid code is in their address bar, generation is
+deterministic, and the game's own generator is in the bundle they have already downloaded. So
+this stops a head start, not cheating: somebody who opens a console and rebuilds the puzzle
+could always have done that, in a match or out of one, and no client-side answer exists while
+both machines build the board from twelve characters. Hiding it server-side would mean the
+relay knowing the words, which is the one thing the whole design is arranged not to do.
+
+**What the waiting player gets instead** is the invite link, big and selectable, with the copy
+button beside it — that screen is exactly where somebody needs it, since sending it is the only
+thing that ends the wait. Under it is the way out: _Play this board on your own_ drops the room
+through `useRoom.leave` and hands them the grid that was dealt, so a player nobody turns up for
+is not stuck. The same screen carries the connecting, room-full and disconnected cases, because
+all four are "you cannot play yet" and the difference is one line of copy.
 
 ## Presentation
 
@@ -624,7 +684,9 @@ Three details worth naming:
   reconciles it in an effect. The flash is computed from the last feedback, the clock from
   `useSyncExternalStore` over the wall clock, the turn animation from the difference between
   the turn being shown and the turn asked for, and a half-entered word is tied to the grid it
-  belongs to so a new grid invalidates it for free. The same rule is why the loaded game and
+  belongs to so a new grid invalidates it for free. Whether a match is still waiting for its
+  second player is derived the same way, from the relay's own roster rather than from a flag a
+  hook sets when somebody arrives (R41). The same rule is why the loaded game and
   the grid it came from are one value rather than two kept in step (see _Sharing and
   persistence_).
 - **Tiles carry `data-` attributes for their state** (`data-lit`, `data-flash`, `data-spent`,
@@ -834,7 +896,7 @@ change behaviour, and a 174MB download is not worth paying on the ones that answ
 
 ## Testing
 
-Unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
+218 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
 helpers: the generation invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
@@ -860,7 +922,12 @@ it goes, and the thresholds it is measured against are the CI check (R36) — se
 The match rules (R30) get their own suite over the event log: that a word goes to whoever
 claimed it first, that a replayed tail changes nothing, that a gap stops the fold rather than
 leaving a hole, and that a scoreboard total is the sum of that player's finds and agrees with
-the solo scorer on every one of them.
+the solo scorer on every one of them. The reveal and the clock it gates (R41) are tested at the
+model level, where they live: that one player in the room is not enough and two are, that a
+roster in either order still counts, that a log with claims in it opens the board whatever the
+roster says, and — over the reducer — that a held clock stays at zero however long the wait,
+starts from zero when it is released, banks rather than loses what has already run, is
+idempotent so the caller can simply say what it wants, and leaves a finished grid alone.
 
 The paused clock (R36) is model arithmetic, so it is unit-tested rather than only clicked at:
 that the clock stops where it stood however long the pause runs, that the paused seconds come
@@ -908,7 +975,16 @@ the first time. Those specs run against the real Worker under `wrangler dev` ins
 browser contexts at once, and check that a word one player finds arrives on the other's screen
 marked as theirs and counted on both boards, and that a pause takes the tiles out of _both_
 pages — counted, not merely looked at — with only the pauser's Resume button live and no Pause
-button at all on a solo board (R36). Where a check exists for
+button at all on a solo board (R40).
+
+Two more cover the wait (R41): that starting a
+match deals a board other than the one being studied and shows no letters at all — the tiles
+are not in the DOM and the grid's longest word is nowhere in the page's HTML — that typing
+reaches nothing and the clock is still at zero two and a half seconds later, that both players
+see the same letters once the second one joins and the clock then starts from zero, and that a
+player nobody turns up for can drop the room and play the board on their own. The first match
+spec also reloads a player mid-round, because a seat that is kept is only useful if a reload
+comes back to the board rather than to the wait. Where a check exists for
 a bug that was fixed, it has been run against the broken code to confirm it fails.
 
 ### Coverage (R36)
@@ -955,7 +1031,8 @@ ratchets up behind it.
 
 No daily puzzle, no accounts or leaderboards. The live two-player match (R30) is built — relay,
 rules and screen — and recorded under _Playing against someone_, along with the scoring (R31)
-it shares with a solo game. What is not built around it: no lobby beyond a room code on the end of the link, no names (the scoreboard says
+it shares with a solo game. What is not built around it: no lobby beyond a room code on the end of the link and the waiting
+screen it opens on (R41), no names (the scoreboard says
 _You_ and _Them_), no more than two players, no rematch button, and no spectating.
 
 **Literal 100% coverage is not built, and is not being aimed at** (F23). What was asked for

@@ -9,6 +9,7 @@
  */
 import type { Puzzle } from './types';
 import { findValue } from './scoring';
+import { MAX_PLAYERS } from './wire';
 import type { Aid, Claim, MatchEvent, PlayerId, WordKind } from './wire';
 
 export type { Aid, Claim, MatchEvent, PlayerId, WordKind };
@@ -27,6 +28,24 @@ export interface MatchState {
 }
 
 export const emptyMatch: MatchState = { seq: 0, owners: new Map(), aids: new Map() };
+
+/**
+ * Whether the board is open to both players yet (R36).
+ *
+ * A match starts on a grid neither player has seen, and it stays hidden — and
+ * its clock stopped — until the room has both of them, so whoever sent the
+ * invite cannot spend the wait studying the letters.
+ *
+ * Two ways in, because a seat at the relay is kept for good but a socket is
+ * not. `players` is the room's roster and only ever grows, so once both have
+ * arrived every later `welcome` says so and a reconnect cannot send anybody
+ * back to the waiting screen. `events` is the belt and braces for the case
+ * where the roster is not to hand: words have been claimed on this board, so
+ * the match plainly started.
+ */
+export function matchOpen(players: readonly PlayerId[], events: readonly MatchEvent[]): boolean {
+  return players.length >= MAX_PLAYERS || events.length > 0;
+}
 
 /**
  * `puzzle.bonus` is a `Set`, and a set has no index to send. Sorting it gives

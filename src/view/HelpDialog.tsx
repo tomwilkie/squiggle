@@ -116,8 +116,10 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
           </>
         ) : (
           <p>
-            Click the board code above the grid and choose <b>Start a match</b>. The invite link is
-            copied for you; send it to whoever you are playing.
+            Click the board code above the grid and choose <b>Start a match</b>. That deals a{' '}
+            <em>new</em> grid rather than the one you have been staring at, and keeps it hidden
+            until the other player joins — the clock starts then too, so neither of you gets a head
+            start. The invite link is copied for you; send it to whoever you are playing.
           </p>
         )}
 

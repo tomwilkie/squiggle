@@ -1,19 +1,25 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { GamePage } from './gamePage';
 
+/** Starts a match the way a player does, and hands back the invite fragment. */
+async function startMatch(page: Page): Promise<string> {
+  await page.goto(`/#${GamePage.code('easy', 4242)}`);
+  await new GamePage(page).ready(GamePage.label('easy', 4242));
+  await page.click('#share-button');
+  await page.click('#start-match');
+  await expect(page).toHaveURL(/#[a-z]+-[a-z0-9]+\/[a-z0-9]+$/);
+  return new URL(page.url()).hash;
+}
+
 test('two players race the same board', async ({ browser }) => {
-  const puzzle = GamePage.puzzleFor('easy', 4242);
   const [a, b] = [await browser.newContext(), await browser.newContext()];
   const [tom, beth] = [await a.newPage(), await b.newPage()];
 
   // Started the way a player starts one, rather than by a hand-built URL.
-  await tom.goto(`/#${GamePage.code('easy', 4242)}`);
-  await new GamePage(tom).ready(GamePage.label('easy', 4242));
-  await tom.click('#share-button');
-  await tom.click('#start-match');
-  await expect(tom).toHaveURL(/\/[a-z0-9]+$/);
+  const url = await startMatch(tom);
+  // Which board it is was decided by the page, not by this spec (R36).
+  const puzzle = GamePage.puzzleForHash(url);
 
-  const url = new URL(tom.url()).hash;
   await beth.goto(`/${url}`);
   await expect(tom.locator('#scoreboard')).toBeVisible();
   await expect(beth.locator('#scoreboard')).toBeVisible();
@@ -43,6 +49,82 @@ test('two players race the same board', async ({ browser }) => {
   // Two finds between them, so the board has moved for both.
   await expect(tom.locator('#stat-found')).toHaveText(`2/${String(puzzle.required.length)}`);
   await expect(beth.locator('#stat-found')).toHaveText(`2/${String(puzzle.required.length)}`);
+
+  /* A reload is not a new player: the room keeps a seat for whoever has one,
+     so coming back lands on the board rather than back on the wait (R36). */
+  await tom.reload();
+  await new GamePage(tom).ready();
+  await expect(tom.locator('#match-waiting')).toHaveCount(0);
+  await expect(tom.locator('#stat-found')).toHaveText(`2/${String(puzzle.required.length)}`);
+});
+
+test('deals a new board and hides it until the other player joins', async ({ browser }) => {
+  const [a, b] = [await browser.newContext(), await browser.newContext()];
+  const [tom, beth] = [await a.newPage(), await b.newPage()];
+  const board = new GamePage(tom);
+
+  await tom.goto(`/#${GamePage.code('easy', 4242)}`);
+  await board.ready(GamePage.label('easy', 4242));
+  // Study the board a while, which is the head start this is here to stop.
+  await expect.poll(() => board.clock(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
+
+  await tom.click('#share-button');
+  await tom.click('#start-match');
+
+  // A match opens a grid neither of them has seen, not the one on screen.
+  await expect(tom.locator('#stat-code')).not.toHaveText(GamePage.label('easy', 4242));
+  const url = new URL(tom.url()).hash;
+  const puzzle = GamePage.puzzleForHash(url);
+
+  // Hidden, and hidden for real: no letters in the DOM to read out of it.
+  await expect(tom.locator('#match-waiting')).toBeVisible();
+  await expect(tom.locator('[data-cell]')).toHaveCount(0);
+  await expect(tom.locator('#groups')).toHaveCount(0);
+  const longest = [...puzzle.required].sort((x, y) => y.length - x.length)[0];
+  expect((await tom.content()).toLowerCase()).not.toContain(longest);
+
+  // The link to send is the thing on the screen.
+  await expect(tom.locator('#invite-url')).toHaveValue(new RegExp(`${url.slice(1)}$`));
+
+  // Nothing to play: typing a word on the board does not reach the game.
+  await new GamePage(tom).type(puzzle.required[0]);
+  await expect(tom.locator('#readout-word')).toHaveCount(0);
+
+  // And the clock is not running while nobody can see the letters.
+  await tom.waitForTimeout(2500);
+  expect(await board.clock()).toBe(0);
+
+  await beth.goto(`/${url}`);
+
+  // Both see it now, and it is the same board.
+  await expect(tom.locator('#match-waiting')).toHaveCount(0);
+  await new GamePage(tom).ready();
+  await new GamePage(beth).ready();
+  expect(await new GamePage(tom).boardLetters()).toBe(await new GamePage(beth).boardLetters());
+
+  // The clock starts when the match does, from zero.
+  expect(await board.clock()).toBeLessThanOrEqual(1);
+  await expect.poll(() => board.clock(), { timeout: 5000 }).toBeGreaterThanOrEqual(1);
+});
+
+test('lets a player who is stood up play the board on their own', async ({ browser }) => {
+  const context = await browser.newContext();
+  const tom = await context.newPage();
+
+  const url = await startMatch(tom);
+  await expect(tom.locator('#match-waiting')).toBeVisible();
+
+  await tom.click('#waiting-leave');
+
+  // The room is dropped, the board they were waiting on is theirs to play.
+  await expect(tom).toHaveURL(new RegExp(`${url.split('/')[0].slice(1)}$`));
+  await new GamePage(tom).ready();
+  await expect(tom.locator('#match-waiting')).toHaveCount(0);
+  await expect(tom.locator('#scoreboard')).toHaveCount(0);
+
+  const puzzle = GamePage.puzzleForHash(url);
+  await new GamePage(tom).type(puzzle.required[0]);
+  await expect(tom.locator('#stat-found')).toHaveText(`1/${String(puzzle.required.length)}`);
 });
 
 test('pausing hides the board for both, and only the pauser can lift it', async ({ browser }) => {

@@ -5,6 +5,7 @@ import {
   claimFor,
   cleared,
   emptyMatch,
+  matchOpen,
   scoreboard,
   wordAt,
   type MatchEvent,
@@ -234,7 +235,30 @@ describe('the end of a round', () => {
   });
 });
 
-describe('what a client may say (R36)', () => {
+describe('opening the board (R41)', () => {
+  it('keeps it shut while the room has only the player who started it', () => {
+    expect(matchOpen([], [])).toBe(false);
+    expect(matchOpen([TOM], [])).toBe(false);
+  });
+
+  it('opens it the moment the second player is in the room', () => {
+    expect(matchOpen(BOTH, [])).toBe(true);
+  });
+
+  it('stays open for a player who reconnects, because a seat is kept', () => {
+    // The relay's roster only ever grows, so every later welcome still names
+    // both players and a dropped phone comes back to the board, not the wait.
+    expect(matchOpen(BOTH, [])).toBe(true);
+    expect(matchOpen([BETH, TOM], [])).toBe(true);
+  });
+
+  it('opens it for a log that has claims in it, whatever the roster says', () => {
+    reset();
+    expect(matchOpen([TOM], [event(TOM, puzzle.required[0])])).toBe(true);
+  });
+});
+
+describe('what a client may say (R40)', () => {
   it('takes a pause and a resume, which carry nothing of their own', () => {
     expect(isClientMessage({ type: 'pause' })).toBe(true);
     expect(isClientMessage({ type: 'resume' })).toBe(true);

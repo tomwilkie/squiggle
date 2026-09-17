@@ -26,6 +26,7 @@ import {
   StatBar,
 } from './Chrome';
 import { HelpDialog } from './HelpDialog';
+import { Waiting } from './Waiting';
 import { IDLE_NOTE, OUTCOME_MESSAGES } from './messages';
 import { WordPanel } from './WordPanel';
 import styles from './App.module.css';
@@ -50,8 +51,13 @@ export function App() {
   const elapsed = useElapsed(state);
   const flash = useFlash(state?.feedback ?? null);
 
+  /* Hidden, not covered: while a match is waiting for its second player the
+     board is not rendered at all, so there are no letters in the DOM to read
+     out of devtools, and nothing to type at either (R41). */
+  const waiting = match.waiting;
+
   /* Paused is the game's own state, not the socket's: the relay says so and
-     the game applies it, which is what stops the clock (R36). */
+     the game applies it, which is what stops the clock (R40). */
   const paused = state?.pausedSince ?? null;
   const pausedByMe = match.pause?.by === match.me;
   /* A pause is its pauser's for a while and then anybody's, so this one reading
@@ -61,7 +67,7 @@ export function App() {
 
   const entry = useEntry({
     puzzle,
-    enabled: !helpOpen && state?.status === 'playing' && paused === null,
+    enabled: !helpOpen && !waiting && state?.status === 'playing' && paused === null,
     onSubmit: game.submit,
     onTurn: game.turn,
   });
@@ -85,12 +91,17 @@ export function App() {
     [puzzle, match.active, matchState, match.players],
   );
 
-  /* Starting a match copies the link too, because sending it is the next
+  /* A match starts on a grid neither player has seen: carrying on with the
+     board player one has been staring at for ten minutes is a head start
+     nobody agreed to (R36). The new code comes back from the same "new grid"
+     path the New grid button takes, and the room is hung on that.
+
+     Starting a match copies the link too, because sending it is the next
      thing anybody wants. The fragment comes back from `start` rather than
      being read out of state: it has only just been written, and the link is
      wanted now. */
   function startMatch(): void {
-    void copyTo(shareUrl(rooms.start(game.code)), 'Invite link copied');
+    void copyTo(shareUrl(rooms.start(game.newGrid())), 'Invite link copied');
   }
 
   function leaveMatch(): void {
@@ -168,20 +179,22 @@ export function App() {
             onLeaveMatch={leaveMatch}
           />
 
-          {match.active && (
-            <Scoreboard
-              scores={scores}
-              me={match.me}
-              players={match.players}
-              status={match.status}
-            />
+          {match.active && !waiting && (
+            <Scoreboard scores={scores} me={match.me} status={match.status} />
           )}
 
-          {puzzle && state ? (
+          {waiting ? (
+            <Waiting
+              status={match.status}
+              url={link}
+              onCopy={() => void copyTo(link, 'Invite link copied')}
+              onLeave={leaveMatch}
+            />
+          ) : puzzle && state ? (
             paused !== null ? (
               /* The board is not covered, it is not rendered: no letters in
                  the page for whoever paused to read while the other player is
-                 away from the screen (R36). */
+                 away from the screen (R40). */
               <PausePanel mine={pausedByMe} lapsed={lapsed} onResume={match.askToResume} />
             ) : (
               <>
@@ -216,10 +229,11 @@ export function App() {
           )}
         </div>
 
-        {/* The word list goes with the board (R36): its slots carry lengths and
-            opening letters, and a paused player with the clock stopped could
-            sit and plan from them. Stopping play stops all of it. */}
-        {state && paused === null && (
+        {/* The word list goes with the board (R40, R41): its slots carry lengths
+            and opening letters, so a player who paused — or who is waiting for
+            an opponent who has not arrived — could sit and plan from them.
+            Stopping play stops all of it. */}
+        {state && !waiting && paused === null && (
           <WordPanel
             state={state}
             found={found}

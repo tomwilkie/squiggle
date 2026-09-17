@@ -47,7 +47,11 @@ export interface GameController {
   readonly building: boolean;
   readonly difficulty: Difficulty;
   readonly code: string;
-  newGrid: (difficultyId?: DifficultyId) => void;
+  /**
+   * Moves to a fresh grid, and returns its code: starting a match needs to
+   * name the new board in the same gesture that mints it (R36).
+   */
+  newGrid: (difficultyId?: DifficultyId) => string;
   chooseDifficulty: (difficultyId: DifficultyId) => void;
   playRef: (ref: GridRef) => void;
   submit: (word: string, cells: readonly Cell[]) => void;
@@ -158,6 +162,16 @@ export function useGame(
     dispatch({ type: 'helpSeen', keys: fresh.map((tier) => tier.key) });
   }, [state]);
 
+  /* A match's clock runs from the moment the second player arrives, not from
+     the moment the grid was built: until then the board is hidden, and a
+     timer that had been running while nobody could see the letters would be
+     wrong for both of them (R36). The action is idempotent, so this says what
+     it wants rather than tracking what it last said. */
+  useEffect(() => {
+    if (!loaded) return;
+    dispatch({ type: 'clock', running: !match.waiting, now: Date.now() });
+  }, [loaded, match.waiting]);
+
   /* Confirmed finds arrive here and nowhere else while a match is on. The
      cells are kept from the submission so this player's own word still
      flashes its path when the relay says it is theirs. */
@@ -226,8 +240,10 @@ export function useGame(
   );
 
   const newGrid = useCallback(
-    (difficultyId?: DifficultyId) => {
-      changeGrid({ difficultyId: difficultyId ?? ref.difficultyId, seed: randomSeed() });
+    (difficultyId?: DifficultyId): string => {
+      const next = { difficultyId: difficultyId ?? ref.difficultyId, seed: randomSeed() };
+      changeGrid(next);
+      return formatGridCode(next);
     },
     [changeGrid, ref.difficultyId],
   );
