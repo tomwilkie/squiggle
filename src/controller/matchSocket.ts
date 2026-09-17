@@ -175,6 +175,9 @@ export class MatchSocket {
     const body = message as Record<string, unknown>;
 
     if (body.type === 'welcome' || body.type === 'events') {
+      // Which of the two it is decides how the arriving events are read, and
+      // nothing else: an event is an event whenever it is heard.
+      const welcome = body.type === 'welcome';
       const arriving = Array.isArray(body.events) ? (body.events as MatchEvent[]) : [];
       const players = Array.isArray(body.players)
         ? (body.players as PlayerId[])
@@ -183,14 +186,13 @@ export class MatchSocket {
       this.retries = 0;
       // A welcome is catch-up, however late it arrives: everything in it was
       // played while this screen was not watching.
-      const history =
-        body.type === 'welcome'
-          ? Math.max(this.snapshot.history, ...arriving.map((event) => event.seq))
-          : this.snapshot.history;
+      const history = welcome
+        ? Math.max(this.snapshot.history, ...arriving.map((event) => event.seq))
+        : this.snapshot.history;
       // A welcome carries the pause, so a player who dropped mid-pause comes
       // back paused — and one who dropped and missed the resume comes back
       // playing (PLAY-19).
-      const pause = body.type === 'welcome' ? local(body.pause) : this.snapshot.pause;
+      const pause = welcome ? local(body.pause) : this.snapshot.pause;
       this.update({
         status: 'live',
         players,

@@ -105,6 +105,13 @@ export class GamePage {
     return this.page.locator(`[data-cell="${String(cell)}"]`);
   }
 
+  /** The middle of a tile, which is where a drag aims. */
+  async centre(cell: Cell): Promise<{ x: number; y: number }> {
+    const box = await this.tile(cell).boundingBox();
+    if (!box) throw new Error(`tile ${String(cell)} is not on screen`);
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
+
   async type(word: string): Promise<void> {
     for (const letter of word) await this.page.keyboard.press(letter);
     await this.page.keyboard.press('Enter');
@@ -113,11 +120,7 @@ export class GamePage {
 
   async drag(cells: readonly Cell[]): Promise<void> {
     const middles: { x: number; y: number }[] = [];
-    for (const cell of cells) {
-      const box = await this.tile(cell).boundingBox();
-      if (!box) throw new Error(`tile ${String(cell)} is not on screen`);
-      middles.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-    }
+    for (const cell of cells) middles.push(await this.centre(cell));
     const [first, ...rest] = middles;
     await this.page.mouse.move(first.x, first.y);
     await this.page.mouse.down();

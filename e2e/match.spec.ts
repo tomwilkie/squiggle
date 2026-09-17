@@ -1,10 +1,17 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser } from '@playwright/test';
 import { GamePage } from './gamePage';
 
+/** Two players, each in a browser context of their own, and their boards. */
+async function twoPlayers(browser: Browser): Promise<[GamePage, GamePage]> {
+  const [a, b] = [await browser.newContext(), await browser.newContext()];
+  return [new GamePage(await a.newPage()), new GamePage(await b.newPage())];
+}
+
 /** Starts a match the way a player does, and hands back the invite fragment. */
-async function startMatch(page: Page): Promise<string> {
+async function startMatch(board: GamePage): Promise<string> {
+  const { page } = board;
   await page.goto(`/#${GamePage.code('easy', 4242)}`);
-  await new GamePage(page).ready(GamePage.code('easy', 4242));
+  await board.ready(GamePage.code('easy', 4242));
   await page.click('#share-button');
   await page.click('#start-match');
   await expect(page).toHaveURL(/#[a-z]+-[a-z0-9]+\/[a-z0-9]+$/);
@@ -12,11 +19,11 @@ async function startMatch(page: Page): Promise<string> {
 }
 
 test('two players race the same board', async ({ browser }) => {
-  const [a, b] = [await browser.newContext(), await browser.newContext()];
-  const [tom, beth] = [await a.newPage(), await b.newPage()];
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
 
   // Started the way a player starts one, rather than by a hand-built URL.
-  const url = await startMatch(tom);
+  const url = await startMatch(tomBoard);
   // Which board it is was decided by the page, not by this spec (PLAY-20).
   const puzzle = GamePage.puzzleForHash(url);
 
@@ -32,27 +39,27 @@ test('two players race the same board', async ({ browser }) => {
   const second = puzzle.required[1];
 
   // Both boards open behind a countdown now (PLAY-22), so wait it out.
-  await new GamePage(tom).ready();
-  await new GamePage(beth).ready();
+  await tomBoard.ready();
+  await bethBoard.ready();
 
-  await new GamePage(tom).type(first);
+  await tomBoard.type(first);
   // It lands on both screens, marked as whose it is.
   await expect(tom.locator(`[data-slot="found"][data-owner="mine"]`)).toHaveText([first]);
   await expect(beth.locator(`[data-slot="found"][data-owner="theirs"]`)).toHaveText([first]);
 
-  await new GamePage(beth).type(second);
+  await bethBoard.type(second);
   await expect(beth.locator('[data-owner="mine"]')).toHaveText([second]);
 
   /* Once a word is on your screen as theirs, typing it is an ordinary
      duplicate — "too slow" belongs to the moment you actually lost a race,
      which is the relay suite's to prove, not the browser's. */
-  await new GamePage(beth).type(first);
+  await bethBoard.type(first);
   await expect(beth.locator('#readout-note')).toContainText('Already found');
   await expect(beth.locator('[data-owner="theirs"]')).toHaveText([first]);
 
   // Two finds between them, so the bar has moved for both.
-  await new GamePage(tom).expectFound(2, puzzle.required.length);
-  await new GamePage(beth).expectFound(2, puzzle.required.length);
+  await tomBoard.expectFound(2, puzzle.required.length);
+  await bethBoard.expectFound(2, puzzle.required.length);
 
   /* And it is cut in two: a word each, yours drawn first on whichever screen
      it is read, so the tile beside it and the segment agree (UX-19). */
@@ -72,20 +79,19 @@ test('two players race the same board', async ({ browser }) => {
   /* A reload is not a new player: the room keeps a seat for whoever has one,
      so coming back lands on the board rather than back on the wait (PLAY-20). */
   await tom.reload();
-  await new GamePage(tom).ready();
+  await tomBoard.ready();
   await expect(tom.locator('#match-waiting')).toHaveCount(0);
-  await new GamePage(tom).expectFound(2, puzzle.required.length);
+  await tomBoard.expectFound(2, puzzle.required.length);
 });
 
 test('deals a new board and hides it until the other player joins', async ({ browser }) => {
-  const [a, b] = [await browser.newContext(), await browser.newContext()];
-  const [tom, beth] = [await a.newPage(), await b.newPage()];
-  const board = new GamePage(tom);
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
 
   await tom.goto(`/#${GamePage.code('easy', 4242)}`);
-  await board.ready(GamePage.code('easy', 4242));
+  await tomBoard.ready(GamePage.code('easy', 4242));
   // Study the board a while, which is the head start this is here to stop.
-  await expect.poll(() => board.clock(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => tomBoard.clock(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
 
   await tom.click('#share-button');
   await tom.click('#start-match');
@@ -108,55 +114,56 @@ test('deals a new board and hides it until the other player joins', async ({ bro
   await expect(tom.locator('#invite-url')).toHaveValue(new RegExp(`${url.slice(1)}$`));
 
   // Nothing to play: typing a word on the board does not reach the game.
-  await new GamePage(tom).type(puzzle.required[0]);
+  await tomBoard.type(puzzle.required[0]);
   await expect(tom.locator('#readout-word')).toHaveCount(0);
 
   // And the clock is not running while nobody can see the letters.
   await tom.waitForTimeout(2500);
-  expect(await board.clock()).toBe(0);
+  expect(await tomBoard.clock()).toBe(0);
 
   await beth.goto(`/${url}`);
 
   // Both see it now, and it is the same board.
   await expect(tom.locator('#match-waiting')).toHaveCount(0);
-  await new GamePage(tom).ready();
-  await new GamePage(beth).ready();
-  expect(await new GamePage(tom).boardLetters()).toBe(await new GamePage(beth).boardLetters());
+  await tomBoard.ready();
+  await bethBoard.ready();
+  expect(await tomBoard.boardLetters()).toBe(await bethBoard.boardLetters());
 
   // The clock starts when the match does, from zero.
-  expect(await board.clock()).toBeLessThanOrEqual(1);
-  await expect.poll(() => board.clock(), { timeout: 5000 }).toBeGreaterThanOrEqual(1);
+  expect(await tomBoard.clock()).toBeLessThanOrEqual(1);
+  await expect.poll(() => tomBoard.clock(), { timeout: 5000 }).toBeGreaterThanOrEqual(1);
 });
 
 test('lets a player who is stood up play the board on their own', async ({ browser }) => {
   const context = await browser.newContext();
-  const tom = await context.newPage();
+  const tomBoard = new GamePage(await context.newPage());
+  const tom = tomBoard.page;
 
-  const url = await startMatch(tom);
+  const url = await startMatch(tomBoard);
   await expect(tom.locator('#match-waiting')).toBeVisible();
 
   await tom.click('#waiting-leave');
 
   // The room is dropped, the board they were waiting on is theirs to play.
   await expect(tom).toHaveURL(new RegExp(`${url.split('/')[0].slice(1)}$`));
-  await new GamePage(tom).ready();
+  await tomBoard.ready();
   await expect(tom.locator('#match-waiting')).toHaveCount(0);
   // Nobody to play against, so the bar comes back to one segment and one tile.
   await expect(tom.locator('#tally-them')).toHaveCount(0);
   await expect(tom.locator('#status-panel')).toHaveAttribute('data-status', 'solo');
 
   const puzzle = GamePage.puzzleForHash(url);
-  await new GamePage(tom).type(puzzle.required[0]);
-  await new GamePage(tom).expectFound(1, puzzle.required.length);
+  await tomBoard.type(puzzle.required[0]);
+  await tomBoard.expectFound(1, puzzle.required.length);
 });
 
 test("the other player's word plays itself out on your board", async ({ browser }) => {
-  const [a, b] = [await browser.newContext(), await browser.newContext()];
-  const [tom, beth] = [await a.newPage(), await b.newPage()];
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
 
   // Starting a match deals a fresh grid (PLAY-20), so the board is read back from
   // the page rather than being the one this spec opened.
-  const url = await startMatch(tom);
+  const url = await startMatch(tomBoard);
   const puzzle = GamePage.puzzleForHash(url);
 
   await beth.goto(`/${url}`);
@@ -168,10 +175,10 @@ test("the other player's word plays itself out on your board", async ({ browser 
   if (!route) throw new Error(`no route for ${word}`);
 
   // The boards arrive behind the countdown a match opens with (PLAY-22).
-  await new GamePage(tom).ready();
-  await new GamePage(beth).ready();
+  await tomBoard.ready();
+  await bethBoard.ready();
 
-  await new GamePage(beth).type(word);
+  await bethBoard.type(word);
 
   /* It walks across Tom's board the way a swipe does — in their grey rather
      than the amber of his own trace — and then the board takes it back. */
@@ -185,7 +192,7 @@ test("the other player's word plays itself out on your board", async ({ browser 
   /* A reload is handed the whole round as history, and animates none of it: a
      phone coming back from being locked must not replay the match. */
   await tom.reload();
-  await new GamePage(tom).ready();
+  await tomBoard.ready();
   await expect(tom.locator('#status-panel')).toHaveAttribute('data-status', 'live');
   await expect(tom.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([word]);
   await tom.waitForTimeout(800);
@@ -193,17 +200,17 @@ test("the other player's word plays itself out on your board", async ({ browser 
 });
 
 test('pausing hides the board for both, and only the pauser can lift it', async ({ browser }) => {
-  const [a, b] = [await browser.newContext(), await browser.newContext()];
-  const [tom, beth] = [await a.newPage(), await b.newPage()];
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
 
   // Starting a match deals a fresh grid (PLAY-20), so which board this is has to
   // come from the page afterwards rather than being picked by the spec.
-  const url = await startMatch(tom);
+  const url = await startMatch(tomBoard);
   const puzzle = GamePage.puzzleForHash(url);
 
   await beth.goto(`/${url}`);
   await expect(beth.locator('#status-panel')).toHaveAttribute('data-status', 'live');
-  await new GamePage(beth).ready();
+  await bethBoard.ready();
 
   // Solo boards have no pause: there is nobody to hide it from.
   await expect(tom.locator('#pause-button')).toBeVisible();
@@ -228,16 +235,16 @@ test('pausing hides the board for both, and only the pauser can lift it', async 
   await expect(beth.locator('#pause-panel')).toBeVisible();
 
   await tom.click('#resume-button');
-  for (const page of [tom, beth]) {
-    await expect(page.locator('#play-area')).toHaveAttribute('data-paused', 'no');
-    await expect(page.locator('#pause-panel')).toHaveCount(0);
+  for (const board of [tomBoard, bethBoard]) {
+    await expect(board.page.locator('#play-area')).toHaveAttribute('data-paused', 'no');
+    await expect(board.page.locator('#pause-panel')).toHaveCount(0);
     // The board counts itself back in before it comes back (PLAY-22).
-    await new GamePage(page).ready();
-    await expect(page.locator('[data-cell]').first()).toBeVisible();
+    await board.ready();
+    await expect(board.page.locator('[data-cell]').first()).toBeVisible();
   }
 
   // And the board still plays: the pause took nothing off it.
-  await new GamePage(tom).type(puzzle.required[0]);
+  await tomBoard.type(puzzle.required[0]);
   await expect(beth.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([
     puzzle.required[0],
   ]);
@@ -253,14 +260,14 @@ test('a solo board has no pause button', async ({ page }) => {
    is driven rather than waited out: five real seconds in every spec is five
    seconds nobody gets back. */
 test('counts a match in, with no board to read while it runs', async ({ browser }) => {
-  const [a, b] = [await browser.newContext(), await browser.newContext()];
-  const [tom, beth] = [await a.newPage(), await b.newPage()];
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
   for (const page of [tom, beth]) {
     await page.clock.install();
     await page.clock.resume();
   }
 
-  const url = await startMatch(tom);
+  const url = await startMatch(tomBoard);
   const puzzle = GamePage.puzzleForHash(url);
   await beth.goto(`/${url}`);
 
@@ -277,7 +284,7 @@ test('counts a match in, with no board to read while it runs', async ({ browser 
   expect((await tom.content()).toLowerCase()).not.toContain(longest);
 
   // Nothing to play with either: typing a word reaches no game.
-  await new GamePage(tom).type(puzzle.required[0]);
+  await tomBoard.type(puzzle.required[0]);
   await expect(tom.locator('#readout-word')).toHaveCount(0);
 
   // It counts down rather than sitting on one number.
@@ -296,42 +303,38 @@ test('counts a match in, with no board to read while it runs', async ({ browser 
 
   /* Beth's clock was jumped the length of the countdown and no further, and
      the countdown took all of it: none of those seconds are hers. */
-  expect(await new GamePage(beth).clock()).toBeLessThanOrEqual(1);
+  expect(await bethBoard.clock()).toBeLessThanOrEqual(1);
 
   // Zero is the board, and the word the countdown swallowed was never played.
-  for (const page of [tom, beth]) {
-    await new GamePage(page).ready();
-    await expect(page.locator('#countdown')).toHaveCount(0);
+  for (const board of [tomBoard, bethBoard]) {
+    await board.ready();
+    await expect(board.page.locator('#countdown')).toHaveCount(0);
     /* The found tile this read went with is gone (UX-19); the bar above the
        grid carries the same two figures. */
-    await expect(page.locator('#progress')).toHaveAttribute('data-found', '0');
-    await expect(page.locator('#progress')).toHaveAttribute(
-      'data-total',
-      String(puzzle.required.length),
-    );
+    await board.expectFound(0, puzzle.required.length);
   }
 });
 
 test('counts the board back in when a pause is lifted', async ({ browser }) => {
-  const [a, b] = [await browser.newContext(), await browser.newContext()];
-  const [tom, beth] = [await a.newPage(), await b.newPage()];
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
   for (const page of [tom, beth]) {
     await page.clock.install();
     await page.clock.resume();
   }
 
-  const url = await startMatch(tom);
+  const url = await startMatch(tomBoard);
   const puzzle = GamePage.puzzleForHash(url);
   await beth.goto(`/${url}`);
-  for (const page of [tom, beth]) {
-    await page.clock.fastForward(5000);
-    await new GamePage(page).ready();
+  for (const board of [tomBoard, bethBoard]) {
+    await board.page.clock.fastForward(5000);
+    await board.ready();
   }
 
   // Two minutes of play, so the clock has something to hold on to.
-  await new GamePage(tom).type(puzzle.required[0]);
+  await tomBoard.type(puzzle.required[0]);
   for (const page of [tom, beth]) await page.clock.fastForward(120_000);
-  const before = await new GamePage(tom).clock();
+  const before = await tomBoard.clock();
   // Whole seconds, and the two minutes started a fraction of one in.
   expect(before).toBeGreaterThanOrEqual(119);
 
@@ -351,18 +354,18 @@ test('counts the board back in when a pause is lifted', async ({ browser }) => {
   }
 
   for (const page of [tom, beth]) await page.clock.fastForward(5000);
-  for (const page of [tom, beth]) {
-    await new GamePage(page).ready();
-    await expect(page.locator('#countdown')).toHaveCount(0);
+  for (const board of [tomBoard, bethBoard]) {
+    await board.ready();
+    await expect(board.page.locator('#countdown')).toHaveCount(0);
   }
 
   // The pause and the count cost the clock nothing, and it runs on afterwards.
-  const after = await new GamePage(tom).clock();
+  const after = await tomBoard.clock();
   expect(after).toBeGreaterThanOrEqual(before);
   expect(after).toBeLessThanOrEqual(before + 2);
 
   // The board still plays: neither took anything off it.
-  await new GamePage(tom).type(puzzle.required[1]);
+  await tomBoard.type(puzzle.required[1]);
   await expect(beth.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([
     puzzle.required[0],
     puzzle.required[1],
