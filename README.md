@@ -68,7 +68,8 @@ A dropped connection is not a lost game: your phone locking, or a reload, comes 
 same match with the same words. Playing on your own needs no network at all — a match is the
 one part that does.
 
-Turn the board with ↺ and ↻ (or `[` and `]`) — the letters stay upright, but words you kept
+Turn the board with ↻ (or `]`); shift-click it, or press `[`, to turn it back the other way.
+The letters ride round with the squares and stay upright the whole time, but words you kept
 missing downwards start reading across. The ◐ button cycles the theme between following your
 device, light and dark.
 
