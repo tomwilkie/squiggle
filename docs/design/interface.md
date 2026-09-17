@@ -322,7 +322,7 @@ then; UX-21 moved the way in up to the wordmark's row as **Share** and took the 
 — see _The chrome across the top_.
 
 **A finished board says so where the figures are.** The heading over the bar becomes _Grid
-cleared_ or _Grid revealed_, in the display face, and a line under the tiles says what it
+cleared_ or _Grid revealed_, at 22px in the UI face (UX-20), and a line under the tiles says what it
 cost: on your own, every word and the time it took, with any revealed words and bonus words
 named. Giving up says how many you had and points at the list, which is where the rest of the
 words are. A match ends on the scores instead, so it ends on a banner naming the winner rather
@@ -507,7 +507,7 @@ four are "you cannot play yet" and the difference is one line of copy.
 ### Counting a match in (PLAY-22)
 
 Where the board goes, for the five seconds a match counts itself in, there is one numeral. It
-is set in the display face at `clamp(88px, 26vw, 128px)` — the largest type anywhere in the
+is set in the UI face (UX-20) at `clamp(88px, 26vw, 128px)` — the largest type anywhere in the
 game, and large enough to be read from where the other player is sitting — in the accent navy
 that every control and every thing you are waiting on is drawn in. Over it is **Get ready**, in
 the same uppercase as the pause panel's heading, and under it a line saying that both of you
