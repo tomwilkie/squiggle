@@ -1,0 +1,86 @@
+/* Stands where the board goes while a match counts itself in (R49). The same
+   height as the pause panel, so the board arriving does not throw the page
+   about. */
+.panel {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 300px;
+  padding: 24px 18px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.heading {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 7vw, 30px);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Big enough to be read from across the room, which is where the other player
+   is. It is drawn in the accent, like everything you are waiting on. */
+.numeral {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 34vw, 168px);
+  height: clamp(120px, 34vw, 168px);
+  font-family: var(--font-display);
+  font-size: clamp(88px, 26vw, 128px);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  animation: countdown-beat 400ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* The ring that goes out with the beat. Decorative: it carries nothing the
+   numeral does not, so losing it to prefers-reduced-motion costs nothing. */
+.numeral::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: countdown-ring 400ms ease-out;
+}
+
+/* Lands on the numeral's resting size and colour, so the last frame is the
+   element as the stylesheet draws it and reduced motion loses nothing but the
+   movement. */
+@keyframes countdown-beat {
+  from {
+    transform: scale(1.35);
+    opacity: 0.25;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes countdown-ring {
+  from {
+    transform: scale(0.75);
+    opacity: 0.55;
+  }
+
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.note {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}

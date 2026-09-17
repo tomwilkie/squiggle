@@ -50,8 +50,8 @@ is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, ty
 reveal animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what keeps the
 lapse of a pause current, R40), `useToast`, `useMenu` (the dropdowns, R47), `useTheme` (R17)
 and `useDefinition` (R18, which is where the lazy import of the glosses lives), `useMatch`,
-`useHash`, `useRoom`
-(R30, R32) and `useOpponentTrace` (R42), plus plain modules for storage, the clipboard and the
+`useHash`, `useRoom` (R30, R32), `useOpponentTrace` (R42) and `useCountdown` (R49), plus plain
+modules for storage, the clipboard and the
 platform's share sheet (R45, in `clipboard.ts` beside the copying it falls back to),
 `matchSocket` — a plain class, so reconnecting and asking only for what was missed are testable
 without a browser — and `opponentTraces`, the clock behind R42, a plain class for the same

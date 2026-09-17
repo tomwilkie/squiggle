@@ -33,6 +33,7 @@ here — see [DESIGN.md](../../DESIGN.md) for the other three tables.
 | R40 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 | F25                                                 |
 | R41 | Starting a match deals a new grid, hidden from both players until the second one joins, so neither gets a head start                                            | F26                                                 |
 | R46 | Words found after the list starts showing the openings are worth half, so waiting for the clues and then taking the long words cannot pay                       | F29                                                 |
+| R49 | A match counts itself in before the board appears, when it starts and when a pause lifts                                                                        | F34                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (R2 makes a large dictionary available, and a word found outside it is not
@@ -339,6 +340,10 @@ The relay is what enforces all of that rather than either screen, and what trave
 them is a duration rather than a time — see _The match relay_ in
 [architecture.md](architecture.md).
 
+Lifting a pause does not hand the board straight back: it counts both screens in first (R49),
+because the player who has been away from theirs needs the same five seconds as the one who
+has not.
+
 ### The wait for the other player (R41)
 
 Starting a match deals a new grid and keeps it out of sight until there are two of you. The
@@ -359,6 +364,59 @@ relay knowing the words, which is the one thing the whole design is arranged not
 What the waiting player sees instead is in _The waiting screen_ in
 [interface.md](interface.md); how the board is kept out of the page, and the clock held with
 it, is in _The match relay_ in [architecture.md](architecture.md).
+
+When the second player does arrive, the board still does not come up at once: it comes up
+behind a count of five (R49), which is the section that follows.
+
+### Counting a match in (R49)
+
+A match starts on a beat rather than on a page load. The moment the second player joins, and
+the moment a pause lifts, both screens count five seconds down and the board appears at zero —
+long enough to put the phone down, pick the board up and look at it, which is what a race
+between two people needs and what neither the wait nor the pause can give on its own.
+
+**A match, and nothing else.** A solo grid opens on the board as it always did: there is nobody
+to be fair to, and a gate on every _New grid_ would be in the way of the one thing that button
+is for. So the countdown is armed where a match's clock is started — when the room fills, and
+when the relay says the pause is over — and a grid outside a match is never handed one.
+
+**It is local to each client, and deliberately not relayed.** Each screen counts on its own
+clock from the moment it hears the news, and nothing about it crosses the wire: `wire.ts`, the
+relay and the worker are untouched by this. What that costs is exactness — two screens can
+start and finish a network round trip apart, so one player sees the board perhaps 40 ms before
+the other. What it buys is that a countdown is a screen's own business, which keeps the
+protocol a log of finds and pauses rather than a clock synchroniser. On the evidence of what a
+round trip measures on a home connection, a countdown neither player can act on for five
+seconds is not where those milliseconds matter.
+
+**The board is not there to read, and neither is the word list.** This is the rule R40 and R41
+are both built on, and the countdown is held to it: the `Countdown` panel is rendered _instead
+of_ the board, so there are no letters in the page to read out of devtools, and the word list
+goes with it because its slots carry lengths and opening letters — five seconds of free
+planning is exactly the head start the count exists to deny. Typing reaches nothing either:
+`useEntry` is disabled for the duration, the way it is while a match waits.
+
+**The five seconds are nobody's.** The clock does not run through them. `countdownUntil` is a
+moment in the game state, and it is where the clock starts: on a match opening the clock is
+started at the end of the count rather than at the beginning, and on a resume the reading is
+held where the pause froze it until the count runs out. A player who loses five seconds to a
+countdown they could not play in would rightly call that a bug.
+
+The edge cases and what each does:
+
+- **A reload mid-count** lands behind a fresh count of five, because a grid built inside a
+  match arrives with its clock stopped and the same path starts it. That is what stops a reload
+  being a way to skip the count — which also means rejoining a match in progress costs five
+  seconds, and that is the right way round.
+- **A pause pressed during a count** cancels it; the resume starts a new one. The pause panel is
+  what is on the screen in the meantime, so a player is never looking at two of these at once.
+- **The other player dropping** changes nothing: the room keeps their seat, so the count runs
+  out and the board arrives, the way it does for a player whose opponent has stepped away.
+- **A grid that ends mid-count** — the other player clearing the last word on a resume — has
+  nothing left to count for, so the count stops and the endcard is what appears.
+
+What it looks like, and the timing of the beat, are in _Counting a match in_ in
+[interface.md](interface.md).
 
 ## Not built
 
