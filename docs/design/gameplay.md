@@ -32,7 +32,7 @@ here — see [DESIGN.md](../../DESIGN.md) for the other three tables.
 | R35 | The start counts on the tiles sum to the number of words left to find, not more                                                                                 | F22                                                 |
 | R40 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 | F25                                                 |
 | R41 | Starting a match deals a new grid, hidden from both players until the second one joins, so neither gets a head start                                            | F26                                                 |
-| R45 | Words found after the list starts showing the openings are worth half, so waiting for the clues and then taking the long words cannot pay                       | F29                                                 |
+| R46 | Words found after the list starts showing the openings are worth half, so waiting for the clues and then taking the long words cannot pay                       | F29                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (R2 makes a large dictionary available, and a word found outside it is not
@@ -136,7 +136,7 @@ Three tiers open as the list empties, each tied to how much of it has been found
 | ---------- | --------------------------------------------------------------------------------- |
 | a third    | each letter shows, top left, how many words **start** on it                       |
 | a half     | each letter shows, bottom right, how many words **run through** it                |
-| two thirds | the list shows how every remaining word **opens**, and finds are worth half (R45) |
+| two thirds | the list shows how every remaining word **opens**, and finds are worth half (R46) |
 
 An opening is one letter up to five (`p••••`), two from six (`ra••••`), and from nine letters
 a glimpse of the ending too (`pr•••••••on`). A line under the progress bar names the next
@@ -212,7 +212,7 @@ table: `(n−3)²` (1, 4, 9, 16, 25, 36) let a single long word decide the eveni
 the rule being encoded.
 
 Points are the currency, so **help costs**, and two kinds of help cost. A word found after the
-list has started showing how each remaining word opens (R11) is worth half (R45), and a word a
+list has started showing how each remaining word opens (R11) is worth half (R46), and a word a
 hint was spent on is worth half as well. The two stack, so a hinted word found after the
 openings came out is worth a quarter. A word handed over by _Reveal a word_ is worth nothing at
 all either way, though it still clears its slot and still counts towards the grid. Each halving

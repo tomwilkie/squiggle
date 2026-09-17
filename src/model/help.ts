@@ -16,7 +16,7 @@ export const HELP_TIERS: readonly HelpTier[] = [
     key: 'opens',
     at: 2 / 3,
     // The halving comes with the tier, so the warning comes with the note it
-    // is announced by and counted down to (R45).
+    // is announced by and counted down to (R46).
     note: 'the list shows how each remaining word opens — and finds are worth half from then on',
   },
 ];

@@ -223,7 +223,7 @@ describe('help you ask for', () => {
   });
 });
 
-describe('what the openings were showing when a word went in (R45)', () => {
+describe('what the openings were showing when a word went in (R46)', () => {
   const OPENS_AT = Math.ceil(puzzle.required.length * (2 / 3));
   const NINES = ['exclusive', 'seclusive'];
   /** `count` words off the list, keeping the two nine-letter ones back. */
