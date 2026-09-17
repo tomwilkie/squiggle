@@ -6,21 +6,19 @@ is in [gameplay.md](gameplay.md), [architecture.md](architecture.md) and
 
 ## Requirements
 
-Each requirement is tagged with where it came from: **Brief** for the opening ask, and **F1**
-onwards for the rounds of feedback that followed. Only the requirements about the workflow live
-here, numbered `WF-1` upwards — see [DESIGN.md](../../DESIGN.md) for the other three tables and for
-how the numbering works.
+Only the requirements about the workflow live here, numbered `WF-1` upwards — see
+[DESIGN.md](../../DESIGN.md) for the other three tables and for how the numbering works.
 
-| #    | Requirement                                                                                                                        | Source |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| WF-1 | Every merge to `main` publishes a new version, and every pull request carries a link to a playable preview of it                   | F14    |
-| WF-2 | Dependencies and the actions CI runs on are kept current on their own, as pull requests                                            | F15    |
-| WF-3 | The site answers on a domain of its own, `squiggle.cmp.mov`, and the README sends a reader there                                   | F16    |
-| WF-4 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                        | F19    |
-| WF-5 | Test coverage is measured, and a check stops it slipping                                                                           | F23    |
-| WF-6 | The prose has a house style of its own, written down where it is read                                                              | F28    |
-| WF-7 | Several checkouts can run the browser suite at once, and a run never tests a build it did not make                                 | F35    |
-| WF-8 | Requirement numbers carry a prefix per document, so two branches writing about different parts of the game cannot collide over one | F36    |
+| #    | Requirement                                                                                                                        |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| WF-1 | Every merge to `main` publishes a new version, and every pull request carries a link to a playable preview of it                   |
+| WF-2 | Dependencies and the actions CI runs on are kept current on their own, as pull requests                                            |
+| WF-3 | The site answers on a domain of its own, `squiggle.cmp.mov`, and the README sends a reader there                                   |
+| WF-4 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                        |
+| WF-5 | Test coverage is measured, and a check stops it slipping                                                                           |
+| WF-6 | The prose has a house style of its own, written down where it is read                                                              |
+| WF-7 | Several checkouts can run the browser suite at once, and a run never tests a build it did not make                                 |
+| WF-8 | Requirement numbers carry a prefix per document, so two branches writing about different parts of the game cannot collide over one |
 
 ## Building
 
@@ -47,7 +45,7 @@ grid (PLAY-13, PLAY-14); and the guards in `wire.ts` are checked here as well as
 relay, because they are the only thing between a hostile client and the event log. The scoring rules
 (PLAY-17) get their own suite: the published curve and that it stays superlinear, what a reveal
 costs, a bonus word's flat rate, and that no find is ever paid twice — a card totals its words
-exactly, and a longer word adds the curve price rather than double it (F20). Those last checks
+exactly, and a longer word adds the curve price rather than double it. Those last checks
 were run against the scorer with its old crown still in to confirm they fail. What the status block
 reports (UX-19) is model arithmetic too, and has a suite of its own: a solo bar and a match split
 two ways, a player who has found nothing and a bar that fills, bonus words moving neither segment,
@@ -60,12 +58,12 @@ in this section, was run against a deliberately broken scorer, parser, guard or 
 fails. The run is measured as it goes, and the thresholds it is measured against are the CI check
 (WF-5) — see _Coverage_.
 
-The requirement tags get a test of their own, because they are the one thing in these documents
-that two branches can silently break for each other: `scripts/requirements.test.ts` fails if a
-row sits under another document's prefix, if a document's numbering has a gap, if anything in
-these documents or the code cites a tag no table defines, or if anything still cites the single
-sequence the prefixes replaced (WF-8). It was run against each of those defects to confirm it
-fails.
+The requirement tags get a test of their own, because they are the one thing in these documents that
+two branches can silently break for each other: `scripts/requirements.test.ts` fails if a row sits
+under another document's prefix, if a document's numbering has a gap, if anything in these documents
+or the code cites a tag no table defines, if anything still cites the single sequence the prefixes
+replaced (WF-8), or if anything still cites the `F` source tags the tables used to carry. It was run
+against each of those defects to confirm it fails.
 
 It reads the code as well as the four documents. Under the shared numbering one tag was taken by
 two branches at once; the documents were put right and forty-three comments in `src/`, `worker/`
@@ -442,7 +440,7 @@ against the guide if you can reach it, and correct what is wrong.
 
 ## Not built
 
-**Literal 100% coverage is not built, and is not being aimed at** (F23). What was asked for
+**Literal 100% coverage is not built, and is not being aimed at.** What was asked for
 was 100% and a check to hold it there; what is built is the check, pinned at the real number
 and ratcheting up (WF-5, see _Coverage_). The view layer and the browser-bound hooks are covered
 by Playwright, which Vitest cannot see, so a 100% figure could only be bought by excluding them

@@ -31,7 +31,7 @@ Put the edit in the one document the decision belongs to:
 map does, which is rarely. In particular:
 
 - **New requirement or feedback** → add a row to the requirements table _of that one document_,
-  with a new source tag (`F37`, `F38`, …) and the next free number under that document's own
+  with the next free number under that document's own
   prefix — `ARCH-`, `PLAY-`, `UX-` or `WF-` — and cite that tag where the prose explains how it
   is met. Do not renumber existing rows; they are referenced from the prose, from commit
   messages and from the issues they came from. Cite a requirement that lives in another document
@@ -77,8 +77,7 @@ is what fixes that; these rules are what keep it fixed.
   seventh row of gameplay.md and belongs nowhere else, which is what stops a branch changing the
   grid and a branch changing the deploy from reaching for the same number. Two branches adding
   to the _same_ document still can: whichever lands second moves to the next free number and
-  updates its own citations. Source tags (`F1` onwards) stay one sequence across all four,
-  because a round of feedback is an event rather than a document.
+  updates its own citations.
 - **Append where appending reads as well as inserting.** Two branches adding to the end of a
   list do not conflict; two rewriting the same paragraph do.
 

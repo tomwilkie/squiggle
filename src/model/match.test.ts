@@ -190,7 +190,7 @@ describe('the scoreboard', () => {
   });
 });
 
-describe('nothing counts twice (F20)', () => {
+describe('nothing counts twice (PLAY-17)', () => {
   it('pays the longest word found cold once, and to nobody else', () => {
     const state = log(event(TOM, 'exclusive'), event(BETH, 'excels'));
     const [tom, beth] = scoreboard(puzzle, state, BOTH);

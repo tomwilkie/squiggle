@@ -948,7 +948,7 @@ test.describe('finishing', () => {
     expect(await game.spent()).toBe(puzzle.grid.filter(Boolean).length);
 
     /* Every word found cold, so the score is the curve over the whole list and
-       nothing besides — no word counts twice (PLAY-17, F20). The last third of the
+       nothing besides — no word counts twice (PLAY-17). The last third of the
        list goes in after the openings have come out, and those finds are worth
        half (PLAY-21). Worked out here rather than asked of the model. */
     const opensAt = Math.ceil(puzzle.required.length * (2 / 3));
