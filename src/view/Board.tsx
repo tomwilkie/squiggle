@@ -18,6 +18,16 @@ const BOARD_SIZES: Record<number, { max: string; font: string }> = {
 
 const TURN_MS = 320;
 
+/* The line joining the letters is drawn as a fraction of the tile it runs
+   between, so it reads the same weight on a big 3×3 tile as on a small 6×6 one
+   (R36). The ceiling is the width of the diagonal channel the tiles' 10px
+   rounded corners leave at the 8px desktop gap — 8·√2 + 2·10·(√2−1) ≈ 19.6px —
+   past which a diagonal starts eating the straight edges of the tiles it
+   passes. The floor is what the line used to be at every size. */
+const TRACE_OF_TILE = 0.3;
+const TRACE_MIN = 11;
+const TRACE_MAX = 20;
+
 interface Props {
   readonly puzzle: Puzzle;
   readonly turns: Turns;
@@ -52,6 +62,7 @@ export function Board({
   const boardRef = useRef<HTMLDivElement>(null);
   const cellRefs = useRef(new Map<Cell, HTMLElement>());
   const [points, setPoints] = useState('');
+  const [stroke, setStroke] = useState(TRACE_MAX);
 
   useEffect(() => {
     if (turns === shown) return;
@@ -63,20 +74,27 @@ export function Board({
     };
   }, [turns, shown]);
 
-  /* The path line is drawn in the board's own coordinates. */
+  /* The path line is drawn in the board's own coordinates, and its width comes
+     off the same measurement: a tile is only as wide as the viewport allows,
+     so the one figure that scales with it is the tile itself. */
   useLayoutEffect(() => {
     const board = boardRef.current;
     if (!board) return;
+    let tile = 0;
     const next = traced
       .map((cell) => {
         const element = cellRefs.current.get(cell);
         if (!element) return null;
+        tile = element.offsetWidth;
         const x = element.offsetLeft + element.offsetWidth / 2;
         const y = element.offsetTop + element.offsetHeight / 2;
         return `${String(x)},${String(y)}`;
       })
       .filter((point): point is string => point !== null);
     setPoints(next.join(' '));
+    if (tile > 0) {
+      setStroke(Math.min(TRACE_MAX, Math.max(TRACE_MIN, tile * TRACE_OF_TILE)));
+    }
   }, [traced, shown, puzzle]);
 
   const size = puzzle.size;
@@ -143,7 +161,12 @@ export function Board({
             );
           })}
         </div>
-        <svg className={styles.trace} aria-hidden="true">
+        <svg
+          className={styles.trace}
+          aria-hidden="true"
+          data-trace=""
+          style={{ ['--trace-width' as string]: `${String(stroke)}px` }}
+        >
           <polyline points={points} />
         </svg>
       </div>

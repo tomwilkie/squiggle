@@ -114,8 +114,9 @@ export class GamePage {
     return (await code.textContent()) ?? '';
   }
 
+  /** One button turns clockwise; shift-click sends it the other way. */
   async turn(direction: 'left' | 'right'): Promise<void> {
-    await this.page.click(direction === 'right' ? '#turn-right' : '#turn-left');
+    await this.page.click('#turn-button', direction === 'left' ? { modifiers: ['Shift'] } : {});
     await this.page.waitForTimeout(420);
   }
 
