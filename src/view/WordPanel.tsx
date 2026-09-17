@@ -1,5 +1,5 @@
-import { bonusSlots, slotGroups, type GameState, type Slot } from '../model/game';
-import { help } from '../model/game';
+import { bonusSlots, help, slotGroups, type GameState, type Slot } from '../model/game';
+import type { Definition } from '../model/definitions';
 import type { DefinitionController } from '../controller/useDefinition';
 import styles from './WordPanel.module.css';
 
@@ -83,6 +83,14 @@ export function WordPanel({ state, owners, me, definition, onShowWord }: Props) 
   );
 }
 
+/** How a slot is dressed: a word still to find wears the bare slot. */
+const SLOT_CLASSES: Record<Slot['kind'], string> = {
+  found: styles.found,
+  given: styles.given,
+  exposed: styles.exposed,
+  pending: '',
+};
+
 function SlotChip({
   slot,
   mine,
@@ -93,15 +101,7 @@ function SlotChip({
   readonly mine: boolean | null;
   readonly onShowWord: (word: string) => void;
 }) {
-  const kindClass =
-    slot.kind === 'found'
-      ? styles.found
-      : slot.kind === 'given'
-        ? styles.given
-        : slot.kind === 'exposed'
-          ? styles.exposed
-          : '';
-  const className = `${styles.slot} ${kindClass} ${slot.hinted ? styles.hinted : ''}`;
+  const className = `${styles.slot} ${SLOT_CLASSES[slot.kind]} ${slot.hinted ? styles.hinted : ''}`;
 
   if (slot.kind === 'pending') {
     return (
@@ -131,6 +131,16 @@ function SlotChip({
   );
 }
 
+/**
+ * The gloss, or why there is not one: null is a word WordNet does not have,
+ * undefined is the lazy import of the glosses still on its way.
+ */
+function glossOf(found: Definition | null | undefined): string {
+  if (found) return found.text;
+  if (found === null) return 'No definition to hand for that one.';
+  return 'Looking it up…';
+}
+
 function DefinitionCard({ definition }: { readonly definition: DefinitionController }) {
   const entry = definition.entry;
   if (!entry) return null;
@@ -141,11 +151,7 @@ function DefinitionCard({ definition }: { readonly definition: DefinitionControl
         <span className={styles.definitionWord}>{entry.word}</span>
         {found && <span className={styles.partOfSpeech}>{found.partOfSpeech}</span>}
         <p className={`${styles.definitionText} ${found ? '' : styles.missing}`}>
-          {found
-            ? found.text
-            : found === null
-              ? 'No definition to hand for that one.'
-              : 'Looking it up…'}
+          {glossOf(found)}
         </p>
       </div>
       <button

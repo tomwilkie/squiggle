@@ -79,18 +79,13 @@ describe('what a find is worth', () => {
 
   it('pays a bonus word a flat rate, whatever its length', () => {
     const card = scoreGame(playAll(fresh(), ['clive', 'lucile']));
-    expect(card.words.map((scored) => scored.points)).toEqual([BONUS_WORD_SCORE, BONUS_WORD_SCORE]);
-    expect(card.words.every((scored) => scored.kind === 'bonus')).toBe(true);
+    expect(card.words.map((one) => one.points)).toEqual([BONUS_WORD_SCORE, BONUS_WORD_SCORE]);
+    expect(card.words.every((one) => one.kind === 'bonus')).toBe(true);
   });
 
   it('lists the best find first', () => {
     const card = scoreGame(playAll(fresh(), ['aces', 'exclusive', 'excel', 'clive']));
-    expect(card.words.map((scored) => scored.word)).toEqual([
-      'exclusive',
-      'clive',
-      'excel',
-      'aces',
-    ]);
+    expect(card.words.map((one) => one.word)).toEqual(['exclusive', 'clive', 'excel', 'aces']);
   });
 });
 
@@ -199,7 +194,7 @@ describe('the stamp a claim carries (PLAY-16, PLAY-21)', () => {
 describe('nothing counts twice (F20)', () => {
   it('pays the longest word found cold once, like every other find', () => {
     const card = scoreGame(playAll(fresh(), ['aces', 'exclusive']));
-    expect(card.words.map((scored) => scored.points)).toEqual([16, 1]);
+    expect(card.words.map((one) => one.points)).toEqual([16, 1]);
     expect(card.total).toBe(17);
   });
 
@@ -245,7 +240,7 @@ describe('a whole scorecard', () => {
   it('always totals its parts', () => {
     const state = hint(playAll(fresh(), [...puzzle.required, 'clive']), 'excels');
     const card = scoreGame(state);
-    expect(card.total).toBe(card.words.reduce((sum, scored) => sum + scored.points, 0));
+    expect(card.total).toBe(card.words.reduce((sum, one) => sum + one.points, 0));
   });
 
   it('scores an empty game at nothing', () => {

@@ -62,9 +62,10 @@ const IDLE: MatchSnapshot = {
  */
 function relayUrl(code: string, room: string): string {
   const configured = import.meta.env.VITE_RELAY_URL;
+  const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const base = configured
     ? configured.replace(/^http/, 'ws').replace(/\/+$/, '')
-    : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
+    : `${scheme}//${window.location.host}`;
   return `${base}${roomPath(code, room)}`;
 }
 
@@ -108,5 +109,10 @@ export function useMatch(code: string, room: string | null): MatchController {
   );
 }
 
-const noSubscribe = (): (() => void) => () => undefined;
-const idle = (): MatchSnapshot => IDLE;
+function noSubscribe(): () => void {
+  return () => undefined;
+}
+
+function idle(): MatchSnapshot {
+  return IDLE;
+}

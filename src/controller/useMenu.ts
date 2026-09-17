@@ -28,18 +28,15 @@ export function useMenu(
 
   useEffect(() => {
     if (!open) return;
-    const shut = (): void => {
-      setOpen(false);
-    };
     const onPointerDown = (event: PointerEvent): void => {
-      if (!wrap.current?.contains(event.target as Node)) shut();
+      if (!wrap.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return;
       // The board is listening too, and Escape there clears a half-typed
       // word. Closing the menu is the only thing that should happen.
       event.stopPropagation();
-      shut();
+      setOpen(false);
       trigger.current?.focus();
     };
     document.addEventListener('pointerdown', onPointerDown);

@@ -68,7 +68,8 @@ export function aidNow(state: GameState, word: string): Aid {
 
 function askedFor(state: GameState, word: string): AskedHelp {
   if (state.given.has(word)) return 'given';
-  return state.hinted.has(word) ? 'hinted' : 'none';
+  if (state.hinted.has(word)) return 'hinted';
+  return 'none';
 }
 
 /**
