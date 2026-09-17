@@ -305,6 +305,17 @@ your board is dashed (UX-15), each tile says **You** or **Them** in words, and a
 tile matches the segment it belongs to. A player who has found nothing gets a segment of no
 width rather than a sliver that overstates them.
 
+**Your own label is the accent, so your tile is the one the eye finds first.** **You** takes the
+navy that marks anything you operate; **Them** keeps the muted grey every other label on the bar
+is drawn in. Against the panel the tiles sit on, the navy measures 8.01:1 in the light theme and
+6.90:1 in the dark — both past the 4.5:1 that WCAG AA asks of `10.5px` text, so the label keeps
+the weight it had rather than needing a heavier one to carry the colour (measured from the tokens
+on 2026-09-17). This is the one rule `data-you` has, and it picked out nothing for as long as it
+named `<small>`: folding the four readings into one bar moved the label from a `<small>` to
+`<span class="who">`, the selector kept the old element name, and so both labels sat in the grey
+and the accent never landed. `e2e/match.spec.ts` reads the colour each label resolves to against
+a probe of each token, in both themes, and was run against the broken rule to watch it fail.
+
 **The board's code kept its own row above the bar, and has since gone** (UX-21). It was the way into
 sharing a board and into a match (UX-2, UX-10) when the three tiles beside it left, so it stayed
 then; UX-21 moved the way in up to the wordmark's row as **Share** and took the code off the screen

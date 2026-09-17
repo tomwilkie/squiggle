@@ -165,8 +165,10 @@
 }
 
 /* Whose tile is whose, only where there are two of them: the player at this
-   screen is the one the eye should find first. */
-.status[data-players='2'] .tile[data-you='yes'] small {
+   screen is the one the eye should find first. It names `.who`, the label the
+   fold into one bar moved to; it went on naming the `<small>` that label had
+   been, and picked out nothing for as long as it did (#74). */
+.status[data-players='2'] .tile[data-you='yes'] .who {
   color: var(--accent);
 }
 

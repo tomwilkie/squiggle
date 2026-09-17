@@ -419,3 +419,65 @@ test('names the winner on both screens when the grid is cleared', async ({ brows
     .evaluate((node) => Number.parseFloat(getComputedStyle(node).fontSize));
   expect(size).toBeGreaterThanOrEqual(24);
 });
+
+/**
+ * Whose tile is whose, in colour as well as in words (UX-19).
+ *
+ * The rule that picks the tile out named the element the label used to be, a
+ * `<small>` the fold into one bar had already replaced, so both labels sat in
+ * the muted grey and `data-you` styled nothing at all (#74). It is read as a
+ * computed colour against a probe of each token, because the class names are
+ * hashed and the tokens swap under the two themes.
+ */
+test('marks your own tally tile out in the accent, in both themes', async ({ browser }) => {
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
+
+  const url = await startMatch(tomBoard);
+  await beth.goto(`/${url}`);
+  await expect(tom.locator('#tally-them')).toBeVisible();
+  await expect(beth.locator('#tally-them')).toBeVisible();
+
+  /** The label's colour on each tile, beside what the two tokens resolve to. */
+  const labels = (board: GamePage) =>
+    board.page.evaluate(() => {
+      const label = (tile: string) => {
+        const span = [...document.querySelectorAll(`#${tile} b span`)].find((candidate) =>
+          ['You', 'Them'].includes(candidate.textContent),
+        );
+        if (!span) throw new Error(`no label on #${tile}`);
+        return getComputedStyle(span).color;
+      };
+      const probe = (token: string) => {
+        const span = document.createElement('span');
+        span.style.color = `var(${token})`;
+        document.body.append(span);
+        const colour = getComputedStyle(span).color;
+        span.remove();
+        return colour;
+      };
+      return {
+        you: label('tally-you'),
+        them: label('tally-them'),
+        accent: probe('--accent'),
+        muted: probe('--muted'),
+      };
+    });
+
+  for (const board of [tomBoard, bethBoard]) {
+    /* The toggle runs system, then light, then dark, so the first click lands
+       on light and the second on dark — the themes this is here to check. */
+    for (const theme of ['light', 'dark']) {
+      await board.page.click('#theme-toggle');
+      await expect
+        .poll(() => board.page.evaluate(() => document.documentElement.dataset.theme))
+        .toBe(theme);
+
+      const { you, them, accent, muted } = await labels(board);
+      // A theme whose tokens had collapsed would pass by saying nothing.
+      expect(accent).not.toBe(muted);
+      expect(you).toBe(accent);
+      expect(them).toBe(muted);
+    }
+  }
+});
