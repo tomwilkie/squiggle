@@ -460,7 +460,10 @@ test.describe('definitions', () => {
 
     await slot.click();
     await expect(dialog).toBeVisible();
-    await page.locator('h1').click();
+    /* The tagline, because nothing is listening on it: the wordmark beside it
+       counts taps towards the developer menu (ARCH-4), so clicking there is a
+       gesture rather than a click elsewhere. */
+    await page.locator('header p').click();
     await expect(dialog).toHaveCount(0);
 
     await slot.click();
@@ -1046,6 +1049,11 @@ test.describe('every difficulty', () => {
 /**
  * Taps on one element: by finger where the device has one and by mouse where it
  * has not, so the gesture is exercised the way each project would meet it.
+ *
+ * The wordmark is the one element in the page carrying a gesture: five taps on
+ * it inside two seconds open the developer menu (ARCH-4). A spec that wants a
+ * click somewhere harmless — dismissing a dialog by pointing elsewhere, say —
+ * wants the tagline or the footer, not the title.
  */
 async function tapOn(page: Page, selector: string, times: number, gapMs = 0): Promise<void> {
   const box = await page.locator(selector).boundingBox();
