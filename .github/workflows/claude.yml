@@ -37,7 +37,7 @@ jobs:
       # CLAUDE.md asks for lint, format, typecheck, tests and a build before
       # anything opens a pull request, and a bare runner has no node_modules to
       # run them with. Node tracks `check` in ci.yml — see _Dependencies_ in
-      # DESIGN.md, which is why these version numbers move together.
+      # docs/design/workflow.md, which is why these version numbers move together.
       - uses: actions/setup-node@v7
         with:
           node-version: 24

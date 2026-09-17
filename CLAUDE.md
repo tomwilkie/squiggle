@@ -1,34 +1,75 @@
 # Working on Squiggle GB
 
 A Squaredle-style British English word hunt: React + TypeScript, Vite, no backend and no
-network at runtime. [README.md](README.md) is for a player or a newcomer;
-**[DESIGN.md](DESIGN.md) is the design record** — the requirements this was built to, and every
-decision that is not obvious from the code. Read it before changing behaviour, and follow the
-requirement tags (R1–R23) back to what was actually asked for.
+network at runtime. [README.md](README.md) is for a player or a newcomer; **the design record
+is [DESIGN.md](DESIGN.md) and the four documents it indexes**, in
+[`docs/design/`](docs/design/) — the requirements this was built to, and every decision that is
+not obvious from the code. Read the one your change belongs to before changing behaviour, and
+follow the requirement tags back to what was actually asked for.
 
-## Keep DESIGN.md up to date
+## Keep the design record up to date
 
-**Any change to behaviour, structure or tuning lands with the matching DESIGN.md edit in the
-same commit.** The doc is the record of _why_, so a change that leaves it stale is not finished.
-In particular:
+**Any change to behaviour, structure or tuning lands with the matching design edit in the same
+commit.** The record is the record of _why_, so a change that leaves it stale is not finished.
 
-- **New requirement or feedback** → add a row to the requirements table with a new source tag
-  (`F14`, `F15`, …), and cite that tag where the doc explains how it is met. Do not renumber
-  existing rows; they are referenced from the prose.
+Put the edit in the one document the decision belongs to:
+
+| Document                                       | Decisions about                                                        |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| [gameplay.md](docs/design/gameplay.md)         | the rules of play: words, difficulty, help, scoring, what a match does |
+| [architecture.md](docs/design/architecture.md) | the layers, generation, persistence, the URL, the match relay          |
+| [interface.md](docs/design/interface.md)       | input, layout, palette and motion, what is on the screen               |
+| [workflow.md](docs/design/workflow.md)         | building, testing and coverage, deploying, dependencies, the workflows |
+
+[DESIGN.md](DESIGN.md) is the index and the rules for the requirement tags; it changes when the
+map does, which is rarely. In particular:
+
+- **New requirement or feedback** → add a row to the requirements table _of that one document_,
+  with a new source tag (`F28`, `F29`, …) and the next free `R` number, and cite that tag where
+  the prose explains how it is met. Do not renumber existing rows; they are referenced from the
+  prose, from commit messages and from the issues they came from. Cite a requirement that lives
+  in another document by its tag rather than copying its row.
 - **Changed tuning** — difficulty table, dictionary ceilings, word counts, timings — → update
-  the figures, and re-measure rather than guessing. Numbers in the doc are meant to be real.
+  the figures, and re-measure rather than guessing. Numbers in these documents are meant to be
+  real.
 - **New invariant, verdict, hook, selector, script or generated data file** → it goes in the
-  relevant list. The _Generation_, _Input_, _Structure_, _Building_ and _Testing_ sections all
-  enumerate things and go stale silently.
+  relevant list. _Generation_, _Input_, _Structure_, _Building_ and _Testing_ all enumerate
+  things and go stale silently.
 - **A decision reversed** → say so, and why. _The game_ and _Dictionary_ both explain a rule
-  that was got wrong twice first; that history is the most useful part of the doc.
-- **A requirement dropped or not built** → move it to _Not built_ rather than deleting it.
+  that was got wrong twice first; that history is the most useful part of the record.
+- **A requirement dropped or not built** → move it to that document's own _Not built_ section
+  rather than deleting it.
 
 Tune the README too when what a player sees changes. It describes the same game in the same
 voice, one level up.
 
-Audit the whole doc, not just the paragraph you remember writing, whenever a run of changes has
-gone in — per-turn edits drift, and several sections had gone stale that way before.
+Audit the whole of the document you are in, not just the paragraph you remember writing,
+whenever a run of changes has gone in — per-turn edits drift, and several sections had gone
+stale that way before.
+
+### Write so that two branches do not collide
+
+This was one file, and concurrent pull requests conflicted in it almost every time. The split
+is what fixes that; these rules are what keep it fixed.
+
+- **Edit inside the document your change belongs to, and leave the others alone.** A gameplay
+  change has no business reflowing a paragraph in _Deploying_.
+- **Do not reflow paragraphs you are not changing.** Prettier owns the wrapping, so a rewrapped
+  paragraph is a whole-paragraph conflict for whoever else is in that file. Change the sentence,
+  not the shape of the text around it.
+- **Never write a figure the next pull request will move.** No counts of tests, specs,
+  requirements, hooks, files or lines: "241 unit tests", "the twelve controller modules" and
+  "three details worth naming" were all stale or wrong by the time they were split up, and each
+  one is a conflict between two branches that each add one of the thing being counted. Say what
+  is covered and let the code be the count.
+- Figures that record a **measurement or a decision** stay, and are worth re-measuring: the
+  difficulty bands, the dictionary sizes, animation timings, bundle sizes, the coverage numbers
+  and the date they were taken. Those move when behaviour moves, which is when somebody should
+  be reading them anyway.
+- **`R` numbers are a shared registry.** If two branches in flight take the same one, whichever
+  lands second moves to the next free number and updates its own citations.
+- **Append where appending reads as well as inserting.** Two branches adding to the end of a
+  list do not conflict; two rewriting the same paragraph do.
 
 ## Architecture rules
 
@@ -78,7 +119,7 @@ pushed branch nobody has been shown is an unfinished change.
 
 - The body says what changed and _why_, and names the checks that were run. Where a bug is
   being fixed, say what the cause turned out to be, not only the symptom reported.
-- A behaviour change carries its DESIGN.md edit in the same PR, per _Keep DESIGN.md up to
+- A behaviour change carries its design edit in the same PR, per _Keep the design record up to
   date_ — the commit rule and the PR rule are the same rule.
 - Getting CI green is the author's job, not the reviewer's. A red PR is work outstanding.
 - Unrelated changes get their own PR. One branch that fixes a bug and re-tunes the dictionary
