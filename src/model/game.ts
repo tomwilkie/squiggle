@@ -363,6 +363,59 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   }
 }
 
+/* --------------------------------------------------------------- history */
+
+/**
+ * How many states back the developer menu can step (ARCH-3). The reducer is
+ * pure, so the cheapest honest undo is the state before each action rather
+ * than an inverse of it; the bound is what stops an hour-long grid holding
+ * every state it ever had.
+ */
+export const HISTORY_LIMIT = 20;
+
+/** The game, and the states a step back returns to, most recent first. */
+export interface GameHistory {
+  readonly present: GameState;
+  readonly past: readonly GameState[];
+}
+
+/**
+ * The actions a step back undoes: the ones a player takes. Everything else is
+ * the game keeping itself straight — the clock, the relay's pause, the help
+ * already announced, a find the relay confirmed — and stepping back over one
+ * of those would undo nothing anybody did.
+ */
+const UNDOABLE = new Set<GameAction['type']>(['submit', 'reveal', 'turn', 'giveUp']);
+
+export function createHistory(present: GameState): GameHistory {
+  return { present, past: [] };
+}
+
+/** `gameReducer`, with the state before each undoable action kept. */
+export function historyReducer(history: GameHistory, action: GameAction): GameHistory {
+  const present = gameReducer(history.present, action);
+  // An action the reducer refused changed nothing, so there is nothing to
+  // come back to: it would cost a step and move the screen not at all.
+  if (present === history.present) return history;
+  if (!UNDOABLE.has(action.type)) return { ...history, present };
+  return { present, past: [history.present, ...history.past].slice(0, HISTORY_LIMIT) };
+}
+
+/**
+ * A pause is the one thing a step back must not lift: the state behind it was
+ * running, and restoring that would put the board back on screen while the
+ * other player is away from theirs (PLAY-19).
+ */
+export function canUndo(history: GameHistory): boolean {
+  return history.past.length > 0 && history.present.pausedSince === null;
+}
+
+export function undo(history: GameHistory): GameHistory {
+  if (!canUndo(history)) return history;
+  const [previous, ...rest] = history.past;
+  return { present: previous, past: rest };
+}
+
 /* ------------------------------------------------------------- selectors */
 
 export function foundCount(state: GameState): number {

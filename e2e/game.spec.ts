@@ -962,6 +962,137 @@ test.describe('every difficulty', () => {
   });
 });
 
+/**
+ * Taps on one element: by finger where the device has one and by mouse where it
+ * has not, so the gesture is exercised the way each project would meet it.
+ */
+async function tapOn(page: Page, selector: string, times: number, gapMs = 0): Promise<void> {
+  const box = await page.locator(selector).boundingBox();
+  if (!box) throw new Error(`${selector} is not on screen`);
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const byFinger = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  for (let tap = 0; tap < times; tap++) {
+    if (tap > 0 && gapMs > 0) await page.waitForTimeout(gapMs);
+    if (byFinger) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  }
+}
+
+/** The wordmark, which is the one thing the gesture counts taps on. */
+const tapWordmark = (page: Page, times: number, gapMs = 0): Promise<void> =>
+  tapOn(page, 'header h1', times, gapMs);
+
+test.describe('the developer menu (ARCH-3)', () => {
+  /** One of the two ways in; five taps on the wordmark is the other. */
+  const CHORD = 'Control+Alt+KeyD';
+
+  test('stays out of the page until the chord opens it', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+
+    await page.keyboard.press(CHORD);
+    await expect(page.locator('#dev-menu')).toBeVisible();
+    // The same chord shuts it, and shutting it takes it back out of the page.
+    await page.keyboard.press(CHORD);
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+
+    // Nothing of it reaches the word being entered: Ctrl and Alt are the two
+    // things every keystroke useEntry listens for has neither of.
+    await expect(game.word).toHaveText('');
+  });
+
+  test('does nothing behind the help dialog', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    await page.click('#help-button');
+    await expect(page.locator('dialog[open]')).toBeVisible();
+    await page.keyboard.press(CHORD);
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+  });
+
+  test('steps a find back off the board, and the save with it', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const [first, second] = puzzle.required;
+
+    await game.type(first);
+    await game.type(second);
+    await game.expectFound(2, puzzle.required.length);
+
+    await page.keyboard.press(CHORD);
+    await page.click('#dev-undo');
+    await game.expectFound(1, puzzle.required.length);
+    await expect(page.locator('[data-slot="found"]')).toHaveCount(1);
+
+    /* The save follows the screen back rather than being left a find ahead of
+       it — and the stack itself is not saved, so a reloaded grid has nothing
+       behind it to step back to. */
+    await page.reload();
+    await game.ready(GamePage.code('medium', SEED));
+    await game.expectFound(1, puzzle.required.length);
+    await page.keyboard.press(CHORD);
+    await expect(page.locator('#dev-undo')).toBeDisabled();
+  });
+
+  test('opens on five taps of the wordmark', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+
+    await tapWordmark(page, 5);
+    await expect(page.locator('#dev-menu')).toBeVisible();
+
+    // And the way out is the button, which is the whole point of the gesture.
+    await page.click('#dev-close');
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+  });
+
+  test('does not open on taps too slow to be the gesture', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    await tapWordmark(page, 5, 700);
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+  });
+
+  test('leaves no trace of itself behind a couple of taps', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    const wordmark = page.locator('header h1');
+
+    await tapWordmark(page, 2);
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+    await expect(game.note).not.toContainText('Developer');
+
+    /* Nothing in the markup says the wordmark does anything either: no role,
+       no tab stop, no label, no data attribute to notice. */
+    const hints = await wordmark.evaluate((node) =>
+      node.getAttributeNames().filter((name) => name !== 'class' && name !== 'id'),
+    );
+    expect(hints).toEqual([]);
+    // And the title is still a title: it can be selected and read.
+    await expect(wordmark).not.toHaveCSS('user-select', 'none');
+    await expect(wordmark).toContainText('Squiggle');
+  });
+
+  test('counts only the taps that land on the wordmark itself', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    /* The handler is on the heading, not on the row the chrome shares with it
+       (UX-21), so a drumming anywhere else in the header adds up to nothing. */
+    await tapOn(page, 'header p', 5);
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+
+    // And the controls beside the wordmark are untouched by any of it.
+    await page.click('#help-button');
+    await expect(page.locator('dialog[open]')).toBeVisible();
+  });
+});
+
 test.describe('typography', () => {
   /**
    * The serif belongs to the wordmark and to nothing else (UX-20). This reads

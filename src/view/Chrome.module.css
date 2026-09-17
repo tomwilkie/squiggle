@@ -88,6 +88,11 @@
   font-weight: 600;
   letter-spacing: -0.015em;
   text-wrap: balance;
+  /* Five taps here open the developer menu (ARCH-3), and a phone would
+     otherwise read the second of them as double-tap-to-zoom. `manipulation`
+     turns that off and leaves panning and pinching alone; the selection and
+     the tap highlight stay as they are, because the title is still a title. */
+  touch-action: manipulation;
 }
 
 .badge {
