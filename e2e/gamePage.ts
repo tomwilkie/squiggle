@@ -44,7 +44,7 @@ export class GamePage {
 
   /**
    * The link the help dialog offers, which is where a spec reads the code of
-   * the grid on screen (UX-20).
+   * the grid on screen (UX-21).
    *
    * The code came off the screen with the rest of the chrome, so nothing
    * prints it any more; the field is built from the game the page is
@@ -90,7 +90,7 @@ export class GamePage {
 
   /**
    * The level the board on screen was dealt at, read off the tick in the New
-   * game menu — the only place the page names it (UX-20).
+   * game menu — the only place the page names it (UX-21).
    */
   async level(): Promise<string> {
     await this.page.click('#new-grid');

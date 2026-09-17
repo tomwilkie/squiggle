@@ -32,7 +32,8 @@ how the numbering works.
 | UX-17 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
 | UX-18 | One _New game_ control: a menu of every difficulty, with the one being played ticked, replacing the separate selector | F32    |
 | UX-19 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
-| UX-20 | One row of chrome beside the wordmark — new game, share, how to play, theme — with no grid code and no level line     | F37    |
+| UX-20 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                   | F37    |
+| UX-21 | One row of chrome beside the wordmark — new game, share, how to play, theme — with no grid code and no level line     | F37    |
 
 ## Input
 
@@ -79,12 +80,30 @@ within a degree of upright while the stage passes 45°.
 
 ## Presentation
 
-Newsreader for the wordmark over an Archivo UI on cool newsprint. Navy is for anything you
+Newsreader for the wordmark over an Archivo UI on cool newsprint (UX-20). Navy is for anything you
 operate, so the other hues stay meaningful: green found, violet bonus, amber both the live
 trace and a word that does not count, red a word you got wrong. The other player's word
 playing itself out across the board is grey and dashed rather than a hue of their own (UX-15) —
 see _Their word playing itself out_. Both themes are defined token-first, covering all three
 viewer states (explicit light, explicit dark, and the unstamped system default).
+
+**The serif dresses the wordmark and nothing else (UX-20).** It had spread to the status head of
+a finished board, the countdown, the waiting screen, the paused board and the help dialog's
+heading, so the screen carried two voices where it wanted one and the serif had stopped saying
+anything by being everywhere. Each of those takes `--font-ui` now, and `--font-display` is left
+defining one rule, with a comment beside the token saying which. **The word chips and the grid
+code keep the monospace `--font-slot`, and that is a decision rather than a leftover**: a slot
+prints a word still to be found as a dotted mask, and the dots line up under a fixed-width face
+alone. The web font request asks for the weights the styles use and no others — Newsreader at 600
+for the wordmark, Archivo at 400, 600 and 700.
+
+Two browser specs hold it there. One sweeps every style rule the document carries and requires
+each selector naming `--font-display` to be one the wordmark itself matches, which covers the
+countdown, the waiting screen and the paused board without driving a match to put them on screen.
+The other reads the resolved `font-family` off the help dialog's heading, a finished board's
+announcement and a word chip, asserting the stack rather than the face, because `loadWebFonts`
+attaches the stylesheet after first paint. Both were run against the rules before they changed,
+and the sweep named every one of them.
 
 **Amber is for a word that does not count; red is for a word you got wrong (UX-16).** Every
 outcome that did not score flashed the tiles red, which put a word you had already found, a
@@ -149,7 +168,7 @@ Retaking it means playing to the same place: every other word off the list, so n
 is finished off and the empty slots stay in shot. It was retaken for UX-12 — the trace is the
 thing the change is about — by playing those same sixteen words and stopping the clock shot at
 the same 0:17, and again for UX-18 and UX-19, which replaced the controls above the board and
-the four readings under them. It is due another retake for UX-20, which put the controls on
+the four readings under them. It is due another retake for UX-21, which put the controls on
 the wordmark's row and took the code and the level off the screen.
 
 The rest of the recipe, so the next retake is arithmetic rather than hunting: the sixteen are
@@ -177,7 +196,7 @@ width, and that the letters did not shrink to nothing in the process. The layout
 overflow at 390px, including halfway through a turn. All motion is skipped under
 `prefers-reduced-motion`.
 
-## The chrome across the top (UX-20)
+## The chrome across the top (UX-21)
 
 **One row: the wordmark, then New game, Share, How to play and the theme.** Three bands of
 chrome stood between the title and the letters — the controls on a row under the wordmark, a
@@ -319,7 +338,7 @@ for the same reason every tile state is an attribute — see _Structure_ in
 
 The board's code — `medium-c28w2` — names the board completely, so a link carrying it rebuilds
 that exact grid, and that is the whole of sharing a puzzle: there is no second mechanism.
-**Share**, in the row across the top, is what sends it (UX-20). The code itself is in the
+**Share**, in the row across the top, is what sends it (UX-21). The code itself is in the
 address bar and in the help dialog rather than on the button.
 
 **Where the device has a share sheet, the link goes into it (UX-17).** `navigator.share` is the

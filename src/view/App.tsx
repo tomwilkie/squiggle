@@ -18,7 +18,7 @@ import { useOpponentTrace } from '../controller/useOpponentTrace';
 import { useRoom } from '../controller/useRoom';
 import { useTheme } from '../controller/useTheme';
 import { useToast } from '../controller/useToast';
-import { canHint, help, revealableWords, tileInfo } from '../model/game';
+import { canHint, canReveal, help, revealSpent, tileInfo } from '../model/game';
 import { applyEvents, emptyMatch } from '../model/match';
 import { progress } from '../model/progress';
 import { formatGridCode, formatRoomCode, parseGridCode, type GridRef } from '../model/code';
@@ -205,7 +205,7 @@ export function App() {
     <div className={styles.wrap}>
       <GitHubCorner />
       {/* Everything you operate that is not about this grid sits on the
-          wordmark's own row (UX-20), sharing included. */}
+          wordmark's own row (UX-21), sharing included. */}
       <Header
         difficulty={game.difficulty}
         theme={theme}
@@ -272,7 +272,8 @@ export function App() {
                 <Readout word={readout.word} note={readout.note} tone={readout.tone} />
                 <Actions
                   canHint={canHint(state)}
-                  canReveal={revealableWords(state).length > 0}
+                  canReveal={canReveal(state)}
+                  revealSpent={revealSpent(state)}
                   over={state.status !== 'playing'}
                   canPause={match.active}
                   onTurn={game.turn}

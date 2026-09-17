@@ -53,7 +53,7 @@ interface HeaderProps {
 }
 
 /**
- * The wordmark and everything you operate that is not about this grid (UX-20).
+ * The wordmark and everything you operate that is not about this grid (UX-21).
  *
  * New game, share, how to play and the theme were spread over a row under the
  * wordmark, a line of prose describing the level, and a tile above the board
@@ -137,7 +137,7 @@ export function ThemeToggle({ theme }: { readonly theme: ThemeController }) {
  * included — deals a fresh grid at that level.
  *
  * The tick is the whole of it: the line of prose that named the level under
- * the controls went with the rest of the chrome (UX-20).
+ * the controls went with the rest of the chrome (UX-21).
  */
 function NewGameMenu({
   difficulty,
@@ -210,7 +210,7 @@ const SEND_LABELS = {
  * thing. Both live here now, because this is where someone looks when they
  * want to play the board with somebody. The trigger used to print the grid
  * code, which told a player the board's name where a label saying what
- * pressing it does was wanted (UX-20).
+ * pressing it does was wanted (UX-21).
  */
 function ShareMenu({
   inMatch,
@@ -293,6 +293,9 @@ export function Readout({ word, note, tone }: ReadoutProps) {
 interface ActionsProps {
   readonly canHint: boolean;
   readonly canReveal: boolean;
+  /** True when this grid's one reveal has been used, so the button can say so
+      rather than read as broken (PLAY-23). */
+  readonly revealSpent: boolean;
   readonly over: boolean;
   /** In a match there is a Pause; on your own there is nothing to pause (PLAY-19). */
   readonly canPause: boolean;
@@ -306,6 +309,7 @@ interface ActionsProps {
 export function Actions({
   canHint,
   canReveal,
+  revealSpent,
   over,
   canPause,
   onTurn,
@@ -338,7 +342,11 @@ export function Actions({
         id="reveal-button"
         className="btn"
         disabled={!canReveal}
-        title="Trace out one word you have not found, six letters or fewer"
+        title={
+          revealSpent
+            ? 'You have had your one reveal on this grid'
+            : 'Trace out one word you have not found, six letters or fewer — one to a grid'
+        }
         onClick={onReveal}
       >
         Reveal a word

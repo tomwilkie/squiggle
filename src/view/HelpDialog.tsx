@@ -96,7 +96,8 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
           <b className={styles.tag}>Hint</b> reveals one more letter of the word you are closest to.{' '}
           <b className={styles.tag}>Reveal a word</b> traces out a whole word you have missed, as
           long as it is {MAX_REVEAL_LENGTH} letters or fewer — the long ones are the puzzle, so you
-          keep those. Words given to you are marked hollow in the list.
+          keep those. You get one reveal a grid, and the button spends itself. Words given to you
+          are marked hollow in the list.
         </p>
 
         <h3>Playing against someone</h3>
