@@ -276,11 +276,6 @@
   flex-wrap: wrap;
 }
 
-.turnGroup {
-  display: flex;
-  gap: 6px;
-}
-
 .icon {
   font-size: 17px;
   line-height: 1;
