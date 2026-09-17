@@ -47,7 +47,9 @@ letters and the pause long after the table had settled it on coverage. **The tab
 authority**, and the citations read `R37`, `R38` and `R40`. `R44` was taken twice over as well,
 by the amber flash (F30) and by the halving that follows the openings (F29); the two landed
 minutes apart, `scripts/requirements.test.ts` caught the duplicate on `main`, and the scoring
-row moved to `R45`.
+row moved to `R45`. That move collided in turn: the share sheet (F31) had taken `R45` in the
+same few minutes, so the scoring row went on to `R46`. Six branches in flight were each told
+to take the same free number, which is how one collision became three.
 
 [CLAUDE.md](CLAUDE.md) has the rules for keeping all of this true, and for keeping it out of
 the way of concurrent work.

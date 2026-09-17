@@ -23,7 +23,7 @@ export interface MatchState {
    * Word to what help it was found with. It has to come off the log rather
    * than out of local state, because half of it is the *other* player's help
    * and this side never sees their hints — and because what the openings were
-   * showing is a fact about the moment the word went in (R45), which neither
+   * showing is a fact about the moment the word went in (R46), which neither
    * side can reconstruct from a board that has moved on.
    */
   readonly aids: ReadonlyMap<string, Aid>;
