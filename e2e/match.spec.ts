@@ -4,7 +4,7 @@ import { GamePage } from './gamePage';
 /** Starts a match the way a player does, and hands back the invite fragment. */
 async function startMatch(page: Page): Promise<string> {
   await page.goto(`/#${GamePage.code('easy', 4242)}`);
-  await new GamePage(page).ready(GamePage.label('easy', 4242));
+  await new GamePage(page).ready(GamePage.code('easy', 4242));
   await page.click('#share-button');
   await page.click('#start-match');
   await expect(page).toHaveURL(/#[a-z]+-[a-z0-9]+\/[a-z0-9]+$/);
@@ -83,7 +83,7 @@ test('deals a new board and hides it until the other player joins', async ({ bro
   const board = new GamePage(tom);
 
   await tom.goto(`/#${GamePage.code('easy', 4242)}`);
-  await board.ready(GamePage.label('easy', 4242));
+  await board.ready(GamePage.code('easy', 4242));
   // Study the board a while, which is the head start this is here to stop.
   await expect.poll(() => board.clock(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
 
@@ -91,7 +91,9 @@ test('deals a new board and hides it until the other player joins', async ({ bro
   await tom.click('#start-match');
 
   // A match opens a grid neither of them has seen, not the one on screen.
-  await expect(tom.locator('#stat-code')).not.toHaveText(GamePage.label('easy', 4242));
+  await expect(tom.locator('#share-url')).not.toHaveValue(
+    GamePage.fragment(GamePage.code('easy', 4242)),
+  );
   const url = new URL(tom.url()).hash;
   const puzzle = GamePage.puzzleForHash(url);
 

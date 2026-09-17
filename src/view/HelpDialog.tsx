@@ -133,8 +133,9 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
 
         <h3>Sharing a grid</h3>
         <p>
-          Every grid has a code — <code className={styles.code}>{code}</code> — shown beside the
-          board. Click the code to send a link that opens this exact grid, or take it from here:
+          Every grid has a code — <code className={styles.code}>{code}</code> — and it is the end of
+          the address in the bar at the top. Press <b className={styles.tag}>Share</b> to send a
+          link that opens this exact grid, or take it from here:
         </p>
         <div className={styles.row}>
           <input id="share-url" className={styles.field} readOnly value={shareUrl} />
