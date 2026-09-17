@@ -62,9 +62,10 @@ const IDLE: MatchSnapshot = {
  */
 function relayUrl(code: string, room: string): string {
   const configured = import.meta.env.VITE_RELAY_URL;
+  const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const base = configured
     ? configured.replace(/^http/, 'ws').replace(/\/+$/, '')
-    : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
+    : `${scheme}//${window.location.host}`;
   return `${base}${roomPath(code, room)}`;
 }
 

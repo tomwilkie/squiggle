@@ -288,13 +288,12 @@ describe('help that arrives on its own', () => {
 
   it('counts only the words still to find, and fades letters when done with them', () => {
     const before = tileInfo(state);
+    const startsBefore = before.starts.reduce((a, b) => a + b, 0);
     expect(before.spent.some(Boolean)).toBe(false);
-    expect(before.starts.reduce((a, b) => a + b, 0)).toBe(puzzle.required.length);
+    expect(startsBefore).toBe(puzzle.required.length);
 
     const after = tileInfo(playAll(state, [puzzle.required[0]]));
-    expect(after.starts.reduce((a, b) => a + b, 0)).toBe(
-      before.starts.reduce((a, b) => a + b, 0) - 1,
-    );
+    expect(after.starts.reduce((a, b) => a + b, 0)).toBe(startsBefore - 1);
   });
 
   it('counts a word with more than one route once, at its canonical start', () => {

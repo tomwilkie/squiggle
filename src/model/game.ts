@@ -1,5 +1,5 @@
 import { dictionary } from './dictionary';
-import { helpState, maskWord, opening, type HelpTierKey } from './help';
+import { helpState, maskWord, opening, type HelpState, type HelpTierKey } from './help';
 import { turnBy } from './grid';
 import type { Cell, Puzzle, Turns } from './types';
 import type { Aid } from './wire';
@@ -419,7 +419,7 @@ export function countdownLeft(state: GameState, now: number): number {
   return left <= 0 ? 0 : Math.min(COUNTDOWN_SECONDS, Math.ceil(left / 1000));
 }
 
-export function help(state: GameState) {
+export function help(state: GameState): HelpState {
   return helpState(foundCount(state), state.puzzle.required.length, state.status !== 'playing');
 }
 

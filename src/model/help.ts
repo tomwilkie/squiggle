@@ -59,10 +59,9 @@ export const DOT = '•';
 
 /** The masked form of a word: revealed letters, with dots for the rest. */
 export function maskWord(word: string, lead: number, tail: number): string {
+  // At least one letter always stays hidden, however much has been given away.
   const capped = Math.min(tail, Math.max(0, word.length - 1 - lead));
-  return (
-    word.slice(0, lead) +
-    DOT.repeat(Math.max(0, word.length - lead - capped)) +
-    (capped ? word.slice(word.length - capped) : '')
-  );
+  const hidden = Math.max(0, word.length - lead - capped);
+  const ending = capped ? word.slice(word.length - capped) : '';
+  return word.slice(0, lead) + DOT.repeat(hidden) + ending;
 }

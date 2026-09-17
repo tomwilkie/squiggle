@@ -73,7 +73,7 @@ describe('folding the log', () => {
   it('keeps the first claim when the same word arrives twice', () => {
     reset();
     const first = event(TOM, 'exclusive');
-    const second = { ...event(BETH, 'exclusive') };
+    const second = event(BETH, 'exclusive');
     expect(log(first, second).owners.get('exclusive')).toBe(TOM);
   });
 

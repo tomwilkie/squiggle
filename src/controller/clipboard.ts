@@ -87,8 +87,6 @@ function legacyCopy(text: string): boolean {
     field.select();
     field.setSelectionRange(0, text.length);
 
-    // clipboard API is what just failed; this is the fallback for older and
-    // more restricted browsers.
     /* The modern clipboard API is what just failed, so the deprecated call is
        the whole point of this fallback. */
     // eslint-disable-next-line @typescript-eslint/no-deprecated
