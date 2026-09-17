@@ -47,9 +47,10 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
             can still use it for bonus words, but the list is done with it.
           </li>
           <li>
-            Stuck staring at it? Turn the board with ↺ and ↻ (or <b className={styles.tag}>[</b> and{' '}
-            <b className={styles.tag}>]</b>) — the letters stay upright, but words you kept missing
-            downwards start reading across.
+            Stuck staring at it? Turn the board with ↻ (or <b className={styles.tag}>]</b>) —
+            shift-click the button, or press <b className={styles.tag}>[</b>, to turn it back. The
+            letters stay upright all the way round, but words you kept missing downwards start
+            reading across.
           </li>
         </ul>
 

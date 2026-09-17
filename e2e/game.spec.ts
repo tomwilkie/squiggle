@@ -124,6 +124,34 @@ test.describe('tracing', () => {
     await page.mouse.up();
   });
 
+  test('joins the letters with a line drawn off the size of the tiles', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('expert', SEED);
+    const [topLeft, , , bottomRight] = squareOfFour(puzzle);
+    const start = await game.tile(topLeft).boundingBox();
+    const end = await game.tile(bottomRight).boundingBox();
+    if (!start || !end) throw new Error('no tiles');
+
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2);
+    const line = await page.evaluate(() => {
+      const tile = document.querySelector<HTMLElement>('[data-cell]:not([data-lit])');
+      const polyline = document.querySelector('[data-trace] polyline');
+      if (!tile || !polyline) return null;
+      return {
+        tile: tile.offsetWidth,
+        stroke: Number.parseFloat(getComputedStyle(polyline).strokeWidth),
+      };
+    });
+    await page.mouse.up();
+    if (!line) throw new Error('no line');
+    // Fat enough to read as a joined-up path: 0.3 of the tile it runs between,
+    // never below the 11px it used to be at every size, and never above the
+    // 20px where a diagonal starts eating the tiles it passes.
+    expect(line.stroke).toBeCloseTo(Math.min(20, Math.max(11, line.tile * 0.3)), 1);
+  });
+
   test('lights only the word just found', async ({ page }) => {
     const game = new GamePage(page);
     const puzzle = await game.open('medium', SEED);
@@ -156,8 +184,59 @@ test.describe('turning the board', () => {
     await game.type(puzzle.required[0]);
     await game.expectFound(1, puzzle.required.length);
 
+    // Shift-click is the only way back: there is one turn button, not a pair.
     await game.turn('left');
     expect(await game.boardLetters()).toBe(upright);
+  });
+
+  test('offers one button, with the way back on the label', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    const button = page.locator('#turn-button');
+    await expect(button).toHaveCount(1);
+    await expect(button).toHaveAttribute('aria-label', /shift-click/i);
+    await expect(button).toHaveAttribute('title', /shift-click/i);
+  });
+
+  test('carries the letters round upright instead of flipping them at the end', async ({
+    page,
+  }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    /* The turn is started inside the page so sampling begins on the first
+       frame of the animation rather than a round trip later. */
+    const frames = await page.evaluate<{ stage: number; letter: number }[]>(async () => {
+      const angleOf = (element: Element) =>
+        (() => {
+          const m = new DOMMatrixReadOnly(getComputedStyle(element).transform);
+          return (Math.atan2(m.b, m.a) * 180) / Math.PI;
+        })();
+      const tile = document.querySelector('[data-cell]');
+      if (!tile) throw new Error('no tiles');
+      const stage = tile.parentElement?.parentElement;
+      if (!stage) throw new Error('no stage');
+      const out: { stage: number; letter: number }[] = [];
+      const started = performance.now();
+      document.querySelector<HTMLElement>('#turn-button')?.click();
+      await new Promise<void>((done) => {
+        const tick = () => {
+          const spin = angleOf(stage);
+          // What the eye sees of the glyph: the stage's turn plus the tile's own.
+          out.push({ stage: spin, letter: spin + angleOf(tile) });
+          if (performance.now() - started < 320) requestAnimationFrame(tick);
+          else done();
+        };
+        requestAnimationFrame(tick);
+      });
+      return out;
+    });
+
+    // The board really does turn...
+    expect(Math.max(...frames.map((f) => Math.abs(f.stage)))).toBeGreaterThan(45);
+    // ...while every letter rides it out upright, so nothing snaps at the end.
+    const worst = Math.max(...frames.map((f) => Math.abs(f.letter)));
+    expect(worst).toBeLessThan(1);
   });
 });
 
@@ -526,7 +605,7 @@ test.describe('every difficulty', () => {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
     expect(await overflow()).toBeLessThanOrEqual(0);
-    await page.click('#turn-right');
+    await page.click('#turn-button');
     await page.waitForTimeout(150);
     expect(await overflow()).toBeLessThanOrEqual(0);
   });

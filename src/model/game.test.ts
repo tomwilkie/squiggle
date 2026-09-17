@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   bonusSlots,
+  canHint,
   createGame,
   elapsedSeconds,
   foundCount,
@@ -59,6 +60,20 @@ describe('a find the relay confirmed (R30)', () => {
 
   it('does not mark their reveal as yours', () => {
     expect(claimed(puzzle.required[0], false, 'given').given.size).toBe(0);
+  });
+
+  it('lands a bonus word as a bonus, whoever claimed it', () => {
+    const bonus = [...puzzle.bonus][0];
+    expect(claimed(bonus, true).bonusFound.has(bonus)).toBe(true);
+    expect(claimed(bonus, true).feedback?.outcome).toBe('bonus');
+    const theirs = claimed(bonus, false);
+    expect(theirs.bonusFound.has(bonus)).toBe(true);
+    expect(theirs.feedback?.outcome).toBe('taken');
+    expect(theirs.found.size).toBe(0);
+  });
+
+  it('ignores an index this grid does not have', () => {
+    expect(claimed('notaword', true)).toBe(state);
   });
 
   it('changes nothing for a word already in', () => {
@@ -172,6 +187,12 @@ describe('help you ask for', () => {
     expect(slotFor(next, word).kind).toBe('given');
   });
 
+  it('offers a hint while there is a word left, and not once the grid is over', () => {
+    expect(canHint(state)).toBe(true);
+    expect(canHint(gameReducer(state, { type: 'giveUp', now: T0 }))).toBe(false);
+    expect(canHint(playAll(state, puzzle.required))).toBe(false);
+  });
+
   it('shows every word once you give up', () => {
     const over = gameReducer(state, { type: 'giveUp', now: T0 });
     expect(slotFor(over, puzzle.required[0]).kind).toBe('exposed');
@@ -261,6 +282,15 @@ describe('snapshots', () => {
     expect(slotGroups(restored).map((g) => g.found)).toEqual(slotGroups(state).map((g) => g.found));
   });
 
+  it('keep a revealed word marked as revealed, so it still reports separately', () => {
+    const state = createGame(puzzle, T0);
+    const word = revealableWords(state)[0];
+    const revealed = gameReducer(state, { type: 'reveal', word, now: T0 });
+    const restored = restoreGame(puzzle, toSnapshot(revealed, T0), T0);
+    expect([...restored.given]).toEqual([word]);
+    expect(slotFor(restored, word).kind).toBe('given');
+  });
+
   it('remember that a grid was given up on', () => {
     const over = gameReducer(createGame(puzzle, T0), { type: 'giveUp', now: T0 });
     expect(restoreGame(puzzle, toSnapshot(over, T0), T0).status).toBe('gaveUp');
@@ -269,6 +299,16 @@ describe('snapshots', () => {
   it('do not re-announce help that was already unlocked', () => {
     const restored = restoreGame(puzzle, toSnapshot(createGame(puzzle, T0), T0), T0);
     expect([...restored.helpSeen].sort()).toEqual(['opens', 'starts', 'uses']);
+  });
+});
+
+describe('an announcement', () => {
+  it('is marked seen once, and stays seen as the next tier arrives', () => {
+    const state = createGame(puzzle, T0);
+    const starts = gameReducer(state, { type: 'helpSeen', keys: ['starts'] });
+    expect([...starts.helpSeen]).toEqual(['starts']);
+    const both = gameReducer(starts, { type: 'helpSeen', keys: ['uses'] });
+    expect([...both.helpSeen].sort()).toEqual(['starts', 'uses']);
   });
 });
 

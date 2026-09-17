@@ -47,6 +47,46 @@
   }
 }
 
+/* Each tile unwinds the stage's rotation about its own centre, so a tile is
+   carried round the arc without spinning. A square looks the same at 0° and
+   90°, but a letter does not: turning the stage alone left every glyph lying on
+   its side at the end of the animation and flipping upright in a single frame
+   as the tiles were relaid (R36). The keyframe offsets and the timing function
+   match .stage exactly, so the two rotations cancel at every instant and the
+   letters — and the corner counts, which are pseudo-elements of the tile — stay
+   upright all the way round and are already in place when the relay lands. */
+.turnClockwise .tile {
+  animation: unturn-cw 0.32s cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+.turnAnticlockwise .tile {
+  animation: unturn-acw 0.32s cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+@keyframes unturn-cw {
+  0% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-45deg);
+  }
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+@keyframes unturn-acw {
+  0% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(45deg);
+  }
+  100% {
+    transform: rotate(90deg);
+  }
+}
+
 .board {
   position: relative;
   display: grid;
@@ -166,7 +206,9 @@
 }
 
 /* The line sits behind the tiles, so what shows is the bit bridging the gaps
-   between them — bold enough to read as one joined-up path. */
+   between them — fat enough to read as one joined-up path rather than a wire
+   between squares (R36). The width is set on the element from the tile it is
+   drawn between; the value here is only a fallback. */
 .trace {
   position: absolute;
   inset: 0;
@@ -178,7 +220,7 @@
 .trace polyline {
   fill: none;
   stroke: var(--trace);
-  stroke-width: 11;
+  stroke-width: var(--trace-width, 20px);
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.85;
