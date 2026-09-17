@@ -137,7 +137,9 @@ test.describe('tracing', () => {
     await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2);
     const line = await page.evaluate(() => {
       const tile = document.querySelector<HTMLElement>('[data-cell]:not([data-lit])');
-      const polyline = document.querySelector('[data-trace] polyline');
+      // Two lines share the svg — yours and the other player's — so this asks
+      // for yours by name rather than taking whichever is painted first.
+      const polyline = document.querySelector('[data-trace] polyline[data-line="own"]');
       if (!tile || !polyline) return null;
       return {
         tile: tile.offsetWidth,

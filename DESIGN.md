@@ -752,7 +752,7 @@ Three details worth naming:
   rules said as much about the first cut of it, which did copy.
 - **Tiles carry `data-` attributes for their state** (`data-lit`, `data-flash`, `data-spent`,
   `data-starts`, `data-uses`, `data-rival`), and the svg the joining line is drawn in carries
-  `data-trace`. CSS module class names are hashed, so tests need something
+  `data-trace`, with a `data-line` of `own` or `rival` on each of the two polylines inside it. CSS module class names are hashed, so tests need something
   stable to hold, and the counts have to be attributes anyway to be drawn by `::before` and
   `::after` without landing in the tile's text content. The same reasoning puts `data-status` on
   the scoreboard, and `data-paused` on the play area with `data-paused-by` and `data-can-resume`

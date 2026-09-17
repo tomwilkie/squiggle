@@ -128,16 +128,15 @@ test('lets a player who is stood up play the board on their own', async ({ brows
 });
 
 test("the other player's word plays itself out on your board", async ({ browser }) => {
-  const puzzle = GamePage.puzzleFor('easy', 90210);
   const [a, b] = [await browser.newContext(), await browser.newContext()];
   const [tom, beth] = [await a.newPage(), await b.newPage()];
 
-  await tom.goto(`/#${GamePage.code('easy', 90210)}`);
-  await new GamePage(tom).ready(GamePage.label('easy', 90210));
-  await tom.click('#share-button');
-  await tom.click('#start-match');
+  // Starting a match deals a fresh grid (R41), so the board is read back from
+  // the page rather than being the one this spec opened.
+  const url = await startMatch(tom);
+  const puzzle = GamePage.puzzleForHash(url);
 
-  await beth.goto(`/${new URL(tom.url()).hash}`);
+  await beth.goto(`/${url}`);
   await expect(tom.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
   await expect(beth.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
 
@@ -159,7 +158,7 @@ test("the other player's word plays itself out on your board", async ({ browser 
   /* A reload is handed the whole round as history, and animates none of it: a
      phone coming back from being locked must not replay the match. */
   await tom.reload();
-  await new GamePage(tom).ready(GamePage.label('easy', 90210));
+  await new GamePage(tom).ready();
   await expect(tom.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
   await expect(tom.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([word]);
   await tom.waitForTimeout(800);
@@ -167,17 +166,15 @@ test("the other player's word plays itself out on your board", async ({ browser 
 });
 
 test('pausing hides the board for both, and only the pauser can lift it', async ({ browser }) => {
-  const puzzle = GamePage.puzzleFor('easy', 4242);
   const [a, b] = [await browser.newContext(), await browser.newContext()];
   const [tom, beth] = [await a.newPage(), await b.newPage()];
 
-  await tom.goto(`/#${GamePage.code('easy', 4242)}`);
-  await new GamePage(tom).ready(GamePage.label('easy', 4242));
-  await tom.click('#share-button');
-  await tom.click('#start-match');
-  await expect(tom).toHaveURL(/\/[a-z0-9]+$/);
+  // Starting a match deals a fresh grid (R41), so which board this is has to
+  // come from the page afterwards rather than being picked by the spec.
+  const url = await startMatch(tom);
+  const puzzle = GamePage.puzzleForHash(url);
 
-  await beth.goto(`/${new URL(tom.url()).hash}`);
+  await beth.goto(`/${url}`);
   await expect(beth.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
   await new GamePage(beth).ready();
 

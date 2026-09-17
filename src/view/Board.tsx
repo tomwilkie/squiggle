@@ -183,8 +183,8 @@ export function Board({
           data-trace=""
           style={{ ['--trace-width' as string]: `${String(stroke)}px` }}
         >
-          <polyline className={styles.rivalLine} points={rivalPoints} />
-          <polyline points={points} />
+          <polyline className={styles.rivalLine} data-line="rival" points={rivalPoints} />
+          <polyline data-line="own" points={points} />
         </svg>
       </div>
       <Toast message={toast} />
