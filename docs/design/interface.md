@@ -89,7 +89,7 @@ viewer states (explicit light, explicit dark, and the unstamped system default).
 **The serif dresses the wordmark and nothing else (UX-20).** It had spread to the status head of
 a finished board, the countdown, the waiting screen, the paused board and the help dialog's
 heading, so the screen carried two voices where it wanted one and the serif had stopped saying
-anything by being everywhere. All five take `--font-ui` now, and `--font-display` is left
+anything by being everywhere. Each of those takes `--font-ui` now, and `--font-display` is left
 defining one rule, with a comment beside the token saying which. **The word chips and the grid
 code keep the monospace `--font-slot`, and that is a decision rather than a leftover**: a slot
 prints a word still to be found as a dotted mask, and the dots line up under a fixed-width face
