@@ -14,7 +14,12 @@ export const MAX_REVEAL_LENGTH = 6;
 export const COUNTDOWN_MS = 5000;
 export const COUNTDOWN_SECONDS = COUNTDOWN_MS / 1000;
 
-export type GameStatus = 'playing' | 'cleared' | 'gaveUp';
+/**
+ * How a board ended. `gaveUp` is the player at this screen giving up, on their
+ * own or by conceding a match; `conceded` is the other player having done it,
+ * which ends this board too and hands it the match (PLAY-26).
+ */
+export type GameStatus = 'playing' | 'cleared' | 'gaveUp' | 'conceded';
 
 export type SubmitOutcome =
   | 'found'
@@ -121,6 +126,15 @@ export type GameAction =
   | { readonly type: 'reveal'; readonly word: string; readonly now: number }
   | { readonly type: 'turn'; readonly direction: 1 | -1 }
   | { readonly type: 'giveUp'; readonly now: number }
+  /**
+   * The relay's word on a concession, which is how a match ends when somebody
+   * gives up (PLAY-26). `mine` is whether it was this player who gave up: their
+   * board reads as given up on and the other player's as won. `now` is when it
+   * was conceded *by this device's clock*, counted back from how long ago the
+   * relay said it was, so a player who rejoins to a finished match reads the
+   * time the match took rather than the time they were away.
+   */
+  | { readonly type: 'conceded'; readonly mine: boolean; readonly now: number }
   | { readonly type: 'helpSeen'; readonly keys: readonly HelpTierKey[] };
 
 export interface GameSnapshot {
@@ -344,6 +358,21 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         status: 'gaveUp',
         elapsed: elapsedSeconds(state, action.now),
         runningSince: null,
+        countdownUntil: null,
+      };
+
+    case 'conceded':
+      if (state.status !== 'playing') return state;
+      /* Both boards end, and the list opens on both of them: the match is
+         over, so there is nothing left for either player to hunt (PLAY-26). A
+         pause goes with it, because a board behind the pause panel has ended
+         where nobody can see that it has. */
+      return {
+        ...state,
+        status: action.mine ? 'gaveUp' : 'conceded',
+        elapsed: elapsedSeconds(state, action.now),
+        runningSince: null,
+        pausedSince: null,
         countdownUntil: null,
       };
 

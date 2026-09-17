@@ -481,3 +481,66 @@ test('marks your own tally tile out in the accent, in both themes', async ({ bro
     }
   }
 });
+
+/* Giving up in a match concedes it: play ends on both boards and the match goes
+   to the player who did not press it, whatever the scores stood at (PLAY-26).
+   Both screens are driven here because the whole point of the change is that
+   the other player is told. */
+test('concedes the match when one of the players gives up', async ({ browser }) => {
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
+
+  const url = await startMatch(tomBoard);
+  const puzzle = GamePage.puzzleForHash(url);
+  await beth.goto(`/${url}`);
+  await tomBoard.ready();
+  await bethBoard.ready();
+
+  // Tom takes a word, so the player about to give up is the one in the lead.
+  const word = puzzle.required[0];
+  await tomBoard.type(word);
+  await expect(beth.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([word]);
+
+  /* The button says what it costs and asks twice: the first press arms it and
+     changes nothing on either board. */
+  const giveUp = tom.locator('#giveup-button');
+  await giveUp.click();
+  await expect(giveUp).toHaveAttribute('data-arming', 'yes');
+  await expect(giveUp).toHaveText('Concede the match?');
+  await expect(tom.locator('#finish')).toHaveCount(0);
+  await expect(beth.locator('#finish')).toHaveCount(0);
+
+  await giveUp.click();
+
+  // Both boards end, and both lists open: there is nothing left to hunt.
+  for (const page of [tom, beth]) {
+    await expect(page.locator('#status-panel')).toContainText('Grid revealed');
+    await expect(page.locator('[data-slot="exposed"]')).toHaveCount(puzzle.required.length - 1);
+  }
+
+  // The win goes to whoever did not give up, though they were behind on points.
+  const [his, hers] = [tom.locator('#finish'), beth.locator('#finish')];
+  await expect(his).toHaveAttribute('data-result', 'lost');
+  await expect(his).toHaveAttribute('data-how', 'conceded');
+  await expect(hers).toHaveAttribute('data-result', 'won');
+  await expect(hers).toHaveAttribute('data-how', 'conceded');
+  await expect(his).toContainText('They win');
+  await expect(his).toContainText('You gave up');
+  await expect(hers).toContainText('You win');
+  await expect(hers).toContainText('They gave up');
+  const won = Number(await beth.locator('#tally-you').getAttribute('data-score'));
+  const lost = Number(await beth.locator('#tally-them').getAttribute('data-score'));
+  // Beth won it on the concession rather than on the points.
+  expect(won).toBeLessThan(lost);
+
+  // Neither board takes another word after it.
+  await bethBoard.type(puzzle.required[1]);
+  await expect(beth.locator('[data-slot="found"]')).toHaveCount(1);
+
+  /* And a player who comes back comes back to a match that is over, the way
+     they come back to a paused one: the relay holds the concession. */
+  await beth.reload();
+  await expect(beth.locator('#finish')).toHaveAttribute('data-result', 'won');
+  await expect(beth.locator('#status-panel')).toContainText('Grid revealed');
+  await expect(beth.locator('#countdown')).toHaveCount(0);
+});

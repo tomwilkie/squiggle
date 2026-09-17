@@ -10,6 +10,7 @@ import { matchOpen } from '../model/match';
 import { roomPath, type Claim, type MatchEvent, type PlayerId } from '../model/wire';
 import {
   MatchSocket,
+  type ConcessionSnapshot,
   type MatchSnapshot,
   type MatchStatus,
   type PauseSnapshot,
@@ -32,6 +33,8 @@ export interface MatchController {
   readonly history: number;
   /** The pause the relay says is on, in local terms, or null (PLAY-19). */
   readonly pause: PauseSnapshot | null;
+  /** Who gave up and when, once somebody has, in local terms (PLAY-26). */
+  readonly conceded: ConcessionSnapshot | null;
   claim: (claim: Claim) => void;
   /**
    * Both go to the relay and wait: it decides, and the board hides or comes
@@ -39,6 +42,8 @@ export interface MatchController {
    */
   askToPause: () => void;
   askToResume: () => void;
+  /** Tells the other player the match is theirs (PLAY-26). */
+  concede: () => void;
 }
 
 const IDLE: MatchSnapshot = {
@@ -47,6 +52,7 @@ const IDLE: MatchSnapshot = {
   events: [],
   history: 0,
   pause: null,
+  conceded: null,
 };
 
 /**
@@ -101,9 +107,11 @@ export function useMatch(code: string, room: string | null): MatchController {
       events: snapshot.events,
       history: snapshot.history,
       pause: snapshot.pause,
+      conceded: snapshot.conceded,
       claim: (claim: Claim) => socket?.claim(claim),
       askToPause: () => socket?.pause(),
       askToResume: () => socket?.resume(),
+      concede: () => socket?.concede(),
     }),
     [socket, snapshot, me],
   );

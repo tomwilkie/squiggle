@@ -600,6 +600,88 @@ describe('a paused match (PLAY-19)', () => {
   });
 });
 
+describe('a conceded match (PLAY-26)', () => {
+  const concede = (state: GameState, mine: boolean, now: number) =>
+    gameReducer(state, { type: 'conceded', mine, now });
+
+  it("ends the conceder's own board the way giving up on your own does", () => {
+    const played = play(createGame(puzzle, T0), puzzle.required[0]);
+    const over = concede(played, true, T0 + 5000);
+    expect(over.status).toBe('gaveUp');
+    expect(over.runningSince).toBeNull();
+    expect(slotFor(over, puzzle.required[1]).kind).toBe('exposed');
+  });
+
+  it("ends the other player's board too, and marks it as theirs to win", () => {
+    const over = concede(createGame(puzzle, T0), false, T0 + 5000);
+    expect(over.status).toBe('conceded');
+    expect(over.runningSince).toBeNull();
+    // The list opens for the winner as well: the match is over for both.
+    expect(slotFor(over, puzzle.required[0]).kind).toBe('exposed');
+  });
+
+  it('stops the clock where the concession landed, not where it was heard', () => {
+    /* The relay says how long ago it was conceded rather than when, so a
+       player who rejoins to a conceded match reads the time the match took. */
+    const over = concede(createGame(puzzle, T0), false, T0 + 5000);
+    expect(elapsedSeconds(over, T0 + 600_000)).toBe(5);
+  });
+
+  it('takes no word and no reveal afterwards, on either side', () => {
+    const word = puzzle.required[0];
+    for (const mine of [true, false]) {
+      const over = concede(createGame(puzzle, T0), mine, T0 + 1000);
+      expect(play(over, word, T0 + 2000)).toBe(over);
+      expect(gameReducer(over, { type: 'reveal', word, now: T0 + 2000 })).toBe(over);
+      expect(canReveal(over)).toBe(false);
+    }
+  });
+
+  it('lifts a pause it arrives into, so neither board is left behind the panel', () => {
+    const paused = pause(createGame(puzzle, T0), T0 + 1000);
+    const over = concede(paused, false, T0 + 2000);
+    expect(over.status).toBe('conceded');
+    expect(over.pausedSince).toBeNull();
+    // And the clock still reads to the pause, which is where play stopped.
+    expect(elapsedSeconds(over, T0 + 600_000)).toBe(1);
+  });
+
+  it('cancels a countdown: there is nothing left to count in', () => {
+    const counting = clock(
+      gameReducer(createGame(puzzle, T0), {
+        type: 'clock',
+        running: false,
+        countdown: false,
+        now: T0,
+      }),
+      true,
+      T0,
+      true,
+    );
+    const over = concede(counting, false, T0 + 1000);
+    expect(over.countdownUntil).toBeNull();
+    expect(countdownLeft(over, T0 + 1000)).toBe(0);
+  });
+
+  it('changes nothing on a board that has already finished', () => {
+    const cleared = playAll(createGame(puzzle, T0), puzzle.required);
+    expect(concede(cleared, false, T0 + 1000)).toBe(cleared);
+    const gone = gameReducer(createGame(puzzle, T0), { type: 'giveUp', now: T0 });
+    expect(concede(gone, false, T0 + 1000)).toBe(gone);
+  });
+
+  it('is the relay talking, so the developer menu cannot step back over it (ARCH-3)', () => {
+    const history = historyReducer(createHistory(createGame(puzzle, T0)), {
+      type: 'conceded',
+      mine: false,
+      now: T0 + 1000,
+    });
+    expect(history.present.status).toBe('conceded');
+    expect(history.past).toEqual([]);
+    expect(canUndo(history)).toBe(false);
+  });
+});
+
 /* A match counts itself in when it starts and when a pause lifts, so neither
    player is handed a board they were not looking at (PLAY-22). */
 describe('the countdown a match opens behind (PLAY-22)', () => {

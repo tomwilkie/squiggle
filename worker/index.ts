@@ -20,6 +20,7 @@ import {
   ROOM_FULL,
   isClientMessage,
   isPlayerId,
+  type Concession,
   type MatchEvent,
   type Pause,
   type PlayerId,
@@ -36,6 +37,7 @@ export interface Env {
 const EVENT_PREFIX = 'e:';
 const PLAYERS_KEY = 'players';
 const PAUSE_KEY = 'pause';
+const CONCEDED_KEY = 'conceded';
 
 /**
  * A pause as the room holds it: who, and when it started by the relay's own
@@ -49,12 +51,26 @@ interface Paused {
   readonly at: number;
 }
 
+/**
+ * A concession as the room holds it: who gave up, and when by the relay's own
+ * clock (PLAY-26). Room state like a pause rather than an event, and for the same
+ * reason — the log is the record of who found what, replayed to work out the
+ * score, and a concession is one fact about the match that comes once and
+ * stays. It ends the match for both players, so nothing the room is told after
+ * it changes anything.
+ */
+interface Conceded {
+  readonly by: PlayerId;
+  readonly at: number;
+}
+
 const eventKey = (seq: number) => `${EVENT_PREFIX}${String(seq).padStart(8, '0')}`;
 
 export class Room implements DurableObject {
   private log: MatchEvent[] = [];
   private players: PlayerId[] = [];
   private paused: Paused | null = null;
+  private conceded: Conceded | null = null;
   private seq = 0;
 
   constructor(
@@ -70,6 +86,8 @@ export class Room implements DurableObject {
       this.log = [...stored.values()].sort((a, b) => a.seq - b.seq);
       this.players = (await ctx.storage.get<PlayerId[]>(PLAYERS_KEY)) ?? [];
       this.paused = (await ctx.storage.get<Paused>(PAUSE_KEY)) ?? null;
+      // A match conceded before the room dozed off is still conceded (PLAY-26).
+      this.conceded = (await ctx.storage.get<Conceded>(CONCEDED_KEY)) ?? null;
       this.seq = this.log.at(-1)?.seq ?? 0;
     });
   }
@@ -87,6 +105,12 @@ export class Room implements DurableObject {
   private pauseState(now = Date.now()): Pause | null {
     if (!this.paused) return null;
     return { by: this.paused.by, forMs: Math.max(0, now - this.paused.at), graceMs: this.graceMs };
+  }
+
+  /** The concession as it goes on the wire: how long ago, never when (PLAY-26). */
+  private concession(now = Date.now()): Concession | null {
+    if (!this.conceded) return null;
+    return { by: this.conceded.by, forMs: Math.max(0, now - this.conceded.at) };
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -129,6 +153,9 @@ export class Room implements DurableObject {
       // A player who dropped mid-pause comes back to a paused board, and to
       // the same pause: whose it is, and how long it has run (PLAY-19).
       pause: this.pauseState(),
+      // And one who dropped before a concession comes back to a match that is
+      // over, rather than to a board nobody else is playing (PLAY-26).
+      conceded: this.concession(),
     });
     this.broadcast({ type: 'players', players: this.players }, server);
 
@@ -148,6 +175,21 @@ export class Room implements DurableObject {
 
     const player = this.ctx.getTags(ws)[0];
     if (!player) return;
+
+    // A conceded match is over, and nothing changes it: whatever arrives, the
+    // sender is told the concession rather than ignored (PLAY-26). This is ahead
+    // of everything else so that a second concession is the no-op a second
+    // pause is, and its sender learns whose the match was.
+    const conceded = this.concession();
+    if (conceded) {
+      send(ws, { type: 'conceded', conceded });
+      return;
+    }
+
+    if (parsed.type === 'concede') {
+      await this.concede(player);
+      return;
+    }
 
     if (parsed.type === 'pause' || parsed.type === 'resume') {
       await this.setPause(ws, player, parsed.type === 'pause');
@@ -220,6 +262,22 @@ export class Room implements DurableObject {
     this.paused = null;
     await this.ctx.storage.delete(PAUSE_KEY);
     this.broadcast({ type: 'pause', pause: null });
+  }
+
+  /**
+   * Giving up, which in a match concedes it (PLAY-26).
+   *
+   * The relay decides this the way it decides a pause: two players conceding
+   * inside a round trip is the same problem as two claiming one word, and the
+   * object being single-threaded is the answer to all three. The first message
+   * in is the concession, and both screens are told the same one — the other
+   * player has won, and the sender's own board has already ended.
+   */
+  private async concede(player: PlayerId): Promise<void> {
+    this.conceded = { by: player, at: Date.now() };
+    await this.ctx.storage.put(CONCEDED_KEY, this.conceded);
+    const conceded = this.concession();
+    if (conceded) this.broadcast({ type: 'conceded', conceded });
   }
 
   webSocketClose(ws: WebSocket, code: number, reason: string): void {

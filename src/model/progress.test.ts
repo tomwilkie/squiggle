@@ -71,7 +71,9 @@ describe('progress on your own', () => {
   });
 
   it('has no standing to give: there is nobody to beat', () => {
-    expect(standing(progress(fresh(), null))).toBeNull();
+    expect(standing(progress(fresh(), null), 'cleared')).toBeNull();
+    // Not even when the board was given up on, which is a solo grid revealed.
+    expect(standing(progress(fresh(), null), 'gaveUp')).toBeNull();
   });
 });
 
@@ -135,7 +137,7 @@ describe('progress in a match', () => {
 
     expect(reading.shares).toHaveLength(1);
     expect(reading.shares[0]).toMatchObject({ player: TOM, mine: true, words: 0 });
-    expect(standing(reading)).toBeNull();
+    expect(standing(reading, 'cleared')).toBeNull();
   });
 
   it('says who is ahead on the scores rather than on the word counts', () => {
@@ -146,18 +148,54 @@ describe('progress in a match', () => {
 
     // One word each, so only the curve can separate them.
     const state = log(event(TOM, short), event(BETH, long));
-    expect(standing(progress(fresh(), inMatch(state, TOM)))).toBe('lost');
-    expect(standing(progress(fresh(), inMatch(state, BETH)))).toBe('won');
+    expect(standing(progress(fresh(), inMatch(state, TOM)), 'cleared')).toEqual({
+      how: 'cleared',
+      result: 'lost',
+    });
+    expect(standing(progress(fresh(), inMatch(state, BETH)), 'cleared')).toEqual({
+      how: 'cleared',
+      result: 'won',
+    });
+  });
+
+  it('names nobody while the board is still being played', () => {
+    const state = log(event(TOM, puzzle.required[0]));
+    expect(standing(progress(fresh(), inMatch(state, BETH)), 'playing')).toBeNull();
+  });
+
+  it('gives a conceded match to the other player, whatever the scores say (PLAY-26)', () => {
+    const byLength = [...puzzle.required].sort((a, b) => a.length - b.length);
+    const long = byLength[byLength.length - 1];
+    // Tom is the only one who has found anything, and Tom is the one giving up.
+    const state = log(event(TOM, long));
+
+    expect(standing(progress(fresh(), inMatch(state, TOM)), 'gaveUp')).toEqual({
+      how: 'conceded',
+      result: 'lost',
+    });
+    expect(standing(progress(fresh(), inMatch(state, BETH)), 'conceded')).toEqual({
+      how: 'conceded',
+      result: 'won',
+    });
+    // The scores are still printed, and still say who was ahead of whom.
+    const [mine] = progress(fresh(), inMatch(state, TOM)).shares;
+    expect(mine.score).toBeGreaterThan(0);
   });
 
   it('calls it a draw when the two scores meet, an empty board included', () => {
-    expect(standing(progress(fresh(), inMatch(emptyMatch)))).toBe('drawn');
+    expect(standing(progress(fresh(), inMatch(emptyMatch)), 'cleared')).toEqual({
+      how: 'cleared',
+      result: 'drawn',
+    });
 
     const first = puzzle.required[0];
     const twin = puzzle.required.find((word) => word !== first && word.length === first.length);
     if (!twin) throw new Error('this grid has no second word of that length');
 
     const state = log(event(TOM, first), event(BETH, twin));
-    expect(standing(progress(fresh(), inMatch(state)))).toBe('drawn');
+    expect(standing(progress(fresh(), inMatch(state)), 'cleared')).toEqual({
+      how: 'cleared',
+      result: 'drawn',
+    });
   });
 });

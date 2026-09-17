@@ -325,8 +325,8 @@ then; UX-21 moved the way in up to the wordmark's row as **Share** and took the 
 cleared_ or _Grid revealed_, in the display face, and a line under the tiles says what it
 cost: on your own, every word and the time it took, with any revealed words and bonus words
 named. Giving up says how many you had and points at the list, which is where the rest of the
-words are. A match ends on the scores instead, so it ends on a banner naming the winner rather
-than a line — see _Who won_ (UX-22).
+words are. A match ends on a banner naming the winner rather than a line, whether the board was
+cleared or one of them gave up on it (PLAY-26) — see _Who won_ (UX-22).
 
 **The relay's own news has moved here too.** _Connecting_, a room that already has two players
 and a dropped socket were the scoreboard's lines. The waiting screen still carries all four
@@ -556,16 +556,25 @@ belongs to neither player; all three are a 2px edge and the heading's colour aga
 ordinary panel, so nothing rests on a hue a player cannot tell apart, in either theme. It is
 the same rule the segments and the tiles are drawn by (UX-19).
 
-**Only a cleared match gets one.** Giving up keeps the line it had, because the standing it
-would declare is not one: a give-up stops the board of whoever pressed it and nothing goes
-over the relay, so the other player is still playing. A solo board is untouched — `standing`
-in `model/progress.ts` returns null for one player, which is what the panel switches on, so a
-match whose second player never arrived reads as the solo game it turned into.
+**Every finished match gets one, cleared or conceded** (PLAY-26). A cleared board is settled on
+the points, and the small line under the verdict prints them. A match somebody gave up on is
+settled by the concession however the points stood, so the line says which of them gave up and
+leaves the scores to the tiles, where both of them are anyway. A solo board is untouched —
+`standing` in `model/progress.ts` returns null for one player, which is what the panel switches
+on, so a match whose second player never arrived reads as the solo game it turned into.
+
+**It used to decline a give-up, and that has been reversed** (PLAY-26). The rule was that a
+banner belonged to a cleared board alone, because a give-up stopped the board of whoever
+pressed it, sent nothing over the relay and left the other player playing — so there was no
+standing to declare. That was a holding position pending the rules decision rather than a rule
+of its own, and the decision went the other way: giving up in a match concedes it, so it has a
+winner and the banner names them.
 
 The banner is `#finish`, the element the line it replaces used, and carries `data-result` of
-`won`, `lost` or `drawn`: the class names are hashed, and `e2e/match.spec.ts` clears a board
-between two browsers and reads the result off both screens. The scores it prints are the
-tiles' own `data-score` (UX-19).
+`won`, `lost` or `drawn` with `data-how` of `cleared` or `conceded` beside it: the class names
+are hashed, and `e2e/match.spec.ts` clears a board between two browsers, gives another one up,
+and reads the result off both screens. The scores it prints are the tiles' own `data-score`
+(UX-19).
 
 ## What a word means (UX-23)
 
