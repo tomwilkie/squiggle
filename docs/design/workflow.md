@@ -17,6 +17,7 @@ workflow live here — see [DESIGN.md](../../DESIGN.md) for the other three tabl
 | R28 | The site answers on a domain of its own, `squiggle.cmp.mov`, and the README sends a reader there                 | F16    |
 | R33 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                      | F19    |
 | R36 | Test coverage is measured, and a check stops it slipping                                                         | F23    |
+| R43 | The prose has a house style of its own, written down where it will be read                                       | F28    |
 
 ## Building
 
@@ -350,6 +351,32 @@ it, so the change that was asked for was reasoned about but never executed. `cla
 deliberately _not_ pre-installed — `npx playwright install chromium` is one allowed command away
 on the runs that change behaviour, and a 174MB download is not worth paying on the ones that
 answer a question.
+
+## House style (R43)
+
+The documents have a voice, and until now it lived only in the documents. It is written down in
+the `docs-style` skill (`.claude/skills/docs-style/SKILL.md`), where an agent picks it up without
+being told and a person can argue with it in review.
+
+It is [Google's developer documentation style guide](https://developers.google.com/style)
+adapted, rather than a style invented here: second person, present tense, active voice with the
+actor named, the condition before the instruction, sentence-case headings, no `easy` or `simply`,
+no directional language, and link text that says where it goes. The adaptations are marked as
+adaptations — **British spelling, quotation marks punctuated logically, `19 January 2017` in
+prose but ISO 8601 for a numeric date, spaced em dashes, the serial comma only where it removes
+an ambiguity** — so that somebody reading the skill can tell a deliberate departure from a
+mistake.
+
+Two things it deliberately does not do. It does not repeat CLAUDE.md: that file says which
+document a change belongs in, the skill says how the sentences read, and where they disagree
+CLAUDE.md wins. And it does not carry the guide's API-reference conventions, because there is no
+reference documentation here to apply them to.
+
+The skill was written from [`errata-ai/Google`](https://github.com/errata-ai/Google), the Vale
+ruleset that encodes the guide rule by rule with a link back to each source page, because
+`developers.google.com` is blocked by the egress proxy of the environment these agents run in and
+the primary source could not be read. The skill says so where a reader will see it. Anybody who
+can reach the guide should check it and correct what is wrong.
 
 ## Not built
 

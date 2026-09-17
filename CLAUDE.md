@@ -7,6 +7,11 @@ is [DESIGN.md](DESIGN.md) and the four documents it indexes**, in
 not obvious from the code. Read the one your change belongs to before changing behaviour, and
 follow the requirement tags back to what was actually asked for.
 
+How the prose itself should read — voice, headings, the word list, and where this repo departs
+from Google's style guide — is the `docs-style` skill in
+[`.claude/skills/docs-style/`](.claude/skills/docs-style/SKILL.md). This file says what goes
+where; that one says how the sentences read.
+
 ## Keep the design record up to date
 
 **Any change to behaviour, structure or tuning lands with the matching design edit in the same
