@@ -79,8 +79,10 @@ A few details worth naming:
   `data-trace`, with a `data-line` of `own` or `rival` on each of the two polylines inside it. CSS module class names are hashed, so tests need something
   stable to hold, and the counts have to be attributes anyway to be drawn by `::before` and
   `::after` without landing in the tile's text content. The same reasoning puts `data-found` and
-  `data-total` on the progress bar with `data-segment` and `data-words` on its segments (R48),
-  `data-status` on the status panel, and `data-paused` on the play area with `data-paused-by` and `data-can-resume`
+  `data-total` on the progress bar with `data-segment` and `data-words` on its segments,
+  `data-words`, `data-score` and `data-bonus` on the tally tiles under it with `data-you` and
+  `data-player` saying whose each one is, and `data-status`, `data-players` and `data-outcome`
+  on the status panel around them (R48), and `data-paused` on the play area with `data-paused-by` and `data-can-resume`
   on the pause panel (R40) — a paused board has no tiles to hold on to.
 - **The word data is a generated TypeScript module**, not JSON. Every toolchain in the project
   imports it without a loader, and the words arrive as four string literals rather than as
