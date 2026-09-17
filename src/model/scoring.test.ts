@@ -168,7 +168,7 @@ describe('the stamp a claim carries (PLAY-16, PLAY-21)', () => {
   });
 });
 
-describe('nothing counts twice (F20)', () => {
+describe('nothing counts twice (PLAY-17)', () => {
   it('pays the longest word found cold once, like every other find', () => {
     const card = scoreGame(playAll(fresh(), ['aces', 'exclusive']));
     expect(card.words.map((one) => one.points)).toEqual([16, 1]);

@@ -32,6 +32,8 @@ const CITATION = /\b(?:ARCH|PLAY|UX|WF)-\d+\b/g;
  * `lastIndex` from call to call and answers differently every other time.
  */
 const SHARED_NUMBERING = /\bR\d+\b/;
+/** The source column the tables used to carry, one tag a round of feedback. */
+const SOURCE_TAGS = /\bF\d+\b/;
 
 const DOCS = readdirSync(DIR)
   .filter((f) => f.endsWith('.md'))
@@ -103,6 +105,13 @@ describe('the requirements registry', () => {
   it('has nothing left citing the numbering the prefixes replaced', () => {
     const left = PROSE.filter(
       ({ file, text }) => file !== 'DESIGN.md' && SHARED_NUMBERING.test(text),
+    ).map(({ file }) => file);
+    expect(left).toEqual([]);
+  });
+
+  it('has nothing left citing the source tags the tables used to carry', () => {
+    const left = PROSE.filter(
+      ({ file, text }) => file !== 'DESIGN.md' && SOURCE_TAGS.test(text),
     ).map(({ file }) => file);
     expect(left).toEqual([]);
   });

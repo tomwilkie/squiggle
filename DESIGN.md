@@ -29,13 +29,12 @@ built in that area.
 
 ## Requirements
 
-Each requirement is tagged with where it came from: **Brief** for the opening ask, and **F1**
-onwards for the rounds of feedback that followed. Each is numbered under the prefix of the
-document it lives in — `ARCH-` for [architecture.md](docs/design/architecture.md), `PLAY-` for
-[gameplay.md](docs/design/gameplay.md), `UX-` for [interface.md](docs/design/interface.md) and
-`WF-` for [workflow.md](docs/design/workflow.md) — and **each one lives in exactly one of the
-four tables**, the one whose prose explains how it is met. Other documents cite the tag rather
-than repeating the row.
+Each requirement is numbered under the prefix of the document it lives in — `ARCH-` for
+[architecture.md](docs/design/architecture.md), `PLAY-` for [gameplay.md](docs/design/gameplay.md),
+`UX-` for [interface.md](docs/design/interface.md) and `WF-` for
+[workflow.md](docs/design/workflow.md) — and **each one lives in exactly one of the four tables**,
+the one whose prose explains how it is met. Other documents cite the tag rather than repeating the
+row.
 
 **A prefix per document is what keeps two branches out of each other's numbers** (WF-8). Under
 one shared sequence every branch in flight reached for the same next free number whatever it was
@@ -50,36 +49,39 @@ its own document's prefix; if two branches in flight take the same one, the seco
 to the next free number and updates its own citations.
 
 **A row says what is wanted, not what was first asked for.** When a later round contradicts a
-requirement — the hint that PLAY-17 priced was taken out, the grid code UX-2 was clicked on left
-the screen — the two are compacted into one: the earlier row is rewritten to the requirement as it
-holds, its source column names every round that shaped it, and the prose that explained the old
-reading says what changed and why. Where the later row then says nothing the compacted one does
-not, it stays in the table reading _Folded into_ the row that absorbed it, so its number is still
-defined for the commits and comments that cite it. A table that keeps two rows arguing with each
-other is not a record of what was asked for; it is a record of the order the asks arrived in, and
-the source tags carry that already.
+requirement — the hint that PLAY-17 priced was taken out, the grid code UX-2 was clicked on left the
+screen — the two are compacted into one: the earlier row is rewritten to the requirement as it
+holds, and the prose that explained the old reading says what changed and why. Where the later row
+then says nothing the compacted one does not, it stays in the table reading _Folded into_ the row
+that absorbed it, so its number is still defined for the commits and comments that cite it. A table
+that keeps two rows arguing with each other is not a record of what was asked for; it is a record of
+the order the asks arrived in, which is what the git history is for.
 
-The source tags stay a single sequence. `F1` onwards names a round of feedback, which is an
-event rather than a document, and one round often lands requirements in two or three of them.
-Two branches can still reach for the same `F` number, and settle it the same way.
+**There was a source column, and it has gone.** Each row named where it came from — **Brief**
+for the opening ask, and `F1` onwards for the rounds of feedback that followed — and the tags were
+one sequence across the four documents. It went because it said nothing the record does not say
+better elsewhere: which round asked for something is in the pull request that landed it, and what
+the round asked for is in the prose. What it cost was a number in every row that no reader could
+follow anywhere, and a second sequence for two branches to collide over. The registry test fails
+on any of those tags left behind.
 
 **A test holds the registry to this.** `scripts/requirements.test.ts` reads the four tables and
 fails if a row sits under another document's prefix, if a document's numbering has a gap, if
-anything in the documents or the code cites a tag no table defines, or if anything still cites
-the numbering these prefixes replaced. It reads the code as well as the documents, because the
-comments are where the last set of citations rotted unseen. It was run against each of those
-defects to watch it fail.
+anything in the documents or the code cites a tag no table defines, if anything still cites the
+numbering these prefixes replaced, or if anything still cites the source tags the tables used to
+carry. It reads the code as well as the documents, because the comments are where the last set of
+citations rotted unseen. It was run against each of those defects to watch it fail.
 
 ### The numbers before these
 
-The requirements were one `R1` to `R50` sequence until F36, and the prefixes are that decision
+The requirements were one `R1` to `R50` sequence until WF-8, and the prefixes are that decision
 reversed. The scars are worth keeping, because they are what the reversal is for.
 
 `R36` was taken by two branches in flight, and the prose went on citing it for the fatter trace
 line, the turning letters and the pause long after the table had settled it on coverage. `R44`
-was taken twice over as well, by the amber flash (F30) and by the halving that follows the
-openings (F29); the two landed minutes apart, the registry test caught the duplicate on `main`,
-and the scoring row moved to `R45`. That move collided in turn: the share sheet (F31) had taken
+was taken twice over as well, by the amber flash (UX-16) and by the halving that follows the
+openings (PLAY-21); the two landed minutes apart, the registry test caught the duplicate on `main`,
+and the scoring row moved to `R45`. That move collided in turn: the share sheet (UX-17) had taken
 `R45` in the same few minutes, so the scoring row went on to `R46`. Six branches in flight were
 each told to take the same free number, which is how one collision became three. **The table is
 the authority** — that rule settled each of them, but one repair at a time, and the repairs

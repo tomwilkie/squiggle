@@ -7,27 +7,25 @@ like is in [interface.md](interface.md), and how it is built, tested and shipped
 
 ## Requirements
 
-Each requirement is tagged with where it came from: **Brief** for the opening ask, and **F1**
-onwards for the rounds of feedback that followed. Only the requirements about structure and systems
-live here, numbered `ARCH-1` upwards — see [DESIGN.md](../../DESIGN.md) for the other three tables
-and for how the numbering works.
+Only the requirements about structure and systems live here, numbered `ARCH-1` upwards — see
+[DESIGN.md](../../DESIGN.md) for the other three tables and for how the numbering works.
 
-| #      | Requirement                                                                                                                               | Source     |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| ARCH-1 | One self-contained page that opens straight from disk and plays through with no network; a match (PLAY-16) is the one mode that needs one | Brief, F17 |
-| ARCH-2 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout                    | F6         |
-| ARCH-3 | A hidden developer menu that steps the game back a turn, so a bug can be screenshotted rather than described                              | F37        |
-| ARCH-4 | A way into that menu on a device with no keyboard, since a bug on a phone is the one worth screenshotting                                 | F38        |
+| #      | Requirement                                                                                                                               |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| ARCH-1 | One self-contained page that opens straight from disk and plays through with no network; a match (PLAY-16) is the one mode that needs one |
+| ARCH-2 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout                    |
+| ARCH-3 | A hidden developer menu that steps the game back a turn, so a bug can be screenshotted rather than described                              |
+| ARCH-4 | A way into that menu on a device with no keyboard, since a bug on a phone is the one worth screenshotting                                 |
 
-**ARCH-1 was narrowed when the match arrived (F17), and the row says so.** The opening ask was a
+**ARCH-1 was narrowed when the match arrived (PLAY-16), and the row says so.** The opening ask was a
 page with no network and no backend, and the game on your own is still that page: the dictionary,
-the definitions and the generator all ship in the bundle, and `npm run build:single` writes the
-lot as one file. Two devices agreeing on who found a word first cannot be done without something
-between them, so a match is the one mode that opens a socket — to the relay under _The match
-relay_ — and no room on the fragment means no socket at all. The row used to read as the opening
-ask, with the narrowing carried as a footnote in _Two players, one board_ in
-[gameplay.md](gameplay.md); a requirement its own prose has to contradict is two requirements, so
-the row was rewritten to the one that holds (see _Requirements_ in [DESIGN.md](../../DESIGN.md)).
+the definitions and the generator all ship in the bundle, and `npm run build:single` writes the lot
+as one file. Two devices agreeing on who found a word first cannot be done without something between
+them, so a match is the one mode that opens a socket — to the relay under _The match relay_ — and no
+room on the fragment means no socket at all. The row used to read as the opening ask, with the
+narrowing carried as a footnote in _Two players, one board_ in [gameplay.md](gameplay.md); a
+requirement its own prose has to contradict is two requirements, so the row was rewritten to the one
+that holds (see _Requirements_ in [DESIGN.md](../../DESIGN.md)).
 
 ## Structure (ARCH-2)
 
@@ -215,7 +213,7 @@ refusing to would wedge the fold on one bad event for ever.
 
 A match scores each player on what they took and nothing else, so a scoreboard total is the
 sum of that player's finds — there is no longest-word bonus for either of them to hold
-(F20, see _Scoring_ in [gameplay.md](gameplay.md)). `findValue` is shared with the solo scorer
+(see _Scoring_ in [gameplay.md](gameplay.md)). `findValue` is shared with the solo scorer
 so a match and a single game cannot drift on what a find is worth, and a test asserts they
 agree.
 

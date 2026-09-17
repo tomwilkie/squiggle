@@ -10,7 +10,7 @@ import { UNAIDED, type Aid, type AskedHelp } from './wire';
  * than the last step did, which makes the run 1, 2, 4, 7, 11, 16, 22 … so a
  * nine-letter word is worth eight four-letter ones without being worth the
  * whole board. The curve carries the house rule on its own: there is no
- * longest-word bonus on top of it (F20).
+ * longest-word bonus on top of it.
  */
 export function wordScore(length: number): number {
   if (length < MIN_WORD_LENGTH) return 0;

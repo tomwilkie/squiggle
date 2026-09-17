@@ -6,37 +6,35 @@ looks and feels is in [interface.md](interface.md).
 
 ## Requirements
 
-Each requirement is tagged with where it came from: **Brief** for the opening ask, and **F1**
-onwards for the rounds of feedback that followed. Only the requirements about play live here,
-numbered `PLAY-1` upwards — see [DESIGN.md](../../DESIGN.md) for the other three tables and for how
-the numbering works.
+Only the requirements about play live here, numbered `PLAY-1` upwards — see
+[DESIGN.md](../../DESIGN.md) for the other three tables and for how the numbering works.
 
-| #       | Requirement                                                                                                                                                     | Source                                              |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| PLAY-1  | British English throughout; American spellings are not words here                                                                                               | Brief                                               |
-| PLAY-2  | Generate puzzles at a range of difficulties                                                                                                                     | Brief                                               |
-| PLAY-3  | The game is a Squaredle-style **word hunt**, not a Wordle variant on a square grid                                                                              | Correction to a first attempt that built the latter |
-| PLAY-4  | Reveal a single unfound word, six letters or fewer, animated the way the original does it                                                                       | F3                                                  |
-| PLAY-5  | After a number of words are found, each tile shows how many words **start** there                                                                               | F4                                                  |
-| PLAY-6  | After a further number, each tile shows how many words it is **included in** — both as small numbers in the tiles                                               | F4                                                  |
-| PLAY-7  | At around two thirds found, the list shows what each remaining word begins with: one letter, two for longer words, and a couple at the end for really long ones | F4                                                  |
-| PLAY-8  | Letters fade out after they are used up — in no remaining unfound word                                                                                          | F5                                                  |
-| PLAY-9  | Easy is a 3×3 grid                                                                                                                                              | F7                                                  |
-| PLAY-10 | Bonus words are things outside an English dictionary — slang, proper nouns, American spellings — not dictionary words the generator chose to leave off the list | F7                                                  |
-| PLAY-11 | Clicking a word in the list brings up its definition                                                                                                            | F9                                                  |
-| PLAY-12 | Words nobody would call English — daks, daws, knar — must not be required                                                                                       | F10                                                 |
-| PLAY-13 | Fewer words on a board                                                                                                                                          | F11                                                 |
-| PLAY-14 | Hard and Expert boards hold longer words                                                                                                                        | F11                                                 |
-| PLAY-15 | A new grid starts clean: the clock back to zero, and nothing carried over from the grid before it                                                               | F13                                                 |
-| PLAY-16 | Two players race the same board live, each on their own device, the first to find a word taking it                                                              | F17                                                 |
-| PLAY-17 | Words score by length, and a word _Reveal a word_ hands over is worth nothing — but no word counts twice, whatever its length                                   | F17, F20, F37                                       |
-| PLAY-18 | The start counts on the tiles sum to the number of words left to find, not more                                                                                 | F22                                                 |
-| PLAY-19 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 | F25                                                 |
-| PLAY-20 | Starting a match deals a new grid, hidden from both players until the second one joins, so neither gets a head start                                            | F26                                                 |
-| PLAY-21 | Words found after the list starts showing the openings are worth half, so waiting for the clues and then taking the long words cannot pay                       | F29                                                 |
-| PLAY-22 | A match counts itself in before the board appears, when it starts and when a pause lifts                                                                        | F34                                                 |
-| PLAY-23 | **Reveal a word** hands over one word a grid and no more                                                                                                        | F37                                                 |
-| PLAY-24 | Get rid of the hint: the tiers (PLAY-5–PLAY-7) and _Reveal a word_ (PLAY-4) are the whole of the help                                                           | F37                                                 |
+| #       | Requirement                                                                                                                                                     |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PLAY-1  | British English throughout; American spellings are not words here                                                                                               |
+| PLAY-2  | Generate puzzles at a range of difficulties                                                                                                                     |
+| PLAY-3  | The game is a Squaredle-style **word hunt**, not a Wordle variant on a square grid — a correction to a first attempt that built the latter                      |
+| PLAY-4  | Reveal a single unfound word, six letters or fewer, animated the way the original does it                                                                       |
+| PLAY-5  | After a number of words are found, each tile shows how many words **start** there                                                                               |
+| PLAY-6  | After a further number, each tile shows how many words it is **included in** — both as small numbers in the tiles                                               |
+| PLAY-7  | At around two thirds found, the list shows what each remaining word begins with: one letter, two for longer words, and a couple at the end for really long ones |
+| PLAY-8  | Letters fade out after they are used up — in no remaining unfound word                                                                                          |
+| PLAY-9  | Easy is a 3×3 grid                                                                                                                                              |
+| PLAY-10 | Bonus words are things outside an English dictionary — slang, proper nouns, American spellings — not dictionary words the generator chose to leave off the list |
+| PLAY-11 | Clicking a word in the list brings up its definition                                                                                                            |
+| PLAY-12 | Words nobody would call English — daks, daws, knar — must not be required                                                                                       |
+| PLAY-13 | Fewer words on a board                                                                                                                                          |
+| PLAY-14 | Hard and Expert boards hold longer words                                                                                                                        |
+| PLAY-15 | A new grid starts clean: the clock back to zero, and nothing carried over from the grid before it                                                               |
+| PLAY-16 | Two players race the same board live, each on their own device, the first to find a word taking it                                                              |
+| PLAY-17 | Words score by length, and a word _Reveal a word_ hands over is worth nothing — but no word counts twice, whatever its length                                   |
+| PLAY-18 | The start counts on the tiles sum to the number of words left to find, not more                                                                                 |
+| PLAY-19 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 |
+| PLAY-20 | Starting a match deals a new grid, hidden from both players until the second one joins, so neither gets a head start                                            |
+| PLAY-21 | Words found after the list starts showing the openings are worth half, so waiting for the clues and then taking the long words cannot pay                       |
+| PLAY-22 | A match counts itself in before the board appears, when it starts and when a pause lifts                                                                        |
+| PLAY-23 | **Reveal a word** hands over one word a grid and no more                                                                                                        |
+| PLAY-24 | Get rid of the hint: the tiers (PLAY-5–PLAY-7) and _Reveal a word_ (PLAY-4) are the whole of the help                                                           |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -250,14 +248,14 @@ in the protocol and `findValue` still halves for it, because a claim sent by a b
 had hints would otherwise fail the guard in `wire.ts`, and a match in flight across a deploy
 would drop the other player's finds on the floor.
 
-**The automatic opening used not to count as help, and now it does (F29).** The first cut of the
+**The automatic opening used not to count as help, and now it does (PLAY-21).** The first cut of the
 scoring reasoned that the tier arrives on its own and is the same for everybody, so it taints
-nobody's word and only pressing Hint does. What that missed is that a player can wait for it:
-sit on the board while the other one empties two thirds of the list, read the openings off the
-long words, and take them at full price. The curve makes that worth doing — the long words are
-where the points are — so a match could be settled by whoever hung back rather than whoever
-found more. Halving what comes after the tier leaves the help exactly where it was and takes
-the profit out of waiting for it.
+nobody's word and only pressing Hint does. What that missed is that a player can wait for it: sit on
+the board while the other one empties two thirds of the list, read the openings off the long words,
+and take them at full price. The curve makes that worth doing — the long words are where the points
+are — so a match could be settled by whoever hung back rather than whoever found more. Halving what
+comes after the tier leaves the help exactly where it was and takes the profit out of waiting for
+it.
 
 **Only finds made after the tier opens are halved.** A word already in keeps what it was worth,
 because a score that dropped while a player carried on playing would punish them for carrying
@@ -268,7 +266,7 @@ showing for every word, and there is nothing left to read the answer off.
 Bonus words sit outside all of this and score a flat 2 apiece: worth finding, never worth
 rivalling the list, because they are off the dictionary by definition (PLAY-10).
 
-**There was a crown, and it has been taken out again (F20).** The first cut of the scoring
+**There was a crown, and it has been taken out again.** The first cut of the scoring
 carried the house rule twice over: the length curve, _and_ a bonus that scored the longest
 word found cold a second time. Playing a match with it made the reason it had to go plain —
 an eight-letter word took a score from 36 to 47, so the scoreboard stopped reading as a
@@ -453,11 +451,10 @@ _Them_), no more than two players, no rematch button, and no spectating.
 
 The help tiers are not adjustable; the word list is fixed at build time. And there is no
 longest-word bonus any more: one was built and then taken out again, for the reasons under
-_Scoring_ (F20).
+_Scoring_.
 
 **There is no hint any more either** (PLAY-24). A per-letter hint was one of the things met along
-the way rather than asked for, so it has no row of its own to retire; _Help you ask for_ says why
-it went. PLAY-17 used to ask that a hint halve a word as well as a reveal voiding one; that half
-went with the hint, and the row was rewritten to the rule that holds, with F37 beside its sources
-(see _Requirements_ in [DESIGN.md](../../DESIGN.md)). _Scoring_ keeps the account of what the hint
-cost while it was there.
+the way rather than asked for, so it has no row of its own to retire; _Help you ask for_ says why it
+went. PLAY-17 used to ask that a hint halve a word as well as a reveal voiding one; that half went
+with the hint, and the row was rewritten to the rule that holds (see _Requirements_ in
+[DESIGN.md](../../DESIGN.md)). _Scoring_ keeps the account of what the hint cost while it was there.
