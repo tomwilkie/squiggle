@@ -24,9 +24,17 @@ export interface MatchSnapshot {
   readonly players: readonly PlayerId[];
   /** Every event seen, in order. Folding it is the model's business. */
   readonly events: readonly MatchEvent[];
+  /**
+   * The highest sequence that arrived as *history* rather than as live play:
+   * the catch-up backlog a `welcome` carries. The rules do not care — a find
+   * is a find whenever it is heard — but the screen does, because replaying
+   * a round's worth of the other player's words as animations is a storm
+   * (R36). Nothing else can tell the two apart from the log alone.
+   */
+  readonly history: number;
 }
 
-const EMPTY: MatchSnapshot = { status: 'joining', players: [], events: [] };
+const EMPTY: MatchSnapshot = { status: 'joining', players: [], events: [], history: 0 };
 
 /** Backing off rather than hammering a relay that is down. */
 const RETRY_MS = [500, 1000, 2000, 5000, 10_000] as const;
@@ -129,7 +137,18 @@ export class MatchSocket {
         : this.snapshot.players;
 
       this.retries = 0;
-      this.update({ status: 'live', players, events: merge(this.snapshot.events, arriving) });
+      // A welcome is catch-up, however late it arrives: everything in it was
+      // played while this screen was not watching.
+      const history =
+        body.type === 'welcome'
+          ? Math.max(this.snapshot.history, ...arriving.map((event) => event.seq))
+          : this.snapshot.history;
+      this.update({
+        status: 'live',
+        players,
+        events: merge(this.snapshot.events, arriving),
+        history,
+      });
       return;
     }
     if (body.type === 'players' && Array.isArray(body.players)) {
@@ -142,7 +161,8 @@ export class MatchSocket {
     if (
       next.status === this.snapshot.status &&
       next.players === this.snapshot.players &&
-      next.events === this.snapshot.events
+      next.events === this.snapshot.events &&
+      next.history === this.snapshot.history
     ) {
       return;
     }

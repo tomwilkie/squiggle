@@ -95,10 +95,11 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
         <h3>Playing against someone</h3>
         <p>
           Two of you, two devices, one board. Whoever finds a word first takes it — the other sees
-          which word went, so neither of you keeps hunting a slot that has already closed. Longer
-          words are worth disproportionately more, so one long word can outweigh a handful of short
-          ones. The round runs until the board is cleared, so the hard words at the end belong to
-          whoever can find them.
+          which word went, so neither of you keeps hunting a slot that has already closed. Their
+          word plays itself out across your board as they find it, in grey rather than the amber of
+          your own trace. Longer words are worth disproportionately more, so one long word can
+          outweigh a handful of short ones. The round runs until the board is cleared, so the hard
+          words at the end belong to whoever can find them.
         </p>
         {inMatch ? (
           <p>

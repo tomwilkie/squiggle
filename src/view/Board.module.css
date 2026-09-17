@@ -127,6 +127,18 @@
   color: var(--muted);
 }
 
+/* The other player's word, playing itself out (R36). Grey rather than the
+   amber your own trace uses, and matching the grey the word list already
+   gives their finds: it is not your ink, and it never looks like your input.
+   Declared before `.on` so a letter you are holding stays yours. */
+.rival {
+  background: var(--muted);
+  border-color: var(--muted);
+  color: var(--on-solid);
+  transform: scale(1.02);
+  z-index: 2;
+}
+
 .on {
   background: var(--trace);
   border-color: var(--trace);
@@ -153,10 +165,12 @@
   color: var(--on-solid);
 }
 
+.rival::before,
 .on::before,
 .hit::before,
 .miss::before,
 .showing::before,
+.rival::after,
 .on::after,
 .hit::after,
 .miss::after,
@@ -182,6 +196,15 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.85;
+}
+
+/* Theirs is drawn dashed as well as grey, so the two are told apart at a
+   glance and in a photograph — colour alone is not enough. */
+.trace polyline.rivalLine {
+  stroke: var(--muted);
+  stroke-width: 9;
+  stroke-dasharray: 9 9;
+  opacity: 0.9;
 }
 
 .loading {

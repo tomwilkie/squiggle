@@ -17,10 +17,12 @@ export interface MatchController {
   readonly me: PlayerId;
   readonly players: readonly PlayerId[];
   readonly events: readonly MatchEvent[];
+  /** How far through `events` is catch-up rather than live play (R36). */
+  readonly history: number;
   claim: (claim: Claim) => void;
 }
 
-const IDLE: MatchSnapshot = { status: 'closed', players: [], events: [] };
+const IDLE: MatchSnapshot = { status: 'closed', players: [], events: [], history: 0 };
 
 /**
  * Where the relay lives.
@@ -70,6 +72,7 @@ export function useMatch(code: string, room: string | null): MatchController {
       me,
       players: snapshot.players,
       events: snapshot.events,
+      history: snapshot.history,
       claim: (claim: Claim) => socket?.claim(claim),
     }),
     [socket, snapshot, me],
