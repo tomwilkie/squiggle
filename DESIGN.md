@@ -28,28 +28,72 @@ built in that area.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and **F1**
-onwards for the rounds of feedback that followed. Requirements are numbered `R1` upwards and
-**each one lives in exactly one of the four tables** — the one whose prose explains how it is
-met. Other documents cite the tag rather than repeating the row.
+onwards for the rounds of feedback that followed. Each is numbered under the prefix of the
+document it lives in — `ARCH-` for [architecture.md](docs/design/architecture.md), `PLAY-` for
+[gameplay.md](docs/design/gameplay.md), `UX-` for [interface.md](docs/design/interface.md) and
+`WF-` for [workflow.md](docs/design/workflow.md) — and **each one lives in exactly one of the
+four tables**, the one whose prose explains how it is met. Other documents cite the tag rather
+than repeating the row.
 
-Numbers are never reused and never renumbered: the prose cites them, and so do commit
-messages, pull requests and the issues they came from. A new requirement takes the next free
-number; if two branches in flight take the same one, the second to land moves to the next
-free number and updates its own citations.
+**A prefix per document is what keeps two branches out of each other's numbers** (WF-8). Under
+one shared sequence every branch in flight reached for the same next free number whatever it was
+about, so a change to the grid and a change to the deploy could not both be written without one
+of them landing on a number the other had taken. Four sequences clash only when two branches add
+a requirement to the same document — and those two are editing the same table and the same prose
+in any case.
+
+Numbers are never reused and never renumbered: the prose cites them, and so do commit messages,
+pull requests and the issues they came from. A new requirement takes the next free number under
+its own document's prefix; if two branches in flight take the same one, the second to land moves
+to the next free number and updates its own citations.
+
+The source tags stay a single sequence. `F1` onwards names a round of feedback, which is an
+event rather than a document, and one round often lands requirements in two or three of them.
+Two branches can still reach for the same `F` number, and settle it the same way.
 
 **A test holds the registry to this.** `scripts/requirements.test.ts` reads the four tables and
-fails if a tag appears in two of them, if the numbering has a gap, or if prose cites a tag no
-table defines. It was run against each of those three defects to watch it fail.
+fails if a row sits under another document's prefix, if a document's numbering has a gap, if
+anything in the documents or the code cites a tag no table defines, or if anything still cites
+the numbering these prefixes replaced. It reads the code as well as the documents, because the
+comments are where the last set of citations rotted unseen. It was run against each of those
+defects to watch it fail.
 
-It has happened more than once, and the scars are worth keeping. `R36` was taken by two
-branches in flight, and the prose went on citing it for the fatter trace line, the turning
-letters and the pause long after the table had settled it on coverage. **The table is the
-authority**, and the citations read `R37`, `R38` and `R40`. `R44` was taken twice over as well,
-by the amber flash (F30) and by the halving that follows the openings (F29); the two landed
-minutes apart, `scripts/requirements.test.ts` caught the duplicate on `main`, and the scoring
-row moved to `R45`. That move collided in turn: the share sheet (F31) had taken `R45` in the
-same few minutes, so the scoring row went on to `R46`. Six branches in flight were each told
-to take the same free number, which is how one collision became three.
+### The numbers before these
+
+The requirements were one `R1` to `R50` sequence until F36, and the prefixes are that decision
+reversed. The scars are worth keeping, because they are what the reversal is for.
+
+`R36` was taken by two branches in flight, and the prose went on citing it for the fatter trace
+line, the turning letters and the pause long after the table had settled it on coverage. `R44`
+was taken twice over as well, by the amber flash (F30) and by the halving that follows the
+openings (F29); the two landed minutes apart, the registry test caught the duplicate on `main`,
+and the scoring row moved to `R45`. That move collided in turn: the share sheet (F31) had taken
+`R45` in the same few minutes, so the scoring row went on to `R46`. Six branches in flight were
+each told to take the same free number, which is how one collision became three. **The table is
+the authority** — that rule settled each of them, but one repair at a time, and the repairs
+collided too.
+
+What the mis-citations cost is the other half of it. The four documents were corrected;
+forty-three comments in `src/`, `worker/` and `e2e/` were not, and went on naming the coverage
+requirement while describing a pause, a hidden board or the other player's word walking itself
+across the grid. Nothing read those comments against the table, which is why the registry test
+now reads the whole repository rather than the documents alone.
+
+Commit messages, merged pull requests and the issues behind them still cite the old numbers.
+They map to the new ones as:
+
+- **[architecture.md](docs/design/architecture.md)** — `R1` → `ARCH-1`, `R13` → `ARCH-2`
+- **[gameplay.md](docs/design/gameplay.md)** — `R2` → `PLAY-1`, `R3` → `PLAY-2`, `R4` → `PLAY-3`,
+  `R8` → `PLAY-4`, `R9` → `PLAY-5`, `R10` → `PLAY-6`, `R11` → `PLAY-7`, `R12` → `PLAY-8`,
+  `R14` → `PLAY-9`, `R15` → `PLAY-10`, `R18` → `PLAY-11`, `R19` → `PLAY-12`, `R20` → `PLAY-13`,
+  `R21` → `PLAY-14`, `R23` → `PLAY-15`, `R30` → `PLAY-16`, `R31` → `PLAY-17`, `R35` → `PLAY-18`,
+  `R40` → `PLAY-19`, `R41` → `PLAY-20`, `R46` → `PLAY-21`, `R49` → `PLAY-22`
+- **[interface.md](docs/design/interface.md)** — `R5` → `UX-1`, `R6` → `UX-2`, `R7` → `UX-3`,
+  `R16` → `UX-4`, `R17` → `UX-5`, `R22` → `UX-6`, `R26` → `UX-7`, `R27` → `UX-8`, `R29` → `UX-9`,
+  `R32` → `UX-10`, `R34` → `UX-11`, `R37` → `UX-12`, `R38` → `UX-13`, `R39` → `UX-14`,
+  `R42` → `UX-15`, `R44` → `UX-16`, `R45` → `UX-17`, `R47` → `UX-18`, `R48` → `UX-19`
+- **[workflow.md](docs/design/workflow.md)** — `R24` → `WF-1`, `R25` → `WF-2`, `R28` → `WF-3`,
+  `R33` → `WF-4`, `R36` → `WF-5`, `R43` → `WF-6`, `R50` → `WF-7`
 
 [CLAUDE.md](CLAUDE.md) has the rules for keeping all of this true, and for keeping it out of
 the way of concurrent work.

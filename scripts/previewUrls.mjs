@@ -41,7 +41,7 @@ export function previewUrls(ndjson) {
  * Why there is no link, in the words the pull request comment uses.
  *
  * Cloudflare does not generate preview URLs for a Worker that implements a
- * Durable Object, and the relay (R30) is one. It is a platform limitation
+ * Durable Object, and the relay (PLAY-16) is one. It is a platform limitation
  * rather than anything wrong here, so the deploy still succeeds and the
  * comment says this instead of carrying a link.
  */

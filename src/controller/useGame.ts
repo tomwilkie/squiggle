@@ -50,7 +50,7 @@ export interface GameController {
   /**
    * Moves to a fresh grid, at the difficulty asked for or the one being
    * played, and returns its code: starting a match needs to name the new
-   * board in the same gesture that mints it (R36).
+   * board in the same gesture that mints it (PLAY-20).
    */
   newGrid: (difficultyId?: DifficultyId) => string;
   playRef: (ref: GridRef) => void;
@@ -117,7 +117,7 @@ export function useGame(
       /* A grid built inside a match arrives with its clock stopped, and the
          clock effect below is what starts it: that is what puts a reload
          behind the same countdown as everybody else rather than handing the
-         board straight back to whoever reloaded (R49). Read from a ref
+         board straight back to whoever reloaded (PLAY-22). Read from a ref
          because whether there is a match is not a reason to rebuild a grid. */
       dispatch({
         type: 'load',
@@ -175,12 +175,12 @@ export function useGame(
   /* A match's clock runs from the moment the second player arrives, not from
      the moment the grid was built: until then the board is hidden, and a
      timer that had been running while nobody could see the letters would be
-     wrong for both of them (R36). The action is idempotent, so this says what
+     wrong for both of them (PLAY-20). The action is idempotent, so this says what
      it wants rather than tracking what it last said.
 
      A match's board then opens behind a countdown, and a solo one does not:
      there is nobody to be fair to, and a gate on every new grid would only be
-     in the way (R49). */
+     in the way (PLAY-22). */
   useEffect(() => {
     if (!loaded) return;
     dispatch({
@@ -225,7 +225,7 @@ export function useGame(
 
   /* A pause is the relay's to call, and arrives here the way a confirmed find
      does: the game applies it, rather than the screen dressing itself up as
-     paused while the clock runs on (R36). `match.pause.since` is when it began
+     paused while the clock runs on (PLAY-19). `match.pause.since` is when it began
      by this device's clock, counted back from how long the relay said it had
      run — so a player who rejoins mid-pause banks none of it either. */
   const paused = loaded?.state.pausedSince ?? null;
@@ -240,7 +240,7 @@ export function useGame(
   const submit = useCallback(
     (word: string, cells: readonly Cell[]) => {
       const current = loaded?.state;
-      // Nothing is sent into a pause: the relay would refuse it anyway (R36).
+      // Nothing is sent into a pause: the relay would refuse it anyway (PLAY-19).
       if (current && current.pausedSince !== null) return;
       if (current && match.active && current.status === 'playing') {
         const outcome = classify(current, word);
@@ -269,7 +269,7 @@ export function useGame(
 
   const reveal = useCallback((): string | null => {
     if (!state) return null;
-    // Nothing is revealed into a pause either (R36).
+    // Nothing is revealed into a pause either (PLAY-19).
     if (state.pausedSince !== null) return null;
     const pool = revealableWords(state);
     if (!pool.length) {

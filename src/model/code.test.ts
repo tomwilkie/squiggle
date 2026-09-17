@@ -9,7 +9,7 @@ import {
 } from './code';
 import { DIFFICULTIES } from './difficulties';
 
-describe('a grid code (R6)', () => {
+describe('a grid code (UX-2)', () => {
   it('is the difficulty and the seed in base 36', () => {
     expect(formatGridCode({ difficultyId: 'medium', seed: 20_260_231 })).toBe('medium-c28w7');
   });
@@ -36,7 +36,7 @@ describe('a grid code (R6)', () => {
     expect(parseGridCode('  MEDIUM C28W7 ')).toEqual({ difficultyId: 'medium', seed: 20_260_231 });
   });
 
-  it('reads the grid out of a fragment carrying a room as well (R30)', () => {
+  it('reads the grid out of a fragment carrying a room as well (PLAY-16)', () => {
     // A client that ignores the room still has to open the right board.
     expect(parseGridCode('#medium-c28w7/7k3qz')).toEqual({
       difficultyId: 'medium',
@@ -55,7 +55,7 @@ describe('a grid code (R6)', () => {
   });
 });
 
-describe('a room code (R30)', () => {
+describe('a room code (PLAY-16)', () => {
   it('hangs on the end of the grid code, so one link does both jobs', () => {
     expect(formatRoomCode('medium-c28w7', '7k3qz')).toBe('medium-c28w7/7k3qz');
   });

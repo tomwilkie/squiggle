@@ -3,7 +3,7 @@ import { formatRoomCode, parseRoom, randomRoom } from '../model/code';
 import { useHash } from './useHash';
 
 /**
- * The room on the end of the fragment, and the two things you do to it (R30).
+ * The room on the end of the fragment, and the two things you do to it (PLAY-16).
  *
  * It lives here rather than in the view because the URL is this layer's
  * business — the same reason the clipboard and storage are. The view asks for

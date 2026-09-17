@@ -1,5 +1,5 @@
 /**
- * One reading of how far the board has got (R48).
+ * One reading of how far the board has got (UX-19).
  *
  * The screen used to say it four times over — a found tile, a bonus tile, a
  * scoreboard and a bar under the word list — and in a match none of them was

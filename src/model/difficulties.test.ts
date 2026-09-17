@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DIFFICULTY, DIFFICULTIES, difficultyById, isDifficultyId } from './difficulties';
 
-describe('the difficulty table (R3)', () => {
+describe('the difficulty table (PLAY-2)', () => {
   it('names each of its own ids, and nothing else', () => {
     for (const difficulty of DIFFICULTIES) expect(isDifficultyId(difficulty.id)).toBe(true);
     expect(isDifficultyId('tricky')).toBe(false);
@@ -16,7 +16,7 @@ describe('the difficulty table (R3)', () => {
     expect(difficultyById('medium').id).toBe('medium');
   });
 
-  it('gets harder in every direction at once (R20, R21)', () => {
+  it('gets harder in every direction at once (PLAY-13, PLAY-14)', () => {
     // A harder board is a bigger grid *and* a longer word to build it around,
     // not simply a bigger pile of four-letter words.
     for (let i = 1; i < DIFFICULTIES.length; i++) {

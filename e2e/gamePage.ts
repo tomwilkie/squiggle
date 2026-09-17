@@ -6,7 +6,7 @@ import type { Cell, DifficultyId, Puzzle } from '../src/model/types';
 
 /** Drives the page, so the specs read as play rather than as selectors. */
 export class GamePage {
-  /** The one progress bar, which carries the figures as attributes (R48). */
+  /** The one progress bar, which carries the figures as attributes (UX-19). */
   readonly progress: Locator;
   /** Your own tile under the bar: words, score and any bonus words. */
   readonly tally: Locator;
@@ -22,7 +22,7 @@ export class GamePage {
 
   /**
    * The puzzle a fragment names. Starting a match deals a board the spec did
-   * not choose (R36), so the only way to know what is on it is to read the
+   * not choose (PLAY-20), so the only way to know what is on it is to read the
    * code back out of the URL and build it the way the page did.
    */
   static puzzleForHash(hash: string): Puzzle {
@@ -116,7 +116,7 @@ export class GamePage {
   /**
    * Deals a grid from the New game menu, at the level named — the ticked one
    * included, which is how you ask for another grid at the level you are on
-   * (R47).
+   * (UX-18).
    */
   async newGame(difficultyId: DifficultyId): Promise<void> {
     await this.page.click('#new-grid');

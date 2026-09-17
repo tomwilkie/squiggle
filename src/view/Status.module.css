@@ -1,5 +1,5 @@
 /* One block above the board: the label, the bar, and a tile per player under
-   it (R48). The gaps are the whole of the spacing — nothing here sets a
+   it (UX-19). The gaps are the whole of the spacing — nothing here sets a
    margin of its own, so the rhythm holds when the second tile arrives. */
 .status {
   display: grid;
@@ -20,7 +20,7 @@
 }
 
 /* A finished board announces itself here, since the card that used to do it
-   was a fifth copy of the same figures (R48). */
+   was a fifth copy of the same figures (UX-19). */
 .status:not([data-outcome='playing']) .head b {
   font-family: var(--font-display);
   font-size: 22px;
@@ -60,7 +60,7 @@
 
 /* Theirs is the grey their finds already wear, hatched so the two segments
    are still two segments in a photograph or to a colourblind eye — the same
-   reasoning as the dashed line their words trace across the board (R42). */
+   reasoning as the dashed line their words trace across the board (UX-15). */
 .theirs {
   background-color: var(--muted);
   background-image: repeating-linear-gradient(

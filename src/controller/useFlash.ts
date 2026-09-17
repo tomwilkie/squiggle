@@ -15,7 +15,7 @@ export interface Flash {
 /**
  * How the squares of a submitted word light up. Three kinds rather than two,
  * so a real word that scores nothing does not flash the colour of a mistake
- * (R44). A bonus shares the hit with a find: the readout is what tells them
+ * (UX-16). A bonus shares the hit with a find: the readout is what tells them
  * apart.
  */
 export function flashKindFor(outcome: SubmitOutcome): FlashKind {

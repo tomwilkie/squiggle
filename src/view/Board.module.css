@@ -51,7 +51,7 @@
    carried round the arc without spinning. A square looks the same at 0° and
    90°, but a letter does not: turning the stage alone left every glyph lying on
    its side at the end of the animation and flipping upright in a single frame
-   as the tiles were relaid (R36). The keyframe offsets and the timing function
+   as the tiles were relaid (UX-13). The keyframe offsets and the timing function
    match .stage exactly, so the two rotations cancel at every instant and the
    letters — and the corner counts, which are pseudo-elements of the tile — stay
    upright all the way round and are already in place when the relay lands. */
@@ -167,7 +167,7 @@
   color: var(--muted);
 }
 
-/* The other player's word, playing itself out (R36). Grey rather than the
+/* The other player's word, playing itself out (UX-15). Grey rather than the
    amber your own trace uses, and matching the grey the word list already
    gives their finds: it is not your ink, and it never looks like your input.
    Declared before `.on` so a letter you are holding stays yours. */
@@ -194,7 +194,7 @@
 }
 
 /* A real word that does not score — already found, taken, or too rare for the
-   list — lands amber rather than red (R44). Deeper than the amber of the trace
+   list — lands amber rather than red (UX-16). Deeper than the amber of the trace
    that was on these squares a moment earlier, so the verdict reads as a change
    rather than as a trace still running. */
 .known {
@@ -233,7 +233,7 @@
 
 /* The line sits behind the tiles, so what shows is the bit bridging the gaps
    between them — fat enough to read as one joined-up path rather than a wire
-   between squares (R36). The width is set on the element from the tile it is
+   between squares (UX-12). The width is set on the element from the tile it is
    drawn between; the value here is only a fallback. */
 .trace {
   position: absolute;

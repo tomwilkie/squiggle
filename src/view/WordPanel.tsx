@@ -17,7 +17,7 @@ export function WordPanel({ state, owners, me, definition, onShowWord }: Props) 
   const open = help(state);
 
   /* How far the board has got, and what it has scored, is the status panel's
-     to say now (R48): this bar said it a second time, in a match without
+     to say now (UX-19): this bar said it a second time, in a match without
      saying which of the two players it meant. */
   return (
     <aside className={styles.panel}>

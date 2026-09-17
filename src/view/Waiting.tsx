@@ -5,14 +5,14 @@ interface Props {
   readonly status: MatchStatus;
   /** The invite link, which is the whole point of this screen. */
   readonly url: string;
-  /** Whether this browser has a share sheet, so the button can say so (R45). */
+  /** Whether this browser has a share sheet, so the button can say so (UX-17). */
   readonly sharing: boolean;
   readonly onSend: () => void;
   readonly onLeave: () => void;
 }
 
 /**
- * What the player who started a match sees until the other one arrives (R36).
+ * What the player who started a match sees until the other one arrives (PLAY-20).
  *
  * The board is not rendered behind this — there is nothing to cover, and
  * nothing to read out of the DOM. What there is instead is the link, because

@@ -29,7 +29,7 @@ export function useWallSeconds(running: boolean): number {
 }
 
 /**
- * Seconds on the clock. A paused match stops it dead (R36): there is nothing
+ * Seconds on the clock. A paused match stops it dead (PLAY-19): there is nothing
  * to tick for, and `elapsedSeconds` reads to the moment the pause began.
  */
 export function useElapsed(state: GameState | null): number {

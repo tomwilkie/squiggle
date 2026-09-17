@@ -2,7 +2,7 @@ import type { SubmitOutcome } from './game';
 
 /**
  * What a submitted word turned out to be, which is what its colour means
- * (R44). The middle one is the point of the split: a word that is real but
+ * (UX-16). The middle one is the point of the split: a word that is real but
  * scores nothing is not a mistake, so it must not look like one.
  */
 export type Verdict =

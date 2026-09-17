@@ -1,5 +1,5 @@
 /**
- * The connection to a match relay (R30).
+ * The connection to a match relay (PLAY-16).
  *
  * A plain class rather than a hook, so the awkward parts — reconnecting,
  * asking only for what was missed, never losing an event — are testable
@@ -26,7 +26,7 @@ export type MatchStatus =
   | 'closed';
 
 /**
- * A pause, in this device's terms (R36).
+ * A pause, in this device's terms (PLAY-19).
  *
  * The relay talks in durations because the three clocks involved do not
  * agree; the moment one of them arrives it is turned into a local timestamp,
@@ -51,7 +51,7 @@ export interface MatchSnapshot {
    * the catch-up backlog a `welcome` carries. The rules do not care — a find
    * is a find whenever it is heard — but the screen does, because replaying
    * a round's worth of the other player's words as animations is a storm
-   * (R42). Nothing else can tell the two apart from the log alone.
+   * (UX-15). Nothing else can tell the two apart from the log alone.
    */
   readonly history: number;
 
@@ -104,7 +104,7 @@ export class MatchSocket {
   }
 
   /**
-   * Asked for, never assumed (R36). A pause hides the board for both players,
+   * Asked for, never assumed (PLAY-19). A pause hides the board for both players,
    * so it starts when the relay says it has started and not a moment before —
    * the same rule as a claim, for the same reason.
    */
@@ -189,7 +189,7 @@ export class MatchSocket {
           : this.snapshot.history;
       // A welcome carries the pause, so a player who dropped mid-pause comes
       // back paused — and one who dropped and missed the resume comes back
-      // playing (R40).
+      // playing (PLAY-19).
       const pause = body.type === 'welcome' ? local(body.pause) : this.snapshot.pause;
       this.update({
         status: 'live',

@@ -93,7 +93,7 @@ export function loadGrid(ref: GridRef): GameSnapshot | null {
     bonusFound: stored.bonusFound ?? [],
     given: stored.given ?? [],
     // A snapshot written before finds were stamped has none, so a resumed
-    // grid scores its old finds at full value rather than docking them (R46).
+    // grid scores its old finds at full value rather than docking them (PLAY-21).
     opened: stored.opened ?? [],
     hinted: stored.hinted ?? {},
     hints: stored.hints,
@@ -116,7 +116,7 @@ export function lastDifficulty(): string | null {
 /**
  * Who this browser is in a match, kept so a reload or a locked phone comes
  * back as the same player and takes its own seat rather than a third one
- * (R30). It is a name for a socket, not an account: nothing is shared with
+ * (PLAY-16). It is a name for a socket, not an account: nothing is shared with
  * it, and anyone reading it learns nothing.
  */
 export function playerId(): string {

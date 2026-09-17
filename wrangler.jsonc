@@ -4,7 +4,7 @@
   // The site: files to serve and nothing else. It has no `main` and no Durable
   // Object, and that is the point — Cloudflare withholds preview URLs from any
   // Worker that implements one, so the relay lives in a Worker of its own
-  // (`worker/wrangler.jsonc`) and this one keeps its previews (R24).
+  // (`worker/wrangler.jsonc`) and this one keeps its previews (WF-1).
   "name": "squiggle",
   "compatibility_date": "2026-09-15",
   "assets": {
@@ -13,7 +13,7 @@
 
   // `squiggle.<subdomain>.workers.dev` alongside the custom domain, standing in
   // for the `squiggle-gb.pages.dev` hostname Pages came with. Preview URLs
-  // default to following this, but a preview link on every pull request (R24)
+  // default to following this, but a preview link on every pull request (WF-1)
   // is too load-bearing to leave to a default.
   "workers_dev": true,
   "preview_urls": true,

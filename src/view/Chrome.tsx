@@ -96,7 +96,7 @@ export function Controls({ difficulty, theme, onNewGame, onHelp }: ControlsProps
         <ThemeToggle theme={theme} />
       </div>
       {/* The menu is shut almost all the time, so the level you are on is
-          named here rather than only inside it (R47). */}
+          named here rather than only inside it (UX-18). */}
       <p className={styles.blurb}>
         <b id="difficulty-label">{difficulty.label}</b> · {difficulty.blurb}
       </p>
@@ -105,7 +105,7 @@ export function Controls({ difficulty, theme, onNewGame, onHelp }: ControlsProps
 }
 
 /**
- * One control for starting a grid, and for choosing what kind (R47).
+ * One control for starting a grid, and for choosing what kind (UX-18).
  *
  * Difficulty used to be a segmented control of its own beside a _New grid_
  * button, which made four buttons of the one decision and left the pair of
@@ -169,7 +169,7 @@ function NewGameMenu({
 interface StatBarProps {
   readonly code: string;
   readonly inMatch: boolean;
-  /** Whether this browser has a share sheet, so the menu can say so (R45). */
+  /** Whether this browser has a share sheet, so the menu can say so (UX-17). */
   readonly sharing: boolean;
   readonly onSendLink: () => void;
   readonly onStartMatch: () => void;
@@ -181,7 +181,7 @@ interface StatBarProps {
  *
  * The found, bonus and time tiles that stood beside it were three of the four
  * places the screen was counting the same board, so they went into the status
- * panel with the rest (R48). The code stays where it has always been: it is
+ * panel with the rest (UX-19). The code stays where it has always been: it is
  * the way into sharing a board and into a match, and it is looked for here.
  */
 export function StatBar({
@@ -208,7 +208,7 @@ export function StatBar({
 }
 
 /**
- * What the menu item offers, which depends on what pressing it does (R45).
+ * What the menu item offers, which depends on what pressing it does (UX-17).
  * One table rather than two sets of labels, so a device with a share sheet
  * cannot be offered a copy it is not going to make.
  */
@@ -310,7 +310,7 @@ interface ActionsProps {
   readonly canHint: boolean;
   readonly canReveal: boolean;
   readonly over: boolean;
-  /** In a match there is a Pause; on your own there is nothing to pause (R36). */
+  /** In a match there is a Pause; on your own there is nothing to pause (PLAY-19). */
   readonly canPause: boolean;
   readonly onTurn: (direction: 1 | -1) => void;
   readonly onHint: () => void;
@@ -333,7 +333,7 @@ export function Actions({
   return (
     <div className={styles.actions}>
       {/* One button, not a pair: turning back is rare enough to be worth a
-          modifier rather than a second target to aim at (R37). */}
+          modifier rather than a second target to aim at (UX-14). */}
       <button
         type="button"
         id="turn-button"
@@ -387,7 +387,7 @@ interface PausePanelProps {
 }
 
 /**
- * What stands where the board was while a match is paused (R36).
+ * What stands where the board was while a match is paused (PLAY-19).
  *
  * The board is not covered over, it is *gone*: this is rendered in its place,
  * so there are no letters in the page for either player to read out of
