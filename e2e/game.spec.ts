@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { GamePage } from './gamePage';
+import { DIFFICULTIES } from '../src/model/difficulties';
 import { wordScore } from '../src/model/scoring';
 
 /** A 4x4 grid with a nine-letter word, so every opening shape shows up. */
@@ -622,6 +623,77 @@ test.describe('sharing and saving', () => {
 });
 
 test.describe('starting a new grid', () => {
+  test('lists every level, with the one being played ticked', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    // Which level you are on reads off the page with nothing opened.
+    await expect(page.locator('#difficulty-label')).toHaveText('Medium');
+    await expect(page.locator('#new-game-menu')).toHaveCount(0);
+
+    await page.click('#new-grid');
+    await expect(page.locator('#new-game-menu')).toBeVisible();
+    for (const option of DIFFICULTIES) {
+      const item = page.locator(`[data-diff="${option.id}"]`);
+      await expect(item).toContainText(option.label);
+      await expect(item).toContainText(option.blurb);
+      await expect(item).toHaveAttribute('aria-checked', String(option.id === 'medium'));
+    }
+
+    // It hangs off a control in the middle of the page, and the blurbs are a
+    // line of prose each: at phone width it must still be on the screen.
+    const box = await page.locator('#new-game-menu').boundingBox();
+    const width = await page.evaluate(() => window.innerWidth);
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+  });
+
+  test('deals a grid at the level picked, and another at the level ticked', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    await game.newGame('hard');
+    await game.waitForNewCode(GamePage.label('medium', SEED));
+    await expect(page).toHaveURL(/#hard-[a-z0-9]+$/);
+    await expect(page.locator('[data-cell], [class*="blank"]')).toHaveCount(25);
+    await expect(page.locator('#difficulty-label')).toHaveText('Hard');
+    const dealt = (await page.locator('#stat-code').textContent()) ?? '';
+
+    // The ticked level is how you ask for another grid at the same level.
+    await game.newGame('hard');
+    await game.waitForNewCode(dealt);
+    await expect(page).toHaveURL(/#hard-[a-z0-9]+$/);
+    await expect(page.locator('#difficulty-label')).toHaveText('Hard');
+  });
+
+  test('closes on Escape, keeping a half-typed word', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const word = puzzle.required[puzzle.required.length - 1];
+
+    for (const letter of word.slice(0, 3)) await page.keyboard.press(letter);
+    await page.click('#new-grid');
+    await expect(page.locator('#new-game-menu')).toBeVisible();
+
+    // The board takes Escape too, and clears what you have typed with it.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#new-game-menu')).toHaveCount(0);
+    await expect(game.word).toHaveText(word.slice(0, 3).toUpperCase());
+    expect(await game.lit()).toBe(3);
+    await expect(page).toHaveURL(new RegExp(`#medium-${SEED.toString(36)}$`));
+  });
+
+  test('closes when you point somewhere else', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    await page.click('#new-grid');
+    await expect(page.locator('#new-game-menu')).toBeVisible();
+    await page.click('header h1');
+    await expect(page.locator('#new-game-menu')).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`#medium-${SEED.toString(36)}$`));
+  });
+
   test('puts the clock back to nothing', async ({ page }) => {
     const game = new GamePage(page);
     await game.open('easy', 7);
@@ -629,7 +701,7 @@ test.describe('starting a new grid', () => {
     // Let the clock run on a little, so a carried-over one would show.
     await expect.poll(() => game.clock(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
 
-    await page.click('#new-grid');
+    await game.newGame('easy');
     await game.waitForNewCode(GamePage.label('easy', 7));
     // The grid on screen is the old one for as long as the new one takes to
     // build, so give the clock that long to come back to zero.
@@ -644,7 +716,7 @@ test.describe('starting a new grid', () => {
     await page.click('#giveup-button');
     await expect(page.locator('#finish')).toBeVisible();
 
-    await page.click('#new-grid');
+    await game.newGame('easy');
     await game.waitForNewCode(GamePage.label('easy', 7));
 
     await expect(page.locator('#finish')).toHaveCount(0);
@@ -721,7 +793,7 @@ test.describe('every difficulty', () => {
       const game = new GamePage(page);
       await page.goto('/');
       await game.ready();
-      await page.click(`[data-diff="${id}"]`);
+      await game.newGame(id);
       await game.ready();
       await expect(page.locator('[data-cell], [class*="blank"]')).toHaveCount(size * size);
     });

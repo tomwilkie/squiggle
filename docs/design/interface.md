@@ -29,6 +29,7 @@ interface live here — see [DESIGN.md](../../DESIGN.md) for the other three tab
 | R42 | A word the other player finds plays itself out across your board, almost as if you had swiped it in yourself          | F27    |
 | R44 | Red is for a word you got wrong; a word already found flashes amber instead                                           | F30    |
 | R45 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
+| R47 | One _New game_ control: a menu of every difficulty, with the one being played ticked, replacing the separate selector | F32    |
 | R48 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
 
 ## Input
@@ -163,6 +164,31 @@ more space between the tiles means more room between their hit circles. A test a
 gutters are there at phone width, and that the letters did not shrink to nothing in the
 process. The layout is two columns from 900px up and one column narrower than that, with the
 board capped per grid size; no horizontal overflow at 390px, including halfway through a turn. All motion is skipped under `prefers-reduced-motion`.
+
+## Starting a grid (R47)
+
+**New game** is one control. It opens a menu of the four levels, each with the sitting it deals
+as its second line, and a tick against the one the board on screen was dealt at. Choosing any of
+them deals a fresh grid at that level, the ticked one included — asking for another grid at the
+level you are already on is picking the row with the tick on it.
+
+**This replaced a segmented control beside a _New grid_ button**, and the pairing was the
+mistake: two controls for one decision, sitting next to each other, one of which changed the
+level without the word "new" anywhere on it while the other dealt a grid without saying which
+level it would be. Folding them together also settles what picking a level does, which the two
+of them disagreed about — see _A new grid starts clean_ in [gameplay.md](gameplay.md).
+
+**The level is named under the controls as well**, at the head of the line describing what it
+deals: the menu is shut whenever you are playing, and a tick nobody can see is no use for
+telling you where you are.
+
+It opens, closes and reads like the share menu because it is the same menu behaviour, out of
+the same hook — `useMenu`, which closes on Escape and on a pointerdown anywhere outside, and
+hands focus back to the trigger. Escape is taken on the capture phase and stopped there,
+because the board is listening for Escape too and clears a half-typed word with it; a second
+copy of that handler is exactly the kind of thing that drifts, which is why there is one. The
+items are `menuitemradio` with `aria-checked` rather than plain menu items, since what they
+offer is a choice among four levels rather than four unrelated commands.
 
 ## Where the board stands (R48)
 

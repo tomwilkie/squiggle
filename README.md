@@ -99,8 +99,10 @@ The letters ride round with the squares and stay upright the whole time, but wor
 missing downwards start reading across. The ◐ button cycles the theme between following your
 device, light and dark.
 
-The four difficulties are a grid size, a number of blanked-out squares and the sitting they
-work out to:
+**New game** opens a menu of the four difficulties, with the level you are playing ticked.
+Picking any of them deals a fresh grid at that level, the ticked one included — that is how you
+ask for another board at the level you are already on. Each level is a grid size, a number of
+blanked-out squares and the sitting they work out to:
 
 | Difficulty | Grid          | Words to find | Longest word |
 | ---------- | ------------- | ------------- | ------------ |

@@ -85,41 +85,16 @@
   justify-content: center;
 }
 
-.segmented {
-  display: flex;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 3px;
-  gap: 3px;
-  box-shadow: var(--shadow);
-}
-
-.segmented button {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 6px 10px;
-  border-radius: 7px;
-  cursor: pointer;
-}
-
-.segmented button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-solid);
-}
-
-.segmented button:hover:not([aria-pressed='true']) {
-  color: var(--ink);
-}
-
 .blurb {
   text-align: center;
   color: var(--muted);
   font-size: 13px;
   margin: 10px 0 16px;
+}
+
+.blurb b {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .stats {
@@ -173,7 +148,8 @@
   transform: translateY(1px);
 }
 
-.shareWrap {
+/* Wraps a trigger and the menu it opens, for both of them. */
+.menuWrap {
   position: relative;
 }
 
@@ -224,6 +200,24 @@
   display: block;
   color: var(--muted);
   font-size: 11.5px;
+}
+
+/* The level the board on screen was dealt at (R47). An attribute rather than
+   a class, so the e2e specs have something unhashed to hold. */
+.menu button[aria-checked='true'] b::after {
+  content: ' ✓';
+  color: var(--accent);
+}
+
+/* The New game menu hangs from the left of its trigger, which sits at the
+   left of the controls row: anchored to the trigger's right edge, as the
+   share menu is under a stat on the right, it would run off a phone. The cap
+   is for the blurbs, which are a line of prose each. */
+.leftMenu {
+  right: auto;
+  left: 0;
+  min-width: min(264px, calc(100vw - 32px));
+  max-width: min(320px, calc(100vw - 32px));
 }
 
 .readout {

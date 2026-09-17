@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { DIFFICULTIES } from '../model/difficulties';
 import type { Difficulty, DifficultyId } from '../model/types';
+import { useMenu } from '../controller/useMenu';
 import type { ThemeController } from '../controller/useTheme';
 import styles from './Chrome.module.css';
 
@@ -80,41 +81,88 @@ export function ThemeToggle({ theme }: { readonly theme: ThemeController }) {
 interface ControlsProps {
   readonly difficulty: Difficulty;
   readonly theme: ThemeController;
-  readonly onChoose: (id: DifficultyId) => void;
-  readonly onNewGrid: () => void;
+  readonly onNewGame: (id: DifficultyId) => void;
   readonly onHelp: () => void;
 }
 
-export function Controls({ difficulty, theme, onChoose, onNewGrid, onHelp }: ControlsProps) {
+export function Controls({ difficulty, theme, onNewGame, onHelp }: ControlsProps) {
   return (
     <>
       <div className={styles.controls}>
-        <div className={styles.segmented} role="group" aria-label="Difficulty">
-          {DIFFICULTIES.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              data-diff={option.id}
-              aria-pressed={option.id === difficulty.id}
-              onClick={(event) => {
-                event.currentTarget.blur();
-                onChoose(option.id);
-              }}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="btn" id="new-grid" onClick={onNewGrid}>
-          New grid
-        </button>
+        <NewGameMenu difficulty={difficulty} onNewGame={onNewGame} />
         <button type="button" className="btn" id="help-button" onClick={onHelp}>
           How to play
         </button>
         <ThemeToggle theme={theme} />
       </div>
-      <p className={styles.blurb}>{difficulty.blurb}</p>
+      {/* The menu is shut almost all the time, so the level you are on is
+          named here rather than only inside it (R47). */}
+      <p className={styles.blurb}>
+        <b id="difficulty-label">{difficulty.label}</b> · {difficulty.blurb}
+      </p>
     </>
+  );
+}
+
+/**
+ * One control for starting a grid, and for choosing what kind (R47).
+ *
+ * Difficulty used to be a segmented control of its own beside a _New grid_
+ * button, which made four buttons of the one decision and left the pair of
+ * them asking the same question twice. Every level is an item here, the one
+ * being played is ticked, and choosing any of them — the ticked one
+ * included — deals a fresh grid at that level.
+ */
+function NewGameMenu({
+  difficulty,
+  onNewGame,
+}: {
+  readonly difficulty: Difficulty;
+  readonly onNewGame: (id: DifficultyId) => void;
+}) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useMenu(wrap, trigger);
+  return (
+    <div className={styles.menuWrap} ref={wrap}>
+      <button
+        type="button"
+        id="new-grid"
+        ref={trigger}
+        className="btn"
+        aria-haspopup="menu"
+        aria-expanded={menu.open}
+        title="Deal a new grid, at whichever level you pick"
+        onClick={menu.toggle}
+      >
+        New game <span aria-hidden="true">▾</span>
+      </button>
+
+      {menu.open && (
+        <div
+          className={`${styles.menu} ${styles.leftMenu}`}
+          role="menu"
+          id="new-game-menu"
+          aria-label="New game"
+        >
+          {DIFFICULTIES.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              role="menuitemradio"
+              data-diff={option.id}
+              aria-checked={option.id === difficulty.id}
+              onClick={menu.choose(() => {
+                onNewGame(option.id);
+              })}
+            >
+              <b>{option.label}</b>
+              <small>{option.blurb}</small>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -192,58 +240,28 @@ function ShareMenu({
   readonly onStartMatch: () => void;
   readonly onLeaveMatch: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (): void => {
-      setOpen(false);
-    };
-    const onPointerDown = (event: PointerEvent): void => {
-      if (!wrap.current?.contains(event.target as Node)) close();
-    };
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return;
-      // The board is listening too, and Escape there clears a half-typed
-      // word. Closing the menu is the only thing that should happen.
-      event.stopPropagation();
-      close();
-      trigger.current?.focus();
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown, true);
-    };
-  }, [open]);
-
-  const choose = (action: () => void) => () => {
-    setOpen(false);
-    action();
-  };
+  const menu = useMenu(wrap, trigger);
+  const choose = menu.choose;
 
   return (
-    <div className={styles.shareWrap} ref={wrap}>
+    <div className={styles.menuWrap} ref={wrap}>
       <button
         type="button"
         id="share-button"
         ref={trigger}
         className={`${styles.stat} ${styles.shareStat}`}
         aria-haspopup="menu"
-        aria-expanded={open}
+        aria-expanded={menu.open}
         title="Share this grid, or play it against someone"
-        onClick={() => {
-          setOpen((was) => !was);
-        }}
+        onClick={menu.toggle}
       >
         <b id="stat-code">{label}</b>
         <small>{inMatch ? 'match' : 'share'}</small>
       </button>
 
-      {open && (
+      {menu.open && (
         <div className={styles.menu} role="menu" id="share-menu">
           <button type="button" role="menuitem" id="share-link" onClick={choose(onSendLink)}>
             <b>{SEND_LABELS[sharing ? 'share' : 'copy'][inMatch ? 'invite' : 'board']}</b>
