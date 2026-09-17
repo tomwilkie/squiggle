@@ -151,7 +151,8 @@ test.describe('tracing', () => {
     if (!line) throw new Error('no line');
     // Fat enough to read as a joined-up path: 0.3 of the tile it runs between,
     // never below the 11px it used to be at every size, and never above the
-    // 20px where a diagonal starts eating the tiles it passes.
+    // 20px where a diagonal starts eating the tiles it passes (UX-12), where
+    // all three figures are worked out.
     expect(line.stroke).toBeCloseTo(Math.min(20, Math.max(11, line.tile * 0.3)), 1);
   });
 
