@@ -31,5 +31,9 @@ export function useElapsed(state: GameState | null): number {
 }
 
 export function formatClock(seconds: number): string {
-  return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`;
+  // Belt-and-braces: elapsedSeconds should never hand back a negative for a
+  // running game, but a negative here would print as "-1:-1" rather than a
+  // sane time (Math.floor and % both keep the sign of a negative dividend).
+  const clamped = Math.max(0, seconds);
+  return `${String(Math.floor(clamped / 60))}:${String(clamped % 60).padStart(2, '0')}`;
 }

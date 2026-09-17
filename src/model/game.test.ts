@@ -255,3 +255,13 @@ describe('snapshots', () => {
     expect([...restored.helpSeen].sort()).toEqual(['opens', 'starts', 'uses']);
   });
 });
+
+describe('the clock', () => {
+  it('never goes negative when the floored wall clock lands a second behind runningSince', () => {
+    // useElapsed floors Date.now() to whole seconds, but runningSince keeps
+    // millisecond precision, so a grid started mid-second sees `now` less
+    // than `runningSince` for up to a second after it starts.
+    const state = createGame(puzzle, T0 + 750);
+    expect(elapsedSeconds(state, T0)).toBe(0);
+  });
+});

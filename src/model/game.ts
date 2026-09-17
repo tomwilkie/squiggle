@@ -259,7 +259,10 @@ export function foundCount(state: GameState): number {
 
 export function elapsedSeconds(state: GameState, now: number): number {
   if (state.runningSince === null) return state.elapsed;
-  return state.elapsed + Math.floor((now - state.runningSince) / 1000);
+  // now is floored to whole seconds by useElapsed but runningSince is not, so
+  // a grid started mid-second can see `now` fall a second behind it: a
+  // running clock still never reads less than what was already banked.
+  return state.elapsed + Math.max(0, Math.floor((now - state.runningSince) / 1000));
 }
 
 export function help(state: GameState) {
