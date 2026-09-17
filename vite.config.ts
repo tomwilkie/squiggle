@@ -79,6 +79,7 @@ export default defineConfig(({ mode }) => {
           'src/controller/clipboard.ts',
           'src/controller/matchSocket.ts',
           'src/controller/storage.ts',
+          'src/controller/useCountdown.ts',
           'src/controller/useDefinition.ts',
           'src/controller/useEntry.ts',
           'src/controller/useFlash.ts',

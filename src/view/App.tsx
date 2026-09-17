@@ -6,6 +6,7 @@ import {
   shareUrl,
   type SharePayload,
 } from '../controller/clipboard';
+import { useCountdown } from '../controller/useCountdown';
 import { useElapsed, formatClock, useWallSeconds } from '../controller/useElapsed';
 import { useEntry } from '../controller/useEntry';
 import { useFlash } from '../controller/useFlash';
@@ -23,6 +24,7 @@ import { formatGridCode, formatRoomCode, parseGridCode, type GridRef } from '../
 import { verdictOf } from '../model/verdict';
 import { Scoreboard } from './Scoreboard';
 import { Board } from './Board';
+import { Countdown } from './Countdown';
 import {
   Actions,
   Controls,
@@ -92,9 +94,14 @@ export function App() {
   const pausedFor = useWallSeconds(paused !== null) * 1000 - (match.pause?.since ?? 0);
   const lapsed = match.pause !== null && pausedFor >= match.pause.graceMs;
 
+  /* A match counts itself in, and the board is no more in the page for those
+     five seconds than it is during a pause (R49). */
+  const countdown = useCountdown(state);
+
   const entry = useEntry({
     puzzle,
-    enabled: !helpOpen && !waiting && state?.status === 'playing' && paused === null,
+    enabled:
+      !helpOpen && !waiting && countdown === 0 && state?.status === 'playing' && paused === null,
     onSubmit: game.submit,
     onTurn: game.turn,
   });
@@ -244,6 +251,10 @@ export function App() {
                  the page for whoever paused to read while the other player is
                  away from the screen (R40). */
               <PausePanel mine={pausedByMe} lapsed={lapsed} onResume={match.askToResume} />
+            ) : countdown > 0 ? (
+              /* Same rule, same reason: the board is not dimmed for the count,
+                 it is not there (R49). */
+              <Countdown seconds={countdown} />
             ) : (
               <>
                 <Board
@@ -278,11 +289,11 @@ export function App() {
           )}
         </div>
 
-        {/* The word list goes with the board (R40, R41): its slots carry lengths
-            and opening letters, so a player who paused — or who is waiting for
-            an opponent who has not arrived — could sit and plan from them.
-            Stopping play stops all of it. */}
-        {state && !waiting && paused === null && (
+        {/* The word list goes with the board (R40, R41, R49): its slots carry
+            lengths and opening letters, so a player who paused — or who is
+            waiting for an opponent who has not arrived, or counting one in —
+            could sit and plan from them. Stopping play stops all of it. */}
+        {state && !waiting && paused === null && countdown === 0 && (
           <WordPanel
             state={state}
             found={found}

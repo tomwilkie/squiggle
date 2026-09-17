@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  COUNTDOWN_MS,
+  COUNTDOWN_SECONDS,
   bonusSlots,
   canHint,
+  countdownLeft,
   createGame,
   elapsedSeconds,
   foundCount,
@@ -387,8 +390,8 @@ describe('the clock', () => {
 /* A match deals a hidden board and holds its clock until the second player
    arrives, so the timer measures the race rather than the wait (R41). */
 describe('holding the clock (R41)', () => {
-  const clock = (state: GameState, running: boolean, now: number) =>
-    gameReducer(state, { type: 'clock', running, now });
+  const clock = (state: GameState, running: boolean, now: number, countdown = false) =>
+    gameReducer(state, { type: 'clock', running, countdown, now });
 
   it('stops it where it stands, and it stays stopped however long the wait', () => {
     const held = clock(createGame(puzzle, T0), false, T0);
@@ -425,8 +428,8 @@ describe('holding the clock (R41)', () => {
 });
 
 describe('a pause and the held clock together (R40, R41)', () => {
-  const clock = (state: GameState, running: boolean, now: number) =>
-    gameReducer(state, { type: 'clock', running, now });
+  const clock = (state: GameState, running: boolean, now: number, countdown = false) =>
+    gameReducer(state, { type: 'clock', running, countdown, now });
 
   it('survives the clock request the board makes on every render', () => {
     // The waiting rule (R41) asks for `running: !waiting` every render, and a
@@ -459,34 +462,42 @@ describe('a paused match (R40)', () => {
   it('gives the paused seconds back to neither player', () => {
     const paused = pause(createGame(puzzle, T0), T0 + 30_000);
     const playing = resume(paused, T0 + 90_000);
-    // A minute of pause, and ten more seconds of play after it.
-    expect(elapsedSeconds(playing, T0 + 100_000)).toBe(40);
+    /* A minute of pause, the countdown the board comes back behind (R49), and
+       ten more seconds of play after that. */
+    expect(elapsedSeconds(playing, T0 + 105_000)).toBe(40);
   });
 
   it('adds up over several pauses rather than only counting the last', () => {
     let state = createGame(puzzle, T0);
     state = resume(pause(state, T0 + 10_000), T0 + 70_000); // paused a minute
     state = resume(pause(state, T0 + 80_000), T0 + 110_000); // and half a minute
-    expect(elapsedSeconds(state, T0 + 120_000)).toBe(30);
+    /* Ten seconds before the first pause, five between the countdown ending at
+       T0 + 75s and the second pause, and five more after the second countdown
+       ends at T0 + 115s (R49). */
+    expect(elapsedSeconds(state, T0 + 120_000)).toBe(20);
   });
 
   it('keeps the sub-second remainder, so pausing repeatedly shaves nothing', () => {
+    /* Each pause costs 100ms of wall clock and the countdown that follows it,
+       so these are six seconds apart: what is being counted is the 900ms of
+       play between one countdown ending and the next pause. */
     let state = createGame(puzzle, T0);
     for (let n = 0; n < 10; n++) {
-      state = resume(pause(state, T0 + 900 + n * 1000), T0 + 1000 + n * 1000);
+      const pausedAt = T0 + 900 + n * 6000;
+      state = resume(pause(state, pausedAt), pausedAt + 100);
     }
-    // Ten pauses of 100ms inside ten seconds of play: nine seconds played.
-    expect(elapsedSeconds(state, T0 + 10_000)).toBe(9);
+    // Ten spells of 900ms play: nine seconds on the clock, nothing shaved off.
+    expect(elapsedSeconds(state, T0 + 60_000)).toBe(9);
   });
 
   it('stalls nobody when the pause began before this device joined it', () => {
     /* A player who rejoins mid-pause is told how long it has run and counts
        back from that, so the pause predates their own clock. Shifting the
-       start by the whole pause would put it in the future. */
+       start by the whole pause would put it past the end of the countdown. */
     const state = pause(createGame(puzzle, T0), T0 - 60_000);
     const playing = resume(state, T0);
-    expect(playing.runningSince).toBe(T0);
-    expect(elapsedSeconds(playing, T0 + 5_000)).toBe(5);
+    expect(playing.runningSince).toBe(T0 + COUNTDOWN_MS);
+    expect(elapsedSeconds(playing, T0 + COUNTDOWN_MS + 5_000)).toBe(5);
   });
 
   it('takes nothing while paused: no word, no hint, no reveal', () => {
@@ -512,5 +523,101 @@ describe('a paused match (R40)', () => {
   it('does not pause a game that is already over', () => {
     const over = gameReducer(createGame(puzzle, T0), { type: 'giveUp', now: T0 + 5000 });
     expect(pause(over, T0 + 6000)).toBe(over);
+  });
+});
+
+/* A match counts itself in when it starts and when a pause lifts, so neither
+   player is handed a board they were not looking at (R49). */
+describe('the countdown a match opens behind (R49)', () => {
+  const clock = (state: GameState, running: boolean, now: number, countdown = false) =>
+    gameReducer(state, { type: 'clock', running, countdown, now });
+  const pause = (state: GameState, now: number) => gameReducer(state, { type: 'pause', now });
+  const resume = (state: GameState, now: number) => gameReducer(state, { type: 'resume', now });
+  const held = () => clock(createGame(puzzle, T0), false, T0);
+
+  it('starts one when the second player arrives', () => {
+    const started = clock(held(), true, T0 + 60_000, true);
+    expect(started.countdownUntil).toBe(T0 + 60_000 + COUNTDOWN_MS);
+    expect(countdownLeft(started, T0 + 60_000)).toBe(COUNTDOWN_SECONDS);
+  });
+
+  it('starts a solo grid straight away: there is nobody to be fair to', () => {
+    const started = clock(held(), true, T0 + 60_000);
+    expect(started.countdownUntil).toBeNull();
+    expect(countdownLeft(started, T0 + 60_000)).toBe(0);
+    expect(elapsedSeconds(started, T0 + 63_000)).toBe(3);
+  });
+
+  it('counts five down to one and is over on the beat', () => {
+    const started = clock(held(), true, T0, true);
+    const left = (at: number) => countdownLeft(started, T0 + at);
+    expect(left(0)).toBe(5);
+    expect(left(999)).toBe(5);
+    expect(left(1000)).toBe(4);
+    expect(left(4001)).toBe(1);
+    expect(left(4999)).toBe(1);
+    // The last beat: zero is the board, not a sixth number on the screen.
+    expect(left(5000)).toBe(0);
+    expect(left(60_000)).toBe(0);
+  });
+
+  it('costs the player nothing on the clock', () => {
+    const started = clock(held(), true, T0, true);
+    expect(elapsedSeconds(started, T0 + 2_000)).toBe(0);
+    expect(elapsedSeconds(started, T0 + COUNTDOWN_MS)).toBe(0);
+    expect(elapsedSeconds(started, T0 + COUNTDOWN_MS + 10_000)).toBe(10);
+  });
+
+  it('holds the clock where the pause left it rather than five seconds back', () => {
+    const playing = resume(pause(createGame(puzzle, T0), T0 + 30_000), T0 + 40_000);
+    // Thirty seconds played, and it reads thirty all the way through the count.
+    expect(elapsedSeconds(playing, T0 + 40_000)).toBe(30);
+    expect(elapsedSeconds(playing, T0 + 42_500)).toBe(30);
+    expect(elapsedSeconds(playing, T0 + 45_000)).toBe(30);
+    expect(elapsedSeconds(playing, T0 + 46_000)).toBe(31);
+  });
+
+  it('is cancelled by a pause, and the resume starts a fresh one', () => {
+    const started = clock(held(), true, T0, true);
+    const paused = pause(started, T0 + 2_000);
+    expect(paused.countdownUntil).toBeNull();
+    expect(countdownLeft(paused, T0 + 2_000)).toBe(0);
+    const playing = resume(paused, T0 + 3_000);
+    expect(countdownLeft(playing, T0 + 3_000)).toBe(COUNTDOWN_SECONDS);
+  });
+
+  it('has nothing left to count for a grid that ended mid-count', () => {
+    // The other player clearing the board on the resume ends it for both.
+    const started = clock(held(), true, T0, true);
+    const done = playAll(started, puzzle.required);
+    expect(done.status).toBe('cleared');
+    expect(countdownLeft(done, T0 + 1_000)).toBe(0);
+    const over = gameReducer(started, { type: 'giveUp', now: T0 + 1_000 });
+    expect(countdownLeft(over, T0 + 1_000)).toBe(0);
+  });
+
+  it('goes with the board when the clock is held again', () => {
+    // The room losing a player before the count runs out puts the wait back.
+    const started = clock(held(), true, T0, true);
+    const waiting = clock(started, false, T0 + 1_000);
+    expect(waiting.countdownUntil).toBeNull();
+    expect(countdownLeft(waiting, T0 + 1_000)).toBe(0);
+  });
+
+  it('arms nothing on a resume whose clock had not started', () => {
+    /* A player who reloads mid-pause: the grid arrives with its clock stopped,
+       so the resume has nothing to count in and the clock request that follows
+       is what arms the countdown. */
+    const playing = resume(pause(held(), T0 + 1_000), T0 + 2_000);
+    expect(playing.runningSince).toBeNull();
+    expect(playing.countdownUntil).toBeNull();
+    const started = clock(playing, true, T0 + 2_000, true);
+    expect(countdownLeft(started, T0 + 2_000)).toBe(COUNTDOWN_SECONDS);
+  });
+
+  it('never reads longer than it is, whatever the device clock does', () => {
+    const started = clock(held(), true, T0, true);
+    // A device whose clock jumps backwards mid-count: five is as high as it goes.
+    expect(countdownLeft(started, T0 - 600_000)).toBe(COUNTDOWN_SECONDS);
   });
 });

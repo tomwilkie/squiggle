@@ -68,6 +68,12 @@ the other player joins — the clock only starts then, so neither of you gets a 
 you wait, the screen is the invite link and little else; if nobody turns up, one button hands
 you the board to play on your own.
 
+When the other player joins, the board does not appear at once: both screens count five
+seconds down first, so you are looking at the grid when it opens rather than reading it while
+the other one is still reaching for their phone. Lifting a pause counts you both back in the
+same way, and neither count costs your clock a second. A board you are playing on your own
+starts the moment it is dealt.
+
 Whoever finds a word first takes it. The other sees which word went — greyed rather than green,
 but still spelled out, so neither of you keeps hunting a slot that has already closed. You see
 it arrive, too: their word plays itself out across your board, lighting the letters in order

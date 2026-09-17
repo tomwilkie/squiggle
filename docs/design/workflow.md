@@ -87,6 +87,16 @@ nobody afterwards, that nothing — word, hint or reveal — is taken while paus
 snapshot saves the frozen time. Those were run against an `elapsedSeconds` that ignored the
 pause, and five of them fail.
 
+The countdown a match opens behind (R49) is the same arithmetic and tested the same way: what
+it reads at each boundary and that zero is the board rather than a sixth number, that a match
+start arms one and a solo grid does not, that the five seconds come off nobody's clock at
+either end, that a pause cancels one in flight and the resume starts another, and that a grid
+ending mid-count has nothing left to count for. What it looks like is two browser specs, both
+driving the clock with `page.clock` rather than waiting five real seconds: that a match start
+shows the count with no letters and no word list in the page and no typing reaching the game,
+and that lifting a pause counts the board back in on both screens with the clock picking up
+where it stopped.
+
 The relay suite (`npm run test:worker`) runs against a real Worker under `wrangler dev`, two
 WebSocket clients at a time, because the property the whole design rests on — that one of two
 simultaneous claims wins and the other is told who beat them — cannot be asserted about a pure
@@ -162,7 +172,7 @@ the type-only module, the test fixtures and the one line that mounts the app are
 because there is nothing there to run. The whole of `src/view/**` is excluded, and so are
 the controller modules whose bodies only run against a real DOM, socket or clipboard —
 `useGame`, `useEntry`, `useMatch`, `useRoom`, `useHash`, `useFlash`, `useToast`,
-`useDefinition`, `useOpponentTrace`, `matchSocket`, `storage` and `clipboard`. **Those are covered, but not from
+`useDefinition`, `useOpponentTrace`, `useCountdown`, `matchSocket`, `storage` and `clipboard`. **Those are covered, but not from
 here**: the Playwright suite is what drives them, and Vitest's instrumentation cannot see a
 browser run, so measuring them would report 0% for code that is exercised end to end every CI
 run. The controller ones are named one at a time rather than swept up by a wildcard, so a new
@@ -170,7 +180,9 @@ hook is measured — and drags the number down — until somebody decides otherw
 `useOpponentTrace` is the first hook that decision has been taken for: it is a
 `useSyncExternalStore` binding over `opponentTraces`, which is itself a plain class and
 unit-tested to the hilt, so what is excluded is the wiring rather than the rule. The rule
-is measured; the four lines that hand it to React are not.
+is measured; the four lines that hand it to React are not. `useCountdown` (R49) is excluded on the
+same grounds and for the same shape: the count itself is `countdownLeft` in the model, unit
+tested at every boundary, and the hook is the interval that reads it.
 
 What is in and scores badly is in on purpose. `useElapsed` and `useTheme` sit at 14% and 18%,
 because only their pure helpers can be reached without React; `scripts/inline.mjs` is at 0%,

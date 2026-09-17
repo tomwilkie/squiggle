@@ -86,8 +86,10 @@ export function useGame(
   const [ref, setRef] = useState<GridRef>(openingRef);
   const [building, setBuilding] = useState(true);
   const announceRef = useRef(announce);
+  const inMatch = useRef(match.active);
   useEffect(() => {
     announceRef.current = announce;
+    inMatch.current = match.active;
   });
 
   /** Every route to a different grid goes through here. */
@@ -111,10 +113,18 @@ export function useGame(
       }
       const snapshot = loadGrid(ref);
       const now = Date.now();
+      const built = snapshot ? restoreGame(puzzle, snapshot, now) : createGame(puzzle, now);
+      /* A grid built inside a match arrives with its clock stopped, and the
+         clock effect below is what starts it: that is what puts a reload
+         behind the same countdown as everybody else rather than handing the
+         board straight back to whoever reloaded (R49). Read from a ref
+         because whether there is a match is not a reason to rebuild a grid. */
       dispatch({
         type: 'load',
         ref,
-        state: snapshot ? restoreGame(puzzle, snapshot, now) : createGame(puzzle, now),
+        state: inMatch.current
+          ? gameReducer(built, { type: 'clock', running: false, countdown: false, now })
+          : built,
       });
       setBuilding(false);
     }, 20);
@@ -166,11 +176,20 @@ export function useGame(
      the moment the grid was built: until then the board is hidden, and a
      timer that had been running while nobody could see the letters would be
      wrong for both of them (R36). The action is idempotent, so this says what
-     it wants rather than tracking what it last said. */
+     it wants rather than tracking what it last said.
+
+     A match's board then opens behind a countdown, and a solo one does not:
+     there is nobody to be fair to, and a gate on every new grid would only be
+     in the way (R49). */
   useEffect(() => {
     if (!loaded) return;
-    dispatch({ type: 'clock', running: !match.waiting, now: Date.now() });
-  }, [loaded, match.waiting]);
+    dispatch({
+      type: 'clock',
+      running: !match.waiting,
+      countdown: match.active,
+      now: Date.now(),
+    });
+  }, [loaded, match.waiting, match.active]);
 
   /* Confirmed finds arrive here and nowhere else while a match is on. The
      cells are kept from the submission so this player's own word still

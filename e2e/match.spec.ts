@@ -31,6 +31,10 @@ test('two players race the same board', async ({ browser }) => {
   const first = puzzle.required[0];
   const second = puzzle.required[1];
 
+  // Both boards open behind a countdown now (R49), so wait it out.
+  await new GamePage(tom).ready();
+  await new GamePage(beth).ready();
+
   await new GamePage(tom).type(first);
   // It lands on both screens, marked as whose it is.
   await expect(tom.locator(`[data-slot="found"][data-owner="mine"]`)).toHaveText([first]);
@@ -144,6 +148,10 @@ test("the other player's word plays itself out on your board", async ({ browser 
   const route = puzzle.paths.get(word);
   if (!route) throw new Error(`no route for ${word}`);
 
+  // The boards arrive behind the countdown a match opens with (R49).
+  await new GamePage(tom).ready();
+  await new GamePage(beth).ready();
+
   await new GamePage(beth).type(word);
 
   /* It walks across Tom's board the way a swipe does — in their grey rather
@@ -204,6 +212,8 @@ test('pausing hides the board for both, and only the pauser can lift it', async 
   for (const page of [tom, beth]) {
     await expect(page.locator('#play-area')).toHaveAttribute('data-paused', 'no');
     await expect(page.locator('#pause-panel')).toHaveCount(0);
+    // The board counts itself back in before it comes back (R49).
+    await new GamePage(page).ready();
     await expect(page.locator('[data-cell]').first()).toBeVisible();
   }
 
@@ -217,4 +227,111 @@ test('pausing hides the board for both, and only the pauser can lift it', async 
 test('a solo board has no pause button', async ({ page }) => {
   await new GamePage(page).open('easy', 4242);
   await expect(page.locator('#pause-button')).toHaveCount(0);
+});
+
+/* A match counts itself in — when it starts and when a pause lifts — so
+   neither player is handed a board they were not looking at (R49). The clock
+   is driven rather than waited out: five real seconds in every spec is five
+   seconds nobody gets back. */
+test('counts a match in, with no board to read while it runs', async ({ browser }) => {
+  const [a, b] = [await browser.newContext(), await browser.newContext()];
+  const [tom, beth] = [await a.newPage(), await b.newPage()];
+  for (const page of [tom, beth]) {
+    await page.clock.install();
+    await page.clock.resume();
+  }
+
+  const url = await startMatch(tom);
+  const puzzle = GamePage.puzzleForHash(url);
+  await beth.goto(`/${url}`);
+
+  // Both are counting, and counting down: five is where it starts.
+  for (const page of [tom, beth]) {
+    await expect(page.locator('#countdown')).toBeVisible();
+    await expect(page.locator('#countdown')).toHaveAttribute('data-count', /^[1-5]$/);
+    /* Hidden the way the wait and the pause are hidden: no letters in the page
+       to read out of devtools, and no slots to plan the round from. */
+    await expect(page.locator('[data-cell]')).toHaveCount(0);
+    await expect(page.locator('#groups')).toHaveCount(0);
+  }
+  const longest = [...puzzle.required].sort((x, y) => y.length - x.length)[0];
+  expect((await tom.content()).toLowerCase()).not.toContain(longest);
+
+  // Nothing to play with either: typing a word reaches no game.
+  await new GamePage(tom).type(puzzle.required[0]);
+  await expect(tom.locator('#readout-word')).toHaveCount(0);
+
+  // It counts down rather than sitting on one number.
+  await tom.clock.fastForward(2000);
+  await expect(tom.locator('#countdown')).toHaveAttribute('data-count', /^[1-3]$/);
+
+  for (const page of [tom, beth]) await page.clock.fastForward(5000);
+
+  /* Beth's clock was jumped the length of the countdown and no further, and
+     the countdown took all of it: none of those seconds are hers. */
+  expect(await new GamePage(beth).clock()).toBeLessThanOrEqual(1);
+
+  // Zero is the board, and the word the countdown swallowed was never played.
+  for (const page of [tom, beth]) {
+    await new GamePage(page).ready();
+    await expect(page.locator('#countdown')).toHaveCount(0);
+    await expect(page.locator('#stat-found')).toHaveText(`0/${String(puzzle.required.length)}`);
+  }
+});
+
+test('counts the board back in when a pause is lifted', async ({ browser }) => {
+  const [a, b] = [await browser.newContext(), await browser.newContext()];
+  const [tom, beth] = [await a.newPage(), await b.newPage()];
+  for (const page of [tom, beth]) {
+    await page.clock.install();
+    await page.clock.resume();
+  }
+
+  const url = await startMatch(tom);
+  const puzzle = GamePage.puzzleForHash(url);
+  await beth.goto(`/${url}`);
+  for (const page of [tom, beth]) {
+    await page.clock.fastForward(5000);
+    await new GamePage(page).ready();
+  }
+
+  // Two minutes of play, so the clock has something to hold on to.
+  await new GamePage(tom).type(puzzle.required[0]);
+  for (const page of [tom, beth]) await page.clock.fastForward(120_000);
+  const before = await new GamePage(tom).clock();
+  // Whole seconds, and the two minutes started a fraction of one in.
+  expect(before).toBeGreaterThanOrEqual(119);
+
+  await tom.click('#pause-button');
+  await expect(tom.locator('#pause-panel')).toBeVisible();
+  await expect(beth.locator('#pause-panel')).toBeVisible();
+
+  await tom.click('#resume-button');
+
+  /* The board does not simply reappear: it counts back in, on both screens,
+     with nothing to read while it does. */
+  for (const page of [tom, beth]) {
+    await expect(page.locator('#pause-panel')).toHaveCount(0);
+    await expect(page.locator('#countdown')).toBeVisible();
+    await expect(page.locator('[data-cell]')).toHaveCount(0);
+    await expect(page.locator('#groups')).toHaveCount(0);
+  }
+
+  for (const page of [tom, beth]) await page.clock.fastForward(5000);
+  for (const page of [tom, beth]) {
+    await new GamePage(page).ready();
+    await expect(page.locator('#countdown')).toHaveCount(0);
+  }
+
+  // The pause and the count cost the clock nothing, and it runs on afterwards.
+  const after = await new GamePage(tom).clock();
+  expect(after).toBeGreaterThanOrEqual(before);
+  expect(after).toBeLessThanOrEqual(before + 2);
+
+  // The board still plays: neither took anything off it.
+  await new GamePage(tom).type(puzzle.required[1]);
+  await expect(beth.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([
+    puzzle.required[0],
+    puzzle.required[1],
+  ]);
 });

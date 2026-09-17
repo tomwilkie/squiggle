@@ -317,6 +317,36 @@ through `useRoom.leave` and hands them the grid that was dealt, so a player nobo
 not stuck. The same screen carries the connecting, room-full and disconnected cases, because all
 four are "you cannot play yet" and the difference is one line of copy.
 
+### Counting a match in (R49)
+
+Where the board goes, for the five seconds a match counts itself in, there is one numeral. It
+is set in the display face at `clamp(88px, 26vw, 128px)` — the largest type anywhere in the
+game, and large enough to be read from where the other player is sitting — in the accent navy
+that every control and every thing you are waiting on is drawn in. Over it is **Get ready**, in
+the same uppercase as the pause panel's heading, and under it a line saying that both of you
+are counting and the board opens at zero. The panel is the pause panel's shape and its 300px
+minimum height, so the board arriving does not throw the page about.
+
+**Each second lands on a beat.** The numeral is keyed on the count, so every second is a new
+element and the animation runs again from the top: 400ms, from 1.35 scale and 0.25 opacity on
+to the size and colour the numeral has at rest, with a ring going out behind it over the same
+400ms. That leaves the number still for the other 600ms of its second, and it sits with the
+320ms of a turn and the 130ms a revealed letter takes rather than against them. The count
+itself is read off the wall clock every 200ms, so a number turns within a fifth of a second of
+its beat rather than whenever the render that started the timer happened to fall.
+
+**It reads with the animation off.** Both keyframes _end_ on the element as the stylesheet
+draws it, so what `prefers-reduced-motion` leaves on the screen — the global rule cuts every
+animation to 0.001ms — is the numeral at full size and full opacity, changing once a second.
+The ring carries nothing the numeral does not and is gone with the motion. A number that only
+reads because it is moving would be no use to the player who has that setting on, and that is
+the case the `to` frames are written for.
+
+The element is `#countdown` and carries the number as `data-count`, because CSS module class
+names are hashed and the browser specs need something stable to hold — the same reason the
+tiles carry their state as `data-` attributes. The countdown itself, what it is for and what it
+hides while it runs, is _Counting a match in_ in [gameplay.md](gameplay.md).
+
 ## Not built
 
 There is no mobile keyboard input beyond tracing, which matches the original.

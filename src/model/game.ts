@@ -7,6 +7,12 @@ import type { Aid } from './wire';
 export const MIN_WORD_LENGTH = 4;
 /** Words longer than this are the puzzle, and are never given away. */
 export const MAX_REVEAL_LENGTH = 6;
+/**
+ * How long a match holds its board back when it starts and when a pause lifts,
+ * so both players are looking at the screen before either can play (R49).
+ */
+export const COUNTDOWN_MS = 5000;
+export const COUNTDOWN_SECONDS = COUNTDOWN_MS / 1000;
 
 export type GameStatus = 'playing' | 'cleared' | 'gaveUp';
 
@@ -59,6 +65,13 @@ export interface GameState {
    * set.
    */
   readonly pausedSince: number | null;
+  /**
+   * When the countdown a match opens behind runs out, or null when there is
+   * none (R49). Those seconds are nobody's either: the clock reads to this
+   * moment rather than to now while it lasts, the way a pause reads to its
+   * start, and the clock begins here rather than where the board was dealt.
+   */
+  readonly countdownUntil: number | null;
   readonly helpSeen: ReadonlySet<HelpTierKey>;
   readonly feedback: Feedback | null;
 }
@@ -91,8 +104,16 @@ export type GameAction =
    * second player arrives, and a clock that ran while nobody could see the
    * letters would be wrong for both of them (R41). Idempotent on purpose, so
    * the caller can say what it wants rather than track what it last said.
+   *
+   * `countdown` says whether a board that is starting opens behind one (R49):
+   * a match does, and a solo grid has nobody to be fair to and starts at once.
    */
-  | { readonly type: 'clock'; readonly running: boolean; readonly now: number }
+  | {
+      readonly type: 'clock';
+      readonly running: boolean;
+      readonly countdown: boolean;
+      readonly now: number;
+    }
   /**
    * The relay's word on a pause, which is the only thing that starts or ends
    * one: both screens hide and come back on the same message (R40). `now` is
@@ -132,6 +153,7 @@ export function createGame(puzzle: Puzzle, now: number): GameState {
     elapsed: 0,
     runningSince: now,
     pausedSince: null,
+    countdownUntil: null,
     helpSeen: new Set(),
     feedback: null,
   };
@@ -173,7 +195,13 @@ export function toSnapshot(state: GameState, now: number): GameSnapshot {
 /** Stop the clock and call it cleared once every listed word is in. */
 function settle(state: GameState, now: number): GameState {
   if (state.status !== 'playing' || foundCount(state) < state.puzzle.required.length) return state;
-  return { ...state, status: 'cleared', elapsed: elapsedSeconds(state, now), runningSince: null };
+  return {
+    ...state,
+    status: 'cleared',
+    elapsed: elapsedSeconds(state, now),
+    runningSince: null,
+    countdownUntil: null,
+  };
 }
 
 /** What a word would be, without submitting it: a match asks before it sends. */
@@ -273,11 +301,20 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       // A finished grid's clock stays stopped: it is the time it took.
       if (state.status !== 'playing') return state;
       if (action.running) {
-        return state.runningSince === null ? { ...state, runningSince: action.now } : state;
+        if (state.runningSince !== null) return state;
+        /* A match's board arrives behind a countdown, and the clock starts
+           when that runs out rather than when the board is dealt (R49). */
+        const until = action.countdown ? action.now + COUNTDOWN_MS : null;
+        return { ...state, runningSince: until ?? action.now, countdownUntil: until };
       }
       if (state.runningSince === null) return state;
       // Bank what has run so far, so pausing a grid mid-play never loses it.
-      return { ...state, elapsed: elapsedSeconds(state, action.now), runningSince: null };
+      return {
+        ...state,
+        elapsed: elapsedSeconds(state, action.now),
+        runningSince: null,
+        countdownUntil: null,
+      };
     }
 
     case 'reveal': {
@@ -295,20 +332,31 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'pause': {
       if (state.status !== 'playing' || state.pausedSince !== null) return state;
-      return { ...state, pausedSince: action.now };
+      /* A pause called mid-countdown cancels it: the board comes back behind
+         a fresh one when the pause lifts, not behind the remains of this one
+         (R49). */
+      return { ...state, pausedSince: action.now, countdownUntil: null };
     }
 
     case 'resume': {
       if (state.pausedSince === null) return state;
       /* The clock picks up where it stopped: the start is pushed forward by
-         however long the pause lasted, so the seconds in between are nobody's.
-         Never past `now`, which is what a player rejoining mid-pause needs —
-         their clock started after the pause did, so the shift would otherwise
-         land in the future and stall them for the rest of it. */
-      const shift = Math.max(0, action.now - state.pausedSince);
+         however long the pause lasted and by the countdown the board comes
+         back behind, so the seconds in between are nobody's (R49).
+         Never past the end of that countdown, which is what a player rejoining
+         mid-pause needs — their clock started after the pause did, so the
+         shift would otherwise land further in the future and stall them for
+         the rest of it. */
+      const until = action.now + COUNTDOWN_MS;
+      const shift = Math.max(0, action.now - state.pausedSince) + COUNTDOWN_MS;
       const runningSince =
-        state.runningSince === null ? null : Math.min(action.now, state.runningSince + shift);
-      return { ...state, pausedSince: null, runningSince };
+        state.runningSince === null ? null : Math.min(until, state.runningSince + shift);
+      return {
+        ...state,
+        pausedSince: null,
+        countdownUntil: runningSince === null ? null : until,
+        runningSince,
+      };
     }
 
     case 'turn':
@@ -321,6 +369,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         status: 'gaveUp',
         elapsed: elapsedSeconds(state, action.now),
         runningSince: null,
+        countdownUntil: null,
       };
 
     case 'helpSeen': {
@@ -342,12 +391,32 @@ export function foundCount(state: GameState): number {
 export function elapsedSeconds(state: GameState, now: number): number {
   if (state.runningSince === null) return state.elapsed;
   // A pause freezes the face where it stood: the reading is taken at the
-  // moment the pause began, so the wait costs neither player (R36).
-  const at = state.pausedSince ?? now;
+  // moment the pause began, so the wait costs neither player (R36). A
+  // countdown freezes it the same way, at the moment it runs out — which is
+  // where the clock starts from, so the face holds still through it (R49).
+  const at =
+    state.pausedSince ??
+    (state.countdownUntil !== null && now < state.countdownUntil ? state.countdownUntil : now);
   // now is floored to whole seconds by useElapsed but runningSince is not, so
   // a grid started mid-second can see `now` fall a second behind it: a
   // running clock still never reads less than what was already banked.
   return state.elapsed + Math.max(0, Math.floor((at - state.runningSince) / 1000));
+}
+
+/**
+ * Seconds still to run on the countdown, or 0 when the board is there to play
+ * (R49).
+ *
+ * The ceiling is what makes it read 5 the instant it starts and 1 through the
+ * last second of it; the cap keeps a device whose clock jumps backwards from
+ * putting a longer one on the screen. A grid that ends mid-countdown — the
+ * other player clearing the board on a resume — has nothing left to count for.
+ */
+export function countdownLeft(state: GameState, now: number): number {
+  if (state.countdownUntil === null || state.status !== 'playing') return 0;
+  if (state.pausedSince !== null) return 0;
+  const left = state.countdownUntil - now;
+  return left <= 0 ? 0 : Math.min(COUNTDOWN_SECONDS, Math.ceil(left / 1000));
 }
 
 export function help(state: GameState) {
