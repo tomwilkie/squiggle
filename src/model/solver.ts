@@ -9,13 +9,10 @@ export interface TrieNode {
 }
 
 export interface SolvedWord {
-  /** One route that spells the word. */
+  /** One route that spells the word: the first the walk finds, and the only one
+      the board goes on to count (PLAY-25). */
   readonly path: readonly Cell[];
   readonly tier: number;
-  /** Every square the word can start on. Only collected in detail mode. */
-  readonly starts?: Set<Cell>;
-  /** Every square any route of the word runs through. Detail mode only. */
-  readonly uses?: Set<Cell>;
 }
 
 /**
@@ -54,10 +51,10 @@ export function buildTrie(dict: Dictionary, gridMask: number, maxLength: number)
 /**
  * Every word that can be traced on the grid, with a route that spells it.
  *
- * In detail mode it also collects every square a word can start on and every
- * square any of its routes runs through — the counts shown on the board have
- * to allow for a word having more than one route. The walk visits every route
- * anyway, so this costs only the bookkeeping.
+ * The walk goes on past a word it has found, because a longer word may carry on
+ * from there, so it meets each of a word's routes in turn. The first route wins
+ * and the rest are dropped: the board counts and shades one way of making each
+ * word (PLAY-25), and the route kept here is that way.
  */
 export function solveGrid(
   dict: Dictionary,
@@ -65,7 +62,6 @@ export function solveGrid(
   size: number,
   around: readonly (readonly Cell[])[],
   root: TrieNode,
-  detail = false,
 ): Map<string, SolvedWord> {
   const found = new Map<string, SolvedWord>();
   const used = new Uint8Array(size * size);
@@ -83,17 +79,7 @@ export function solveGrid(
     const index = next[WORD];
     if (index !== undefined) {
       const word = dict.words[index];
-      let record = found.get(word);
-      if (!record) {
-        record = detail
-          ? { path: [...path], tier: dict.tiers[index], starts: new Set(), uses: new Set() }
-          : { path: [...path], tier: dict.tiers[index] };
-        found.set(word, record);
-      }
-      if (detail) {
-        record.starts?.add(path[0]);
-        for (const step of path) record.uses?.add(step);
-      }
+      if (!found.has(word)) found.set(word, { path: [...path], tier: dict.tiers[index] });
     }
 
     for (const neighbour of around[cell]) {

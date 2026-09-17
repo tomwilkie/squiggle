@@ -46,9 +46,11 @@ never needed to finish a grid, so `colour` is on the list and `color` is a bonus
 
 Help arrives as the grid fills up: a third of the way in, each letter shows how many words
 start on it; at halfway, how many run through it; at two thirds, the list shows how every
-remaining word opens. Letters no remaining word runs through fade out, so a finished grid has
-faded away entirely. **Reveal a word** traces out a whole word of six letters or fewer, once a
-grid.
+remaining word opens. Where the grid spells a word more than one way the counts follow one of
+them, so they count the words you have left rather than the ways of finding them, and any route
+still takes the word when you trace it. Letters nothing on the list needs any more fade out, so
+a finished grid has faded away entirely. **Reveal a word** traces out a whole word of six
+letters or fewer, once a grid.
 
 Finish a grid — or give up on one — and it totals up what you scored. Longer words are worth
 disproportionately more (a nine is worth eight fours) and a bonus word is worth a flat 2. Help

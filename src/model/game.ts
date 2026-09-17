@@ -468,12 +468,12 @@ export function revealableWords(state: GameState): string[] {
 }
 
 export interface TileInfo {
-  /** Unfound words counted once each, at their one canonical start square, so
-      the total across the board equals the words left to find. */
+  /** Unfound words counted once each, at the square their counted route starts
+      on, so the total across the board equals the words left to find. */
   readonly starts: readonly number[];
-  /** Unfound words that can run through each square. */
+  /** Unfound words whose counted route runs through each square (PLAY-25). */
   readonly uses: readonly number[];
-  /** Squares no unfound word runs through: the list is done with them. */
+  /** Squares no unfound word's route runs through: the list is done with them. */
   readonly spent: readonly boolean[];
 }
 

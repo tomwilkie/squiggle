@@ -51,10 +51,13 @@ export interface Puzzle {
   /** Traceable, but outside a British dictionary: American spellings, names,
       slang, abbreviations. Worth finding, never needed to finish. */
   readonly bonus: ReadonlySet<string>;
-  /** One route per word, used to trace it out. */
+  /** One route per word, used to trace it out. A word the grid spells more
+      than one way keeps the first route the solve found and drops the rest,
+      and the two maps that follow are views of this one (PLAY-25). */
   readonly paths: ReadonlyMap<string, readonly Cell[]>;
-  /** Every square a word can start on — a word may have several routes. */
+  /** The square that route starts on, as a one-square list. */
   readonly starts: ReadonlyMap<string, readonly Cell[]>;
-  /** Every square any route of a word runs through. */
+  /** The squares that route runs through, which are the squares the board
+      counts the word on and keeps unfaded for it. */
   readonly uses: ReadonlyMap<string, readonly Cell[]>;
 }

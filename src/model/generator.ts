@@ -135,16 +135,17 @@ export function generate(
           break; // the long word did not come through as a word to find
         }
 
-        // One more pass over the finished grid, this time collecting every
-        // route each word has. Doing it here keeps it off the hot loop.
-        const detailed = solveGrid(dict, grid, size, around, trie, true);
+        /* What the board counts and shades: the squares of the one route the
+           solve kept, and the square that route begins on (PLAY-25). Both are
+           views of `paths`, so the counts, the fade and the trace-out animation
+           all mean the same way of making the word. */
         const paths = new Map<string, readonly Cell[]>();
         const starts = new Map<string, readonly Cell[]>();
         const uses = new Map<string, readonly Cell[]>();
-        for (const [word, record] of detailed) {
+        for (const [word, record] of solved) {
           paths.set(word, record.path);
-          starts.set(word, [...(record.starts ?? [])]);
-          uses.set(word, [...(record.uses ?? [])]);
+          starts.set(word, [record.path[0]]);
+          uses.set(word, record.path);
         }
 
         return {

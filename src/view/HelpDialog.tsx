@@ -87,6 +87,11 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
           </tbody>
         </table>
         <p>
+          Where the grid spells a word more than one way, the counts follow one of them, so they
+          count the words you have left rather than the ways of finding them. Any route you trace
+          still takes the word.
+        </p>
+        <p>
           Help costs points, and the openings are help: a word found after the list has started
           showing them is worth half. That is what stops a player sitting on the long words waiting
           for the list to open up.

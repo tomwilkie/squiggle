@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DIFFICULTIES } from './difficulties';
 import { LIST_CEILING, dictionary } from './dictionary';
 import { findPath } from './solver';
-import { buildPuzzle, SEEDS } from './testFixtures';
+import { buildPuzzle, routesOf, SEEDS } from './testFixtures';
 import type { Cell, Puzzle } from './types';
 
 function traceable(
@@ -21,31 +21,10 @@ function traceable(
   return true;
 }
 
-/** Independently enumerate every route, to check what the solver collected. */
-function everyRoute(puzzle: Puzzle, word: string) {
-  const starts = new Set<Cell>();
-  const uses = new Set<Cell>();
-  const used = new Set<Cell>();
-  const path: Cell[] = [];
-
-  const walk = (cell: Cell, depth: number): void => {
-    if (puzzle.grid[cell] !== word[depth]) return;
-    used.add(cell);
-    path.push(cell);
-    if (depth === word.length - 1) {
-      starts.add(path[0]);
-      for (const step of path) uses.add(step);
-    } else {
-      for (const next of puzzle.neighbours[cell]) if (!used.has(next)) walk(next, depth + 1);
-    }
-    used.delete(cell);
-    path.pop();
-  };
-
-  for (let cell = 0; cell < puzzle.size * puzzle.size; cell++) {
-    if (puzzle.grid[cell]) walk(cell, 0);
-  }
-  return { starts, uses };
+/** The squares a word's other routes reach and its counted route does not. */
+function strayCells(puzzle: Puzzle, word: string): Cell[] {
+  const counted = new Set(puzzle.paths.get(word) ?? []);
+  return [...new Set(routesOf(puzzle, word).flat())].filter((cell) => !counted.has(cell));
 }
 
 describe.each(DIFFICULTIES)('$label grids', (difficulty) => {
@@ -123,21 +102,32 @@ describe.each(DIFFICULTIES)('$label grids', (difficulty) => {
     }
   });
 
-  it('collects every square a word can start on and run through', () => {
+  it('counts the squares of one route per word, the route it traces (PLAY-25)', () => {
     for (const puzzle of puzzles) {
       for (const word of puzzle.required) {
-        const starts = new Set(puzzle.starts.get(word));
-        const uses = new Set(puzzle.uses.get(word));
-        expect(starts.has((puzzle.paths.get(word) ?? [])[0])).toBe(true);
-        expect([...starts].every((cell) => puzzle.grid[cell] === word[0])).toBe(true);
-        expect([...starts].every((cell) => uses.has(cell))).toBe(true);
-        if (puzzle.size <= 4) {
-          const truth = everyRoute(puzzle, word); // brute-forceable at this size
-          expect([...starts].sort()).toEqual([...truth.starts].sort());
-          expect([...uses].sort()).toEqual([...truth.uses].sort());
+        const path = puzzle.paths.get(word) ?? [];
+        expect(puzzle.starts.get(word)).toEqual([path[0]]);
+        expect([...(puzzle.uses.get(word) ?? [])].sort()).toEqual([...path].sort());
+      }
+    }
+  });
+
+  // Brute-forcing every route is affordable up to a 4×4, and a grid that small
+  // spells several of its words more than one way, so the narrowing is tested
+  // rather than assumed.
+  it.runIf(difficulty.size <= 4)('leaves a word’s other routes uncounted (PLAY-25)', () => {
+    let redundant = 0;
+    for (const puzzle of puzzles) {
+      for (const word of puzzle.required) {
+        const stray = strayCells(puzzle, word);
+        if (stray.length) redundant++;
+        for (const cell of stray) {
+          expect(puzzle.uses.get(word), word).not.toContain(cell);
+          expect(puzzle.starts.get(word), word).not.toContain(cell);
         }
       }
     }
+    expect(redundant).toBeGreaterThan(0);
   });
 
   it('rebuilds the same grid from the same seed', () => {

@@ -121,9 +121,11 @@ Given a difficulty and a seed:
 3. **Fill** the rest from the letter frequencies of common words.
 4. **Solve**: index the dictionary by which letters each word needs, keep only the words this
    grid could possibly spell, and walk that trie over the board, collecting every traceable
-   word with the path that spells it. Each traceable word then falls into one of the three
-   kinds: on the list up to the ceiling, a bonus if the dictionary does not have it at all,
-   and otherwise too rare to list.
+   word with the first route that spells it. A word the grid spells more than one way keeps
+   that route and drops the rest, because the board counts and shades one route per word
+   (PLAY-25, see _Help that arrives on its own_ in [gameplay.md](gameplay.md)). Each traceable
+   word then falls into one of the three kinds: on the list up to the ceiling, a bonus if the
+   dictionary does not have it at all, and otherwise too rare to list.
 5. **Repair**: any square that no listed word passes through gets a new letter — leaning
    vowel when its neighbours are consonants and the other way round — and the grid is solved
    again. Squares carrying the anchor are left alone. Up to 25 rounds.
@@ -131,14 +133,21 @@ Given a difficulty and a seed:
    longest word on the list is at least as long as the anchor was asked to be — an anchor whose
    own spelling is too rare to list would leave a board with nothing long to find. Otherwise
    start over, up to 60 times.
-7. **Detail pass**: solve the accepted grid once more, this time collecting _every_ route
-   each word has (see _Help that arrives on its own_ in [gameplay.md](gameplay.md)).
+
+**There was a seventh step, and PLAY-25 took it out.** It solved the accepted grid a second time
+to collect every route of every word, because the run-through counts on the tiles allowed for
+all of them. One route per word is all the board counts, so the routes the accepting solve
+already holds are the whole answer, and the puzzle's `starts` and `uses` are views of its
+`paths`. The saving is not what makes it worth doing: that pass cost 0.14 ms on a 6×6, measured
+on 2026-09-17. What does is having one route where there used to be a set of them.
 
 Invariants a generated grid guarantees, all asserted by the tests: every listed word is really
 traceable; every live square is in at least one listed word; the three kinds of word never overlap;
 no listed word is above the ceiling, so nothing a player is asked for is one of the rare ones
 (PLAY-12); the longest listed word is as long as the difficulty promised (PLAY-14); the word count
-is inside the band (PLAY-13); and the same seed rebuilds the same grid.
+is inside the band (PLAY-13); and the same seed rebuilds the same grid. Each word's counted
+squares are the squares of the one route the puzzle traces it by, and its counted start is that
+route's first square (PLAY-25).
 
 Cost: around 3 ms for a 3×3, 8 ms for a 4×4, 22 ms for a 5×5 and 70 ms for a 6×6. Building the
 trie dominates, so tries are cached by letter-set — a repair usually does not change which

@@ -26,7 +26,7 @@ import {
   type GameState,
 } from './game';
 import { UNAIDED } from './scoring';
-import { buildPuzzle } from './testFixtures';
+import { buildPuzzle, routesOf } from './testFixtures';
 import type { Puzzle } from './types';
 import type { Aid } from './wire';
 
@@ -324,13 +324,65 @@ describe('help that arrives on its own', () => {
       required: ['word'],
       listed: new Set(['word']),
       paths: new Map([['word', [0, 1, 2, 3]]]),
-      starts: new Map([['word', [0, 3]]]),
+      starts: new Map([['word', [0]]]),
       uses: new Map([['word', [0, 1, 2, 3]]]),
     };
     const info = tileInfo(createGame(fakePuzzle, T0));
     expect(info.starts.reduce((a, b) => a + b, 0)).toBe(1);
     expect(info.starts[0]).toBe(1);
     expect(info.starts[3]).toBe(0);
+  });
+
+  /** Words this grid can spell more than one way, with the squares only the
+      other routes touch — the redundancy PLAY-25 is about. */
+  const redundant = puzzle.required
+    .map((word) => {
+      const canonical = new Set(puzzle.paths.get(word) ?? []);
+      const stray = [...new Set(routesOf(puzzle, word).flat())].filter(
+        (cell) => !canonical.has(cell),
+      );
+      return { word, stray };
+    })
+    .filter(({ stray }) => stray.length > 0);
+
+  it('has words the fixture grid can spell more than one way', () => {
+    // Everything that follows is vacuous without them.
+    expect(redundant.length).toBeGreaterThan(0);
+  });
+
+  it('fades a letter only another route of the last word runs through (PLAY-25)', () => {
+    for (const { word, stray } of redundant) {
+      const last = playAll(
+        createGame(puzzle, T0),
+        puzzle.required.filter((other) => other !== word),
+      );
+      const info = tileInfo(last);
+      for (const cell of stray) {
+        expect(info.uses[cell], `${word} at ${String(cell)}`).toBe(0);
+        expect(info.spent[cell], `${word} at ${String(cell)}`).toBe(true);
+      }
+      for (const cell of puzzle.paths.get(word) ?? []) {
+        expect(info.spent[cell], `${word} at ${String(cell)}`).toBe(false);
+      }
+    }
+  });
+
+  it('takes a word traced by a route the board does not count (PLAY-25)', () => {
+    const { word } = redundant[0];
+    const canonical = (puzzle.paths.get(word) ?? []).join();
+    const other = routesOf(puzzle, word).find((route) => route.join() !== canonical);
+    if (!other) throw new Error(`${word} has only one route`);
+
+    const state = gameReducer(createGame(puzzle, T0), {
+      type: 'submit',
+      word,
+      cells: other,
+      now: T0,
+    });
+    expect(state.feedback?.outcome).toBe('found');
+    expect(state.found.has(word)).toBe(true);
+    // The flash follows the route the player drew, not the counted one.
+    expect(state.feedback?.cells).toEqual(other);
   });
 
   it('fades the whole board once the list is done', () => {

@@ -33,8 +33,8 @@ which is how CI builds what it publishes — see _Deploying_.
 
 The unit suite (Vitest) covers the model, the pure parts of the controller, and the deploy helpers:
 the generation invariants (_Generation_ in [architecture.md](architecture.md)) across every
-difficulty, a brute-force check that the start and used-square sets allow for every route a word
-has, the reducer's outcomes and transitions, snapshot round trips, the help tiers and opening
+difficulty, a brute-force check that a word is counted on one route's squares (PLAY-25), the
+reducer's outcomes and transitions, snapshot round trips, the help tiers and opening
 shapes, the hit-testing rules, the theme cycle, that the definition lists line up with the word
 lists they run parallel to, and that the dictionary is British in both directions. A grid code round
 trips through every difficulty and every seed a grid can be dealt, out of a bare code, a fragment or
