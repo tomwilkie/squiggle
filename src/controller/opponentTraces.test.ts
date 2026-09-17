@@ -145,3 +145,39 @@ describe('leaving', () => {
     expect(store.getSnapshot()).toBeNull();
   });
 });
+
+describe('who is listening', () => {
+  it('stops telling a listener that has unsubscribed', () => {
+    const store = traces();
+    let told = 0;
+    const stop = store.subscribe(() => {
+      told += 1;
+    });
+
+    store.offer(puzzle, [event(THEM, words[0])], 0);
+    vi.advanceTimersByTime(120 + 130);
+    expect(told).toBeGreaterThan(0);
+
+    const afterStopping = told;
+    stop();
+    vi.advanceTimersByTime(130 * 4);
+    expect(told).toBe(afterStopping);
+  });
+
+  it('asks the device about reduced motion when nothing is injected', () => {
+    // The default probe is the only part that needs a browser, so it is the
+    // one thing the injected `reduced` hides. Stub the media query it reads.
+    const matches = vi.fn(() => ({ matches: true }));
+    const previous = globalThis.window;
+    globalThis.window = { matchMedia: matches } as unknown as Window & typeof globalThis;
+    try {
+      const store = new OpponentTraces({ me: ME });
+      store.offer(puzzle, [event(THEM, words[0])], 0);
+      // The probe is read on the tick, not when the word is offered.
+      vi.advanceTimersByTime(120 + 130);
+      expect(matches).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+    } finally {
+      globalThis.window = previous;
+    }
+  });
+});
