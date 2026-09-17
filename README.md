@@ -31,6 +31,10 @@ so you can see whether it exists. The squares light up as the word lands: green 
 amber when the word is real but scores nothing — you have found it already, or it is too rare
 for the list — and red when you have got it wrong.
 
+One bar above the grid says how much of the list has gone, with a tile under it for the words
+you have found and what they have scored, and the clock beside it. Finishing — or giving up —
+is announced there too.
+
 The panel lists a slot for every word you still need, grouped by length. The list is the
 British dictionary down to the point where words stop being ones anybody uses (SCOWL level
 50); trace something rarer — `daws`, `knar` — and the game says so rather than asking you to
@@ -74,6 +78,10 @@ the other one is still reaching for their phone. Lifting a pause counts you both
 same way, and neither count costs your clock a second. A board you are playing on your own
 starts the moment it is dealt.
 
+The bar above the grid is split between the two of you: your words in green, theirs hatched
+grey, with a tile each for the words found and the score. Bonus words are not on it — they sit
+on the finder's tile instead, since a cleared list has to read as a full bar.
+
 Whoever finds a word first takes it. The other sees which word went — greyed rather than green,
 but still spelled out, so neither of you keeps hunting a slot that has already closed. You see
 it arrive, too: their word plays itself out across your board, lighting the letters in order
@@ -97,8 +105,10 @@ The letters ride round with the squares and stay upright the whole time, but wor
 missing downwards start reading across. The ◐ button cycles the theme between following your
 device, light and dark.
 
-The four difficulties are a grid size, a number of blanked-out squares and the sitting they
-work out to:
+**New game** opens a menu of the four difficulties, with the level you are playing ticked.
+Picking any of them deals a fresh grid at that level, the ticked one included — that is how you
+ask for another board at the level you are already on. Each level is a grid size, a number of
+blanked-out squares and the sitting they work out to:
 
 | Difficulty | Grid          | Words to find | Longest word |
 | ---------- | ------------- | ------------- | ------------ |

@@ -21,12 +21,12 @@ test('two players race the same board', async ({ browser }) => {
   const puzzle = GamePage.puzzleForHash(url);
 
   await beth.goto(`/${url}`);
-  await expect(tom.locator('#scoreboard')).toBeVisible();
-  await expect(beth.locator('#scoreboard')).toBeVisible();
+  await expect(tom.locator('#tally-them')).toBeVisible();
+  await expect(beth.locator('#tally-them')).toBeVisible();
 
   // Two players, both live.
-  await expect(tom.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
-  await expect(tom.locator('[data-you="yes"]')).toBeVisible();
+  await expect(tom.locator('#status-panel')).toHaveAttribute('data-status', 'live');
+  await expect(tom.locator('#tally-you')).toBeVisible();
 
   const first = puzzle.required[0];
   const second = puzzle.required[1];
@@ -50,16 +50,31 @@ test('two players race the same board', async ({ browser }) => {
   await expect(beth.locator('#readout-note')).toContainText('Already found');
   await expect(beth.locator('[data-owner="theirs"]')).toHaveText([first]);
 
-  // Two finds between them, so the board has moved for both.
-  await expect(tom.locator('#stat-found')).toHaveText(`2/${String(puzzle.required.length)}`);
-  await expect(beth.locator('#stat-found')).toHaveText(`2/${String(puzzle.required.length)}`);
+  // Two finds between them, so the bar has moved for both.
+  await new GamePage(tom).expectFound(2, puzzle.required.length);
+  await new GamePage(beth).expectFound(2, puzzle.required.length);
+
+  /* And it is cut in two: a word each, yours drawn first on whichever screen
+     it is read, so the tile beside it and the segment agree (R48). */
+  for (const page of [tom, beth]) {
+    await expect(page.locator('#progress [data-segment="mine"]')).toHaveAttribute(
+      'data-words',
+      '1',
+    );
+    await expect(page.locator('#progress [data-segment="theirs"]')).toHaveAttribute(
+      'data-words',
+      '1',
+    );
+    await expect(page.locator('#tally-you')).toHaveAttribute('data-words', '1');
+    await expect(page.locator('#tally-them')).toHaveAttribute('data-words', '1');
+  }
 
   /* A reload is not a new player: the room keeps a seat for whoever has one,
      so coming back lands on the board rather than back on the wait (R36). */
   await tom.reload();
   await new GamePage(tom).ready();
   await expect(tom.locator('#match-waiting')).toHaveCount(0);
-  await expect(tom.locator('#stat-found')).toHaveText(`2/${String(puzzle.required.length)}`);
+  await new GamePage(tom).expectFound(2, puzzle.required.length);
 });
 
 test('deals a new board and hides it until the other player joins', async ({ browser }) => {
@@ -124,11 +139,13 @@ test('lets a player who is stood up play the board on their own', async ({ brows
   await expect(tom).toHaveURL(new RegExp(`${url.split('/')[0].slice(1)}$`));
   await new GamePage(tom).ready();
   await expect(tom.locator('#match-waiting')).toHaveCount(0);
-  await expect(tom.locator('#scoreboard')).toHaveCount(0);
+  // Nobody to play against, so the bar comes back to one segment and one tile.
+  await expect(tom.locator('#tally-them')).toHaveCount(0);
+  await expect(tom.locator('#status-panel')).toHaveAttribute('data-status', 'solo');
 
   const puzzle = GamePage.puzzleForHash(url);
   await new GamePage(tom).type(puzzle.required[0]);
-  await expect(tom.locator('#stat-found')).toHaveText(`1/${String(puzzle.required.length)}`);
+  await new GamePage(tom).expectFound(1, puzzle.required.length);
 });
 
 test("the other player's word plays itself out on your board", async ({ browser }) => {
@@ -141,8 +158,8 @@ test("the other player's word plays itself out on your board", async ({ browser 
   const puzzle = GamePage.puzzleForHash(url);
 
   await beth.goto(`/${url}`);
-  await expect(tom.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
-  await expect(beth.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
+  await expect(tom.locator('#status-panel')).toHaveAttribute('data-status', 'live');
+  await expect(beth.locator('#status-panel')).toHaveAttribute('data-status', 'live');
 
   const word = puzzle.required[0];
   const route = puzzle.paths.get(word);
@@ -167,7 +184,7 @@ test("the other player's word plays itself out on your board", async ({ browser 
      phone coming back from being locked must not replay the match. */
   await tom.reload();
   await new GamePage(tom).ready();
-  await expect(tom.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
+  await expect(tom.locator('#status-panel')).toHaveAttribute('data-status', 'live');
   await expect(tom.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([word]);
   await tom.waitForTimeout(800);
   expect(await tom.locator('[data-rival="true"]').count()).toBe(0);
@@ -183,7 +200,7 @@ test('pausing hides the board for both, and only the pauser can lift it', async 
   const puzzle = GamePage.puzzleForHash(url);
 
   await beth.goto(`/${url}`);
-  await expect(beth.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
+  await expect(beth.locator('#status-panel')).toHaveAttribute('data-status', 'live');
   await new GamePage(beth).ready();
 
   // Solo boards have no pause: there is nobody to hide it from.
@@ -283,7 +300,13 @@ test('counts a match in, with no board to read while it runs', async ({ browser 
   for (const page of [tom, beth]) {
     await new GamePage(page).ready();
     await expect(page.locator('#countdown')).toHaveCount(0);
-    await expect(page.locator('#stat-found')).toHaveText(`0/${String(puzzle.required.length)}`);
+    /* The found tile this read went with is gone (R48); the bar above the
+       grid carries the same two figures. */
+    await expect(page.locator('#progress')).toHaveAttribute('data-found', '0');
+    await expect(page.locator('#progress')).toHaveAttribute(
+      'data-total',
+      String(puzzle.required.length),
+    );
   }
 });
 

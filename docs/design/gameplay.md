@@ -72,11 +72,17 @@ entirely. A faded letter still works — a bonus word may want it.
 
 ## A new grid starts clean (R23)
 
-_New grid_ deals a grid with nothing of the last one on it: the clock back to zero, no hints
-spent, no _gave up_, no endcard, and none of the words you found on the board you have left.
-Picking a difficulty is the one exception, and it is deliberate — that resumes the last
-unfinished grid at that difficulty, because a difficulty is where you left off rather than a
-request for something new.
+_New game_ deals a grid with nothing of the last one on it: the clock back to zero, no hints
+spent, no _gave up_, no finishing line, and none of the words you found on the board you have left.
+
+**Picking a level was the one exception, and is not any more** (R47). It resumed the last
+unfinished grid at that difficulty, on the reading that a difficulty is where you left off
+rather than a request for something new. Difficulty and _New grid_ were two controls then; they
+are one menu under the label _New game_ now, and a row in that menu cannot mean "deal me a
+grid" three times over and "take me back to the board I abandoned" the fourth. Every level in
+it deals a fresh grid. The board you walked away from is not lost with the exception: progress
+is saved against that grid's own code, so a link to it, or the code typed into _How to play_,
+opens it where you left it.
 
 What this rules out is subtler than it sounds, and it was got wrong once: a grid can carry the
 previous grid's progress in without anybody asking it to, and the clock is only the part of that
@@ -140,8 +146,8 @@ Three tiers open as the list empties, each tied to how much of it has been found
 | two thirds | the list shows how every remaining word **opens**, and finds are worth half (R46) |
 
 An opening is one letter up to five (`p••••`), two from six (`ra••••`), and from nine letters
-a glimpse of the ending too (`pr•••••••on`). A line under the progress bar names the next
-tier and how many words away it is.
+a glimpse of the ending too (`pr•••••••on`). A line at the head of the word list names the
+next tier and how many words away it is.
 
 **Counts are about the words you have left**, so they fall as the grid clears. The two counts
 answer different questions, though, and so behave differently for a word with more than one
@@ -299,7 +305,7 @@ re-derive than to write down. All of it is built to them.
   board already on screen, which the player who started it may have been staring at for ten
   minutes, and then let them carry on staring at it while the invite was in the post. Both
   halves of that are a head start. So _Start a match_ mints a fresh grid down the same
-  path the _New grid_ button takes, hangs the room on that, and shows the waiting screen
+  path the _New game_ menu takes, hangs the room on that, and shows the waiting screen
   instead of the board until the room has two players.
 - **This narrows R1.** "No network at runtime" cannot hold for a mode whose entire point is
   two devices agreeing, so it narrows to single-player: the game still opens from disk and
@@ -417,7 +423,7 @@ What it looks like, and the timing of the beat, are in _Counting a match in_ in
 No daily puzzle, no accounts or leaderboards. The live two-player match (R30) is built — relay,
 rules and screen — and recorded under _Two players, one board_, along with the scoring (R31)
 it shares with a solo game. What is not built around it: no lobby beyond a room code on the end
-of the link and the waiting screen it opens on (R41), no names (the scoreboard says _You_ and
+of the link and the waiting screen it opens on (R41), no names (the tiles under the bar say _You_ and
 _Them_), no more than two players, no rematch button, and no spectating.
 
 The help tiers are not adjustable; the word list is fixed at build time. And there is no

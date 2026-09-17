@@ -48,9 +48,10 @@ is why all of it is unit-testable in milliseconds without a browser.
 **Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which grid
 is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typing, the
 reveal animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what keeps the
-lapse of a pause current, R40), `useToast`, `useTheme` (R17) and `useDefinition`
-(R18, which is where the lazy import of the glosses lives), `useMatch`, `useHash`, `useRoom`
-(R30, R32), `useOpponentTrace` (R42) and `useCountdown` (R49), plus plain modules for storage, the clipboard and the
+lapse of a pause current, R40), `useToast`, `useMenu` (the dropdowns, R47), `useTheme` (R17)
+and `useDefinition` (R18, which is where the lazy import of the glosses lives), `useMatch`,
+`useHash`, `useRoom` (R30, R32), `useOpponentTrace` (R42) and `useCountdown` (R49), plus plain
+modules for storage, the clipboard and the
 platform's share sheet (R45, in `clipboard.ts` beside the copying it falls back to),
 `matchSocket` — a plain class, so reconnecting and asking only for what was missed are testable
 without a browser — and `opponentTraces`, the clock behind R42, a plain class for the same
@@ -78,8 +79,11 @@ A few details worth naming:
   `data-starts`, `data-uses`, `data-rival`), and the svg the joining line is drawn in carries
   `data-trace`, with a `data-line` of `own` or `rival` on each of the two polylines inside it. CSS module class names are hashed, so tests need something
   stable to hold, and the counts have to be attributes anyway to be drawn by `::before` and
-  `::after` without landing in the tile's text content. The same reasoning puts `data-status` on
-  the scoreboard, and `data-paused` on the play area with `data-paused-by` and `data-can-resume`
+  `::after` without landing in the tile's text content. The same reasoning puts `data-found` and
+  `data-total` on the progress bar with `data-segment` and `data-words` on its segments,
+  `data-words`, `data-score` and `data-bonus` on the tally tiles under it with `data-you` and
+  `data-player` saying whose each one is, and `data-status`, `data-players` and `data-outcome`
+  on the status panel around them (R48), and `data-paused` on the play area with `data-paused-by` and `data-can-resume`
   on the pause panel (R40) — a paused board has no tiles to hold on to.
 - **The word data is a generated TypeScript module**, not JSON. Every toolchain in the project
   imports it without a loader, and the words arrive as four string literals rather than as
@@ -151,8 +155,8 @@ A link opened in a tab that already has the game running arrives as a fragment c
 page load, so `hashchange` switches grids.
 
 Progress is saved **per grid code**, twelve most recent, rather than in one slot — opening
-someone else's grid must not throw your own away. Picking a difficulty resumes the last
-unfinished grid there; _New grid_ always deals a fresh one. Published as an Artifact, the page
+someone else's grid must not throw your own away. Every level in the _New game_ menu deals a
+fresh grid (R47); a saved one comes back by its code. Published as an Artifact, the page
 also hands the runtime a snapshot so a grid in progress survives a republish.
 
 A saved game is only ever written against the grid it was built from, and `useGame` holds the
@@ -161,7 +165,7 @@ played in one piece of state, the game in another — and moving to a new grid s
 render before the second: the save ran with the new code and the old game, filing the outgoing
 clock, hints and _gave up_ under the incoming grid, which then loaded them straight back. The
 symptom reported was that the clock did not restart; the same write also carried a finished
-grid's endcard onto a fresh one, and quietly overwrote a shared grid's progress with your own
+grid's ending onto a fresh one, and quietly overwrote a shared grid's progress with your own
 when a link was opened in a tab already playing. The clock itself was never at fault.
 
 ## The match relay (R30)
@@ -247,9 +251,9 @@ the deployed Worker does not set it.
 
 ### The hidden board, and the held clock (R41)
 
-**The new grid comes off the existing path.** `useGame.newGrid` is what the _New grid_ button
-already calls; it returns the code it moved to, so `startMatch` can hang the room on that
-board in the same gesture — `rooms.start(game.newGrid())`. Minting a seed a second way in
+**The new grid comes off the existing path.** `useGame.newGrid` is what every level in the
+_New game_ menu already calls (R47); it returns the code it moved to, so `startMatch` can hang
+the room on that board in the same gesture — `rooms.start(game.newGrid())`. Minting a seed a second way in
 `useRoom` would have been the obvious mistake, and would have put half of _Sharing and
 persistence_ in two places.
 

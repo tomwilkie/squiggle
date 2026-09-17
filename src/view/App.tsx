@@ -18,11 +18,12 @@ import { useOpponentTrace } from '../controller/useOpponentTrace';
 import { useRoom } from '../controller/useRoom';
 import { useTheme } from '../controller/useTheme';
 import { useToast } from '../controller/useToast';
-import { canHint, foundCount, help, revealableWords, tileInfo } from '../model/game';
-import { applyEvents, emptyMatch, scoreboard } from '../model/match';
+import { canHint, help, revealableWords, tileInfo } from '../model/game';
+import { applyEvents, emptyMatch } from '../model/match';
+import { progress } from '../model/progress';
 import { formatGridCode, formatRoomCode, parseGridCode, type GridRef } from '../model/code';
 import { verdictOf } from '../model/verdict';
-import { Scoreboard } from './Scoreboard';
+import { Status } from './Status';
 import { Board } from './Board';
 import { Countdown } from './Countdown';
 import {
@@ -111,7 +112,6 @@ export function App() {
     [state],
   );
   const open = state ? help(state) : { starts: false, uses: false, opens: false, next: null };
-  const found = state ? foundCount(state) : 0;
 
   const readout = describeReadout();
   const link = shareUrl(room ? formatRoomCode(game.code, room) : game.code);
@@ -120,15 +120,23 @@ export function App() {
     () => (puzzle && match.active ? applyEvents(emptyMatch, puzzle, match.events) : emptyMatch),
     [puzzle, match.active, match.events],
   );
-  const scores = useMemo(
-    () => (puzzle && match.active ? scoreboard(puzzle, matchState, match.players) : []),
-    [puzzle, match.active, matchState, match.players],
+  /* One reading of the board for the whole status panel, worked out in the
+     model: the bar, its segments and the tiles all come off this (R48). */
+  const reading = useMemo(
+    () =>
+      state
+        ? progress(
+            state,
+            match.active ? { state: matchState, players: match.players, me: match.me } : null,
+          )
+        : null,
+    [state, match.active, matchState, match.players, match.me],
   );
 
   /* A match starts on a grid neither player has seen: carrying on with the
      board player one has been staring at for ten minutes is a head start
      nobody agreed to (R36). The new code comes back from the same "new grid"
-     path the New grid button takes, and the room is hung on that.
+     path the New game menu takes, and the room is hung on that.
 
      Starting a match sends the invite too, because sending it is the next
      thing anybody wants. The fragment comes back from `start` rather than
@@ -209,9 +217,8 @@ export function App() {
       <Controls
         difficulty={game.difficulty}
         theme={theme}
-        onChoose={game.chooseDifficulty}
-        onNewGrid={() => {
-          game.newGrid();
+        onNewGame={(id) => {
+          game.newGrid(id);
         }}
         onHelp={() => {
           setHelpOpen(true);
@@ -221,10 +228,6 @@ export function App() {
       <div className={styles.game}>
         <div className={styles.play} id="play-area" data-paused={paused === null ? 'no' : 'yes'}>
           <StatBar
-            found={found}
-            total={puzzle?.required.length ?? 0}
-            bonus={state?.bonusFound.size ?? 0}
-            clock={formatClock(elapsed)}
             code={game.code}
             inMatch={match.active}
             sharing={sharing}
@@ -233,8 +236,16 @@ export function App() {
             onLeaveMatch={leaveMatch}
           />
 
-          {match.active && !waiting && (
-            <Scoreboard scores={scores} me={match.me} status={match.status} />
+          {state && reading && (
+            <Status
+              progress={reading}
+              clock={formatClock(elapsed)}
+              outcome={state.status}
+              hints={state.hints}
+              revealed={state.given.size}
+              halfPoints={open.opens}
+              matchStatus={match.active ? match.status : null}
+            />
           )}
 
           {waiting ? (
@@ -296,7 +307,6 @@ export function App() {
         {state && !waiting && paused === null && countdown === 0 && (
           <WordPanel
             state={state}
-            found={found}
             owners={matchState.owners}
             me={match.active ? match.me : null}
             definition={definition}

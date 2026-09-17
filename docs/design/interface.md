@@ -29,6 +29,8 @@ interface live here — see [DESIGN.md](../../DESIGN.md) for the other three tab
 | R42 | A word the other player finds plays itself out across your board, almost as if you had swiped it in yourself          | F27    |
 | R44 | Red is for a word you got wrong; a word already found flashes amber instead                                           | F30    |
 | R45 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
+| R47 | One _New game_ control: a menu of every difficulty, with the one being played ticked, replacing the separate selector | F32    |
+| R48 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
 
 ## Input
 
@@ -162,6 +164,103 @@ more space between the tiles means more room between their hit circles. A test a
 gutters are there at phone width, and that the letters did not shrink to nothing in the
 process. The layout is two columns from 900px up and one column narrower than that, with the
 board capped per grid size; no horizontal overflow at 390px, including halfway through a turn. All motion is skipped under `prefers-reduced-motion`.
+
+## Starting a grid (R47)
+
+**New game** is one control. It opens a menu of the four levels, each with the sitting it deals
+as its second line, and a tick against the one the board on screen was dealt at. Choosing any of
+them deals a fresh grid at that level, the ticked one included — asking for another grid at the
+level you are already on is picking the row with the tick on it.
+
+**This replaced a segmented control beside a _New grid_ button**, and the pairing was the
+mistake: two controls for one decision, sitting next to each other, one of which changed the
+level without the word "new" anywhere on it while the other dealt a grid without saying which
+level it would be. Folding them together also settles what picking a level does, which the two
+of them disagreed about — see _A new grid starts clean_ in [gameplay.md](gameplay.md).
+
+**The level is named under the controls as well**, at the head of the line describing what it
+deals: the menu is shut whenever you are playing, and a tick nobody can see is no use for
+telling you where you are.
+
+It opens, closes and reads like the share menu because it is the same menu behaviour, out of
+the same hook — `useMenu`, which closes on Escape and on a pointerdown anywhere outside, and
+hands focus back to the trigger. Escape is taken on the capture phase and stopped there,
+because the board is listening for Escape too and clears a half-typed word with it; a second
+copy of that handler is exactly the kind of thing that drifts, which is why there is one. The
+items are `menuitemradio` with `aria-checked` rather than plain menu items, since what they
+offer is a choice among four levels rather than four unrelated commands.
+
+## Where the board stands (R48)
+
+Four readings counted the same board at once: a _found_ tile saying `12/32`, a _bonus_ tile
+beside it, a scoreboard panel naming both players, and a second progress bar over the word
+list. In a match they did not even agree, because the tiles counted both players' finds
+together while the scoreboard counted each player's own, and a fifth card arrived at the end
+to say the same figures once more. The repetition was the complaint; what it cost was that
+nothing on the screen said how the race stood.
+
+**One bar, above the grid, cut into a segment per player.** The segments are listed words, so
+together they are what the list has lost and the remainder is the empty track. Yours is drawn
+first on both screens, so the same glance reads the same way for either player.
+
+**Bonus words are counted and kept off the bar.** A board with every listed word taken has to
+read full, and a bar bonus words could push past its own end says something no player can act
+on. They go on their finder's tile instead, as a quiet aside in the violet they wear
+everywhere else: they still score (see _Scoring_ in [gameplay.md](gameplay.md)) and they still
+have their own group in the word list.
+
+**A tile for each player under the bar, and the clock beside them.** A tile is the words that
+player has found, whose they are, and what those finds have scored — the two figures the
+scoreboard used to carry, in the place the eye is already looking. On your own it is one tile
+and one segment, and the rest of the screen is the same screen, which is what keeps a match
+from being a second design to keep in step.
+
+**Two lines, not three.** The tile reads `12/32 found` over `47 points`: the count against the
+whole list rather than on its own, so the tile answers "how far" without the bar's label being
+read first. The label sits beside the figure instead of below it, which is what buys the third
+line back. In a match the player takes that place — `You 12/32` against `Them 9/32` — because
+two tiles have to be told apart and the word doing it cannot also be "found". Below 420px the
+label gives up its letter-spacing before it gives up a letter: three tiles across a 320px screen
+had truncated _Them_ to `Th…`, which names nobody.
+
+**Yours is green, theirs is the grey their finds already wear.** Green is found everywhere
+else — the slots, the tiles of a word landing — and grey is already what their name on a slot
+is drawn in, so the bar agrees with the list beneath it rather than asking for a hue of its
+own. Colour is not the whole of it: their segment is hatched, the way their word traced across
+your board is dashed (R42), each tile says **You** or **Them** in words, and a swatch on the
+tile matches the segment it belongs to. A player who has found nothing gets a segment of no
+width rather than a sliver that overstates them.
+
+**The board's code keeps its own row above the bar.** It is the way into sharing a board and
+into a match (R6, R32), and the three tiles beside it were three of the four things counting
+the board, so they left and it stayed.
+
+**A finished board says so where the figures are.** The heading over the bar becomes _Grid
+cleared_ or _Grid revealed_, in the display face, and a line under the tiles says what it
+cost: on your own, every word and the time it took, with any hints and revealed words and
+bonus words named; in a match, the standing — who won and by how much — because a match ends
+on the scores and the scores are what two players argue about. Giving up says how many you
+had and points at the list, which is where the rest of the words are.
+
+**The relay's own news has moved here too.** _Connecting_, a room that already has two players
+and a dropped socket were the scoreboard's lines. The waiting screen still carries all four
+states in full while a match is short of a player (R41); the panel has the short version, for
+a socket that drops after the match has started.
+
+**The spacing is the block's, not each piece's.** Nothing in it sets a margin of its own — the
+gaps between the label, the bar and the tiles are the grid's — so the rhythm holds when a
+second tile arrives mid-match. The tiles share the width of the bar, the clock taking only
+what it needs, and come down in padding and type size below 420px, where three of them sit
+across a 320px screen without wrapping. The board's own gutters are untouched (R22).
+
+The figures are the model's: `model/progress.ts` turns the game state and the match log into
+one reading — the total, each player's words, bonus words and score, and the width of each
+segment — and is unit-tested on a solo board, a board split between two players, a player on
+nothing, a full bar and a bonus word moving neither segment. The panel takes props and picks
+the words to go with them. The bar carries `data-found` and `data-total`, each segment
+`data-segment` and `data-words`, and each tile `data-words`, `data-score` and `data-bonus`,
+for the same reason every tile state is an attribute — see _Structure_ in
+[architecture.md](architecture.md).
 
 ## Sharing a board (R6, R45)
 
@@ -300,9 +399,9 @@ rather than model state copied into a component. The tiles carry `data-rival`, l
 tile state, so the browser test has something stable to hold.
 
 Both players' finds go into the one `found` set, which is what leaves every existing selector
-right as it stands: the tile counts, the fade, the help tiers and the progress bar all ask what
-is _left_ on the board, and on a shared board that is the union. Ownership is the parallel map
-the scoreboard and the word list consult, and nothing else.
+right as it stands: the tile counts, the fade and the help tiers all ask what is _left_ on the
+board, and on a shared board that is the union. Ownership is the parallel map the word list and
+the status panel's segments consult, and nothing else.
 
 ### The waiting screen (R41)
 

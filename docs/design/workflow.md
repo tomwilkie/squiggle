@@ -46,7 +46,11 @@ thing between a hostile client and the event log. The scoring rules (R31) get th
 and that it stays superlinear, what a hint and a reveal each cost, a bonus word's flat rate,
 and that no find is ever paid twice — a card totals its words exactly, and a longer word adds
 the curve price rather than double it (F20). Those last checks were run against the scorer with
-its old crown still in to confirm they fail. The deploy helpers are tested because they run
+its old crown still in to confirm they fail. What the status block reports (R48) is model
+arithmetic too, and has a suite of its own: a solo bar and a match split two ways, a player who
+has found nothing and a bar that fills, bonus words moving neither segment, the roster before
+the relay has welcomed anybody, and which way `standing` calls a win, a loss and a draw. The
+deploy helpers are tested because they run
 nowhere but CI, where a mistake is a red pull request rather than a failed assertion:
 that a branch name comes out as a legal preview alias whatever is in it, that the alias plus
 the Worker's name still fits a DNS label, and that the preview URLs are read back from what
@@ -172,17 +176,21 @@ the type-only module, the test fixtures and the one line that mounts the app are
 because there is nothing there to run. The whole of `src/view/**` is excluded, and so are
 the controller modules whose bodies only run against a real DOM, socket or clipboard —
 `useGame`, `useEntry`, `useMatch`, `useRoom`, `useHash`, `useFlash`, `useToast`,
-`useDefinition`, `useOpponentTrace`, `useCountdown`, `matchSocket`, `storage` and `clipboard`. **Those are covered, but not from
-here**: the Playwright suite is what drives them, and Vitest's instrumentation cannot see a
+`useDefinition`, `useMenu`, `useOpponentTrace`, `useCountdown`, `matchSocket`, `storage` and
+`clipboard`. **Those are covered, but not from here**: the Playwright suite is what drives
+them, and Vitest's instrumentation cannot see a
 browser run, so measuring them would report 0% for code that is exercised end to end every CI
 run. The controller ones are named one at a time rather than swept up by a wildcard, so a new
 hook is measured — and drags the number down — until somebody decides otherwise in review.
 `useOpponentTrace` is the first hook that decision has been taken for: it is a
 `useSyncExternalStore` binding over `opponentTraces`, which is itself a plain class and
 unit-tested to the hilt, so what is excluded is the wiring rather than the rule. The rule
-is measured; the four lines that hand it to React are not. `useCountdown` (R49) is excluded on the
-same grounds and for the same shape: the count itself is `countdownLeft` in the model, unit
-tested at every boundary, and the hook is the interval that reads it.
+is measured; the four lines that hand it to React are not. `useMenu` is the second, taken with
+R47: it is two document listeners and a boolean, with nothing in it to reach without a DOM, and
+the Playwright specs open both menus it drives, dismiss them two ways and choose from them.
+`useCountdown` (R49) is the third, on the same grounds and the same shape as the first: the
+count itself is `countdownLeft` in the model, unit tested at every boundary, and the hook is
+the interval that reads it.
 
 What is in and scores badly is in on purpose. `useElapsed` and `useTheme` sit at 14% and 18%,
 because only their pure helpers can be reached without React; `scripts/inline.mjs` is at 0%,

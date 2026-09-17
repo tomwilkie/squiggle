@@ -6,14 +6,16 @@ import type { Cell, DifficultyId, Puzzle } from '../src/model/types';
 
 /** Drives the page, so the specs read as play rather than as selectors. */
 export class GamePage {
-  readonly found: Locator;
-  readonly bonus: Locator;
+  /** The one progress bar, which carries the figures as attributes (R48). */
+  readonly progress: Locator;
+  /** Your own tile under the bar: words, score and any bonus words. */
+  readonly tally: Locator;
   readonly note: Locator;
   readonly word: Locator;
 
   constructor(readonly page: Page) {
-    this.found = page.locator('#stat-found');
-    this.bonus = page.locator('#stat-bonus');
+    this.progress = page.locator('#progress');
+    this.tally = page.locator('#tally-you');
     this.note = page.locator('#readout-note');
     this.word = page.locator('#readout-word');
   }
@@ -101,8 +103,7 @@ export class GamePage {
   }
 
   async foundCount(): Promise<number> {
-    const text = (await this.found.textContent()) ?? '0/0';
-    return Number(text.split('/')[0]);
+    return Number((await this.progress.getAttribute('data-found')) ?? '0');
   }
 
   /** The clock in whole seconds, from the "1:07" the stat bar prints. */
@@ -110,6 +111,16 @@ export class GamePage {
     const text = (await this.page.locator('#stat-time').textContent()) ?? '0:00';
     const [minutes, seconds] = text.split(':');
     return Number(minutes) * 60 + Number(seconds);
+  }
+
+  /**
+   * Deals a grid from the New game menu, at the level named — the ticked one
+   * included, which is how you ask for another grid at the level you are on
+   * (R47).
+   */
+  async newGame(difficultyId: DifficultyId): Promise<void> {
+    await this.page.click('#new-grid');
+    await this.page.click(`[data-diff="${difficultyId}"]`);
   }
 
   /** Waits for a different grid to take over from the one on screen. */
@@ -144,7 +155,9 @@ export class GamePage {
     return this.page.locator('[data-spent="true"]').count();
   }
 
+  /** What the bar says has been found, by both players in a match. */
   async expectFound(count: number, total: number): Promise<void> {
-    await expect(this.found).toHaveText(`${String(count)}/${String(total)}`);
+    await expect(this.progress).toHaveAttribute('data-found', String(count));
+    await expect(this.progress).toHaveAttribute('data-total', String(total));
   }
 }
