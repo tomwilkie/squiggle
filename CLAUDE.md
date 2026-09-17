@@ -1,8 +1,9 @@
 # Working on Squiggle GB
 
-A Squaredle-style British English word hunt: React + TypeScript, Vite, no backend and no
-network at runtime. [README.md](README.md) is for a player or a newcomer; **the design record
-is [DESIGN.md](DESIGN.md) and the four documents it indexes**, in
+A Squaredle-style British English word hunt: React + TypeScript, Vite; no network and no
+backend on your own, and a relay Worker for the two-player match. [README.md](README.md) is for
+a player or a newcomer; **the design record is [DESIGN.md](DESIGN.md) and the four documents it
+indexes**, in
 [`docs/design/`](docs/design/) — the requirements this was built to, and every decision that is
 not obvious from the code. Read the one your change belongs to before changing behaviour, and
 follow the requirement tags back to what was actually asked for.

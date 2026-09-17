@@ -2,7 +2,9 @@
 
 A single-page word hunt in the style of [Squaredle](https://squaredle.app): find every word
 hidden in a grid of letters by tracing a path through touching squares. A React and
-TypeScript app, built with Vite; no network at runtime and no backend.
+TypeScript app, built with Vite. On your own it needs no network and no backend; a live match
+(PLAY-16) is the one mode that talks to anything, and what it talks to is a relay of a few
+kilobytes.
 
 These documents record what was asked for, how it works, and the decisions that are not
 obvious from the code. They are the record of _why_, so a change that leaves them stale is
@@ -46,6 +48,16 @@ Numbers are never reused and never renumbered: the prose cites them, and so do c
 pull requests and the issues they came from. A new requirement takes the next free number under
 its own document's prefix; if two branches in flight take the same one, the second to land moves
 to the next free number and updates its own citations.
+
+**A row says what is wanted, not what was first asked for.** When a later round contradicts a
+requirement — the hint that PLAY-17 priced was taken out, the grid code UX-2 was clicked on left
+the screen — the two are compacted into one: the earlier row is rewritten to the requirement as it
+holds, its source column names every round that shaped it, and the prose that explained the old
+reading says what changed and why. Where the later row then says nothing the compacted one does
+not, it stays in the table reading _Folded into_ the row that absorbed it, so its number is still
+defined for the commits and comments that cite it. A table that keeps two rows arguing with each
+other is not a record of what was asked for; it is a record of the order the asks arrived in, and
+the source tags carry that already.
 
 The source tags stay a single sequence. `F1` onwards names a round of feedback, which is an
 event rather than a document, and one round often lands requirements in two or three of them.

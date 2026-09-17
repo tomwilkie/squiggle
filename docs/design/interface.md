@@ -11,31 +11,31 @@ onwards for the rounds of feedback that followed. Only the requirements about th
 here, numbered `UX-1` upwards — see [DESIGN.md](../../DESIGN.md) for the other three tables and for
 how the numbering works.
 
-| #     | Requirement                                                                                                           | Source |
-| ----- | --------------------------------------------------------------------------------------------------------------------- | ------ |
-| UX-1  | Tracing diagonals on a touchscreen must not grab the horizontally or vertically adjacent letter first                 | F1     |
-| UX-2  | Clicking the board's code copies a link to that exact board                                                           | F1     |
-| UX-3  | Controls to rotate the board                                                                                          | F2     |
-| UX-4  | Bigger counts on the tiles                                                                                            | F8     |
-| UX-5  | A light / dark toggle                                                                                                 | F8     |
-| UX-6  | On a phone the board must not swallow every swipe: smaller tiles, wider gaps, and a margin either side to scroll from | F12    |
-| UX-7  | The page carries the usual diagonal GitHub banner in its top right                                                    | F16    |
-| UX-8  | Where the page mentions Squaredle, it links to it                                                                     | F16    |
-| UX-9  | The README shows a screenshot of a board part-way through                                                             | F16    |
-| UX-10 | Starting a match is reachable from the board itself, not out of the help dialog                                       | F18    |
-| UX-11 | A new grid's clock must never show a negative time, even for the first second                                         | F21    |
-| UX-12 | A visibly fatter line joining the letters as you trace them out                                                       | F23    |
-| UX-13 | The letters must turn in step with the squares, rather than snapping upright after the squares have stopped           | F24    |
-| UX-14 | One turn button, turning clockwise, with shift-click for the other way                                                | F24    |
-| UX-15 | A word the other player finds plays itself out across your board, almost as if you had swiped it in yourself          | F27    |
-| UX-16 | Red is for a word you got wrong; a word already found flashes amber instead                                           | F30    |
-| UX-17 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
-| UX-18 | One _New game_ control: a menu of every difficulty, with the one being played ticked, replacing the separate selector | F32    |
-| UX-19 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
-| UX-20 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                   | F37    |
-| UX-21 | One row of chrome beside the wordmark — new game, share, how to play, theme — with no grid code and no level line     | F37    |
-| UX-22 | When a match finishes, make it clear who won                                                                          | F37    |
-| UX-23 | Clicking a word for its definition brings it up as a dialog, hand-built from HTML and CSS rather than the native one  | F37    |
+| #     | Requirement                                                                                                           | Source       |
+| ----- | --------------------------------------------------------------------------------------------------------------------- | ------------ |
+| UX-1  | Tracing diagonals on a touchscreen must not grab the horizontally or vertically adjacent letter first                 | F1           |
+| UX-2  | **Share** sends a link to that exact board                                                                            | F1, F31, F37 |
+| UX-3  | Turn the board: one button, turning clockwise, with shift-click for the other way                                     | F2, F24      |
+| UX-4  | Bigger counts on the tiles                                                                                            | F8           |
+| UX-5  | A light / dark toggle                                                                                                 | F8           |
+| UX-6  | On a phone the board must not swallow every swipe: smaller tiles, wider gaps, and a margin either side to scroll from | F12          |
+| UX-7  | The page carries the usual diagonal GitHub banner in its top right                                                    | F16          |
+| UX-8  | Where the page mentions Squaredle, it links to it                                                                     | F16          |
+| UX-9  | The README shows a screenshot of a board part-way through                                                             | F16          |
+| UX-10 | Starting a match is reachable from the board itself, not out of the help dialog                                       | F18          |
+| UX-11 | A new grid's clock must never show a negative time, even for the first second                                         | F21          |
+| UX-12 | A visibly fatter line joining the letters as you trace them out                                                       | F23          |
+| UX-13 | The letters must turn in step with the squares, rather than snapping upright after the squares have stopped           | F24          |
+| UX-14 | _Folded into UX-3_                                                                                                    | F24          |
+| UX-15 | A word the other player finds plays itself out across your board, almost as if you had swiped it in yourself          | F27          |
+| UX-16 | Red is for a word you got wrong; a word already found flashes amber instead                                           | F30          |
+| UX-17 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31          |
+| UX-18 | One _New game_ control: a menu of every difficulty, with the one being played ticked, replacing the separate selector | F32          |
+| UX-19 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33          |
+| UX-20 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                   | F37          |
+| UX-21 | One row of chrome beside the wordmark — new game, share, how to play, theme — with no grid code and no level line     | F37          |
+| UX-22 | When a match finishes, make it clear who won                                                                          | F37          |
+| UX-23 | Clicking a word for its definition brings it up as a dialog, hand-built from HTML and CSS rather than the native one  | F37          |
 
 ## Input
 
@@ -52,11 +52,13 @@ dropping the ones it jumped.
 Enter submits, Escape clears. The verdicts are distinct: not a word; a word, but not on this
 grid; a word, but too rare for this list; already found; bonus; found.
 
-**Turning (UX-3, UX-14).** One ↻ button turns the board clockwise; shift-clicking it, or `[`,
+**Turning (UX-3).** One ↻ button turns the board clockwise; shift-clicking it, or `[`,
 turns it back. A pair of buttons was the first shape, and it was two targets to aim at for a
 move almost always wanted in one direction — so the second went and the way back became a
 modifier, named in the button's `title` and `aria-label` so it can be found at all. The
-keyboard keeps both keys, since a keypress has no modifier left to give up.
+keyboard keeps both keys, since a keypress has no modifier left to give up. The ask for the one
+button arrived as UX-14 (F24) and was folded into the row asking for controls at all, because
+"controls" and "one button" could not both stand.
 
 A turn is a view change only: it re-lays the tiles through a display-position-to-square
 mapping, so **letters stay upright** — the point being that words you kept missing downwards
@@ -305,9 +307,10 @@ your board is dashed (UX-15), each tile says **You** or **Them** in words, and a
 tile matches the segment it belongs to. A player who has found nothing gets a segment of no
 width rather than a sliver that overstates them.
 
-**The board's code keeps its own row above the bar.** It is the way into sharing a board and
-into a match (UX-2, UX-10), and the three tiles beside it were three of the four things counting
-the board, so they left and it stayed.
+**The board's code kept its own row above the bar, and has since gone** (UX-21). It was the way
+into sharing a board and into a match (UX-2, UX-10) when the three tiles beside it left, so it
+stayed then; F37 moved the way in up to the wordmark's row as **Share** and took the code off the
+screen — see _The chrome across the top_.
 
 **A finished board says so where the figures are.** The heading over the bar becomes _Grid
 cleared_ or _Grid revealed_, in the display face, and a line under the tiles says what it
@@ -355,8 +358,8 @@ wrong answer about the one the device already has.
 Where there is no sheet the clipboard does the work, as it did before; where the clipboard is
 refused, as it is in a sandboxed frame, the copy falls back rather than failing silently, ending
 at a selectable field in the help dialog. Those three steps run in that order behind every
-button that sends a link: **Share this board** and **Share the invite** on the code, the invite
-that goes out as **Start a match** starts one, and the button on the waiting screen.
+button that sends a link: **Share this board** and **Share the invite** in the **Share** menu,
+the invite that goes out as **Start a match** starts one, and the button on the waiting screen.
 The help dialog's own button sits beside the field it copies from and says **Copy**, because
 copying is what it is for.
 
@@ -392,10 +395,11 @@ the link that joins the game on it, and no second sharing mechanism was needed. 
 no socket is opened at all: the ordinary game is the ordinary game, and ARCH-1 holds for it
 untouched.
 
-**Starting one is a menu on the board's code** (UX-10), which is where somebody looks when they
-want to play the board with another person. It began buried in the help dialog, behind a
+**Starting one is an item in the Share menu** (UX-10), which is where somebody looks when
+they want to play the board with another person. It began buried in the help dialog, behind a
 paragraph — which is to say it was as good as unfindable, and the first thing asked for after
-the game worked was a way in that was not. The code opens on _Share this board_ and _Start a
+the game worked was a way in that was not. The menu hung off the board's code until F37 took the
+code off the screen (UX-21). It opens on _Share this board_ and _Start a
 match_, and in a match on _Share the invite_ and _Leave the match_ — the two sending items
 saying _Copy link_ and _Copy the invite link_ on a device with no share sheet (UX-17). Starting
 one sends the invite in the same gesture, because sending it is the next thing anybody wants.
