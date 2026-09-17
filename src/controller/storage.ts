@@ -50,17 +50,17 @@ function readJson<T>(key: string, guard: (value: unknown) => value is T): T | nu
 }
 
 /** What is actually on disk may have been written by an older version, so
-    every field beyond the two the guard checks is treated as optional. */
+    every field beyond the one the guard checks is treated as optional, and
+    fields no version writes any more are read straight past. */
 type StoredSnapshot = Partial<GameSnapshot> & {
   readonly found: string[];
-  readonly hints: number;
   readonly code?: string;
 };
 
 function isSnapshot(value: unknown): value is StoredSnapshot {
   if (typeof value !== 'object' || value === null) return false;
-  const candidate = value as { found?: unknown; hints?: unknown };
-  return Array.isArray(candidate.found) && typeof candidate.hints === 'number';
+  const candidate = value as { found?: unknown };
+  return Array.isArray(candidate.found);
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -93,8 +93,6 @@ export function loadGrid(ref: GridRef): GameSnapshot | null {
     // A snapshot written before finds were stamped has none, so a resumed
     // grid scores its old finds at full value rather than docking them (PLAY-21).
     opened: stored.opened ?? [],
-    hinted: stored.hinted ?? {},
-    hints: stored.hints,
     turns: ((stored.turns ?? 0) % 4) as Turns,
     elapsed: stored.elapsed ?? 0,
     gaveUp: stored.gaveUp ?? false,

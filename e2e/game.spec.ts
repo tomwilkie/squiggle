@@ -373,11 +373,12 @@ test.describe('help', () => {
     await game.expectFound(1, puzzle.required.length);
   });
 
-  test('gives a letter of the word you are closest to', async ({ page }) => {
+  /* Hints were taken out (PLAY-24): the button is gone, not merely disabled. */
+  test('offers no hint', async ({ page }) => {
     const game = new GamePage(page);
     await game.open('medium', SEED);
-    await page.click('#hint-button');
-    await expect(page.locator('#progress-label')).toContainText('1 hint');
+    await expect(page.locator('#hint-button')).toHaveCount(0);
+    await expect(page.locator('#progress-label')).toHaveText(/^0 of \d+$/);
   });
 
   test('lists everything once you give up', async ({ page }) => {
@@ -439,7 +440,7 @@ test.describe('definitions', () => {
     expect(await game.lit()).toBeGreaterThan(0); // traced on the board as well
 
     /* The click that opens it draws the word across the grid, so the dialog
-       must leave the grid alone (UX-21). */
+       must leave the grid alone (UX-22). */
     await page.locator('[data-cell]').first().scrollIntoViewIfNeeded();
     expect(await coversTheBoard(page)).toBe(false);
 
@@ -563,6 +564,125 @@ function sharedPayloads(page: Page): Promise<SharedPayload[]> {
   );
 }
 
+test.describe('the chrome across the top', () => {
+  test('carries the four controls with the wordmark', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    // New game, share, how to play and the theme, in that order, in the header
+    // rather than scattered over two rows and the board (UX-21).
+    const ids = await page.evaluate(() =>
+      [...document.querySelectorAll('header button[id]')].map((button) => button.id),
+    );
+    expect(ids).toEqual(['new-grid', 'share-button', 'help-button', 'theme-toggle']);
+    await expect(page.locator('#squiggle')).toHaveText('SquiggleGB');
+    await expect(page.locator('header p')).toContainText('British spelling');
+  });
+
+  test('says only Share on the share control, and names no grid code', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    /* The code names the board completely, which is what makes it a share
+       link; it is no use as a label, so the button says what pressing it
+       does and the code stays in the URL and the help dialog (UX-21). */
+    await expect(page.locator('#share-button')).toContainText('Share');
+    expect(await page.locator('#share-button').textContent()).not.toContain(SEED.toString(36));
+    await expect(page.locator('#stat-code')).toHaveCount(0);
+
+    // The menu behind it is untouched.
+    await page.click('#share-button');
+    await expect(page.locator('#share-link')).toBeVisible();
+    await expect(page.locator('#start-match')).toBeVisible();
+  });
+
+  test('leaves the level to the tick in the New game menu', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    const medium = DIFFICULTIES.find((option) => option.id === 'medium');
+    if (!medium) throw new Error('no medium level');
+    await expect(page.locator('#difficulty-label')).toHaveCount(0);
+    await expect(page.getByText(medium.blurb)).toBeHidden();
+    expect(await game.level()).toBe('Medium');
+  });
+
+  test('keeps clear of the corner ribbon', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    const ribbon = await page.locator('#github-corner').boundingBox();
+    if (!ribbon) throw new Error('no corner ribbon');
+    /* The wordmark is measured by its letters rather than its box: below the
+       breakpoint it is a line of its own, the full width of the header, with
+       the letters centred well clear of the ribbon. */
+    const mark = await page.evaluate(() => {
+      const heading = document.querySelector('h1');
+      if (!heading) return null;
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      const { x, y, width, height } = range.getBoundingClientRect();
+      return { x, y, width, height };
+    });
+    const boxes: Record<string, { x: number; y: number; width: number; height: number } | null> = {
+      wordmark: mark,
+    };
+    for (const id of ['new-grid', 'share-button', 'help-button', 'theme-toggle']) {
+      boxes[id] = await page.locator(`#${id}`).boundingBox();
+    }
+    for (const [name, box] of Object.entries(boxes)) {
+      if (!box) throw new Error(`${name} is not on screen`);
+      const apart =
+        box.x >= ribbon.x + ribbon.width ||
+        box.x + box.width <= ribbon.x ||
+        box.y >= ribbon.y + ribbon.height ||
+        box.y + box.height <= ribbon.y;
+      expect(apart, `${name} overlaps the ribbon`).toBe(true);
+    }
+  });
+
+  test('fits the header on the screen at phone width', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    const width = await page.evaluate(() => window.innerWidth);
+
+    for (const id of ['new-grid', 'share-button', 'help-button', 'theme-toggle']) {
+      const box = await page.locator(`#${id}`).boundingBox();
+      expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+
+    // Wide enough for the row, the controls sit on the wordmark's own line.
+    test.skip(width < 700, 'the row stacks below the breakpoint');
+    const mark = await page.locator('#squiggle').boundingBox();
+    const menu = await page.locator('#new-grid').boundingBox();
+    expect(mark?.y ?? 0).toBeLessThan((menu?.y ?? 0) + (menu?.height ?? 0));
+    expect(menu?.y ?? 0).toBeLessThan((mark?.y ?? 0) + (mark?.height ?? 0));
+  });
+
+  test('opens both menus inside the screen', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    const width = await page.evaluate(() => window.innerWidth);
+
+    for (const [trigger, menu] of [
+      ['#new-grid', '#new-game-menu'],
+      ['#share-button', '#share-menu'],
+    ]) {
+      await page.click(trigger);
+      const box = await page.locator(menu).boundingBox();
+      expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+      await page.keyboard.press('Escape');
+    }
+  });
+});
+
 test.describe('sharing and saving', () => {
   test('copies a link to the grid, and plays a pasted code', async ({ page }) => {
     const game = new GamePage(page);
@@ -577,7 +697,7 @@ test.describe('sharing and saving', () => {
     await page.click('#help-button');
     await page.fill('#code-input', 'easy-1ii');
     await page.click('#code-form button[type="submit"]');
-    await game.ready('E-1ii');
+    await game.ready('easy-1ii');
     await expect(page).toHaveURL(/#easy-1ii$/);
   });
 
@@ -667,8 +787,8 @@ test.describe('sharing and saving', () => {
     await expect(page).not.toHaveURL(new RegExp(`#medium-${SEED.toString(36)}/`));
     await expect(page.locator('#match-waiting')).toBeVisible();
     await expect(page.locator('[data-cell]')).toHaveCount(0);
-    const dealt = (await page.locator('#stat-code').textContent()) ?? '';
-    expect(dealt).not.toBe(GamePage.label('medium', SEED));
+    const dealt = await game.dealtCode();
+    expect(dealt).not.toBe(GamePage.code('medium', SEED));
 
     // In a match the menu offers the way out instead of the way in.
     await page.click('#share-button');
@@ -688,25 +808,23 @@ test.describe('sharing and saving', () => {
     const game = new GamePage(page);
     await game.open('medium', SEED);
     await page.evaluate(() => (window.location.hash = '#easy-2zz'));
-    await game.ready('E-2zz');
+    await game.ready('easy-2zz');
   });
 
   test('keeps progress per grid', async ({ page }) => {
     const game = new GamePage(page);
     const puzzle = await game.open('medium', SEED);
     await game.type(puzzle.required[0]);
-    await page.click('#hint-button');
 
     await page.reload();
     await game.ready();
     await game.expectFound(1, puzzle.required.length);
-    await expect(page.locator('#progress-label')).toContainText('1 hint');
 
     // Another grid must not disturb it.
     await page.goto('/#easy-3aa');
-    await game.ready('E-3aa');
+    await game.ready('easy-3aa');
     await page.goto(`/#medium-${SEED.toString(36)}`);
-    await game.ready(GamePage.label('medium', SEED));
+    await game.ready(GamePage.code('medium', SEED));
     await game.expectFound(1, puzzle.required.length);
   });
 });
@@ -716,8 +834,8 @@ test.describe('starting a new grid', () => {
     const game = new GamePage(page);
     await game.open('medium', SEED);
 
-    // Which level you are on reads off the page with nothing opened.
-    await expect(page.locator('#difficulty-label')).toHaveText('Medium');
+    // The tick is the only place the level is named, so the menu is where a
+    // player — and this spec — goes to read it (UX-21).
     await expect(page.locator('#new-game-menu')).toHaveCount(0);
 
     await page.click('#new-grid');
@@ -742,17 +860,17 @@ test.describe('starting a new grid', () => {
     await game.open('medium', SEED);
 
     await game.newGame('hard');
-    await game.waitForNewCode(GamePage.label('medium', SEED));
+    await game.waitForNewCode(GamePage.code('medium', SEED));
     await expect(page).toHaveURL(/#hard-[a-z0-9]+$/);
     await expect(page.locator('[data-cell], [class*="blank"]')).toHaveCount(25);
-    await expect(page.locator('#difficulty-label')).toHaveText('Hard');
-    const dealt = (await page.locator('#stat-code').textContent()) ?? '';
+    expect(await game.level()).toBe('Hard');
+    const dealt = await game.dealtCode();
 
     // The ticked level is how you ask for another grid at the same level.
     await game.newGame('hard');
     await game.waitForNewCode(dealt);
     await expect(page).toHaveURL(/#hard-[a-z0-9]+$/);
-    await expect(page.locator('#difficulty-label')).toHaveText('Hard');
+    expect(await game.level()).toBe('Hard');
   });
 
   test('closes on Escape, keeping a half-typed word', async ({ page }) => {
@@ -791,7 +909,7 @@ test.describe('starting a new grid', () => {
     await expect.poll(() => game.clock(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
 
     await game.newGame('easy');
-    await game.waitForNewCode(GamePage.label('easy', 7));
+    await game.waitForNewCode(GamePage.code('easy', 7));
     // The grid on screen is the old one for as long as the new one takes to
     // build, so give the clock that long to come back to zero.
     await expect.poll(() => game.clock(), { timeout: 3000 }).toBeLessThanOrEqual(1);
@@ -801,17 +919,16 @@ test.describe('starting a new grid', () => {
     const game = new GamePage(page);
     const puzzle = await game.open('easy', 7);
     await game.type(puzzle.required[0]);
-    await page.click('#hint-button');
     await page.click('#giveup-button');
     await expect(page.locator('#finish')).toBeVisible();
 
     await game.newGame('easy');
-    await game.waitForNewCode(GamePage.label('easy', 7));
+    await game.waitForNewCode(GamePage.code('easy', 7));
 
     await expect(page.locator('#finish')).toHaveCount(0);
     await expect(page.locator('[data-slot="exposed"]')).toHaveCount(0);
     await expect(game.progress).toHaveAttribute('data-found', '0');
-    await expect(page.locator('#progress-label')).not.toContainText('hint');
+    await expect(page.locator('#progress-label')).toHaveText(/^0 of \d+$/);
   });
 });
 

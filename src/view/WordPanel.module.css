@@ -111,8 +111,3 @@
   font-weight: 600;
   cursor: pointer;
 }
-
-.hinted {
-  border-color: var(--accent);
-  color: var(--ink);
-}

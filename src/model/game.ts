@@ -49,9 +49,6 @@ export interface GameState {
    * there is nothing left to read the answer off.
    */
   readonly opened: ReadonlySet<string>;
-  /** Word -> letters revealed from the front by hints you asked for. */
-  readonly hinted: ReadonlyMap<string, number>;
-  readonly hints: number;
   readonly turns: Turns;
   readonly status: GameStatus;
   /** Seconds banked before the clock was last started. */
@@ -98,7 +95,6 @@ export type GameAction =
       readonly cells: readonly Cell[] | null;
       readonly now: number;
     }
-  | { readonly type: 'hint' }
   /**
    * Whether the clock should be running. A match's board is hidden until the
    * second player arrives, and a clock that ran while nobody could see the
@@ -132,8 +128,6 @@ export interface GameSnapshot {
   readonly bonusFound: readonly string[];
   readonly given: readonly string[];
   readonly opened: readonly string[];
-  readonly hinted: Readonly<Record<string, number>>;
-  readonly hints: number;
   readonly turns: Turns;
   readonly elapsed: number;
   readonly gaveUp: boolean;
@@ -146,8 +140,6 @@ export function createGame(puzzle: Puzzle, now: number): GameState {
     bonusFound: new Set(),
     given: new Set(),
     opened: new Set(),
-    hinted: new Map(),
-    hints: 0,
     turns: 0,
     status: 'playing',
     elapsed: 0,
@@ -167,8 +159,6 @@ export function restoreGame(puzzle: Puzzle, snapshot: GameSnapshot, now: number)
     bonusFound: new Set(snapshot.bonusFound.filter((word) => puzzle.bonus.has(word))),
     given: new Set(snapshot.given.filter((word) => found.has(word))),
     opened: new Set(snapshot.opened.filter((word) => found.has(word))),
-    hinted: new Map(Object.entries(snapshot.hinted)),
-    hints: snapshot.hints,
     turns: snapshot.turns,
     elapsed: snapshot.elapsed,
     // Help already unlocked before a reload should not be announced again.
@@ -184,8 +174,6 @@ export function toSnapshot(state: GameState, now: number): GameSnapshot {
     bonusFound: [...state.bonusFound],
     given: [...state.given],
     opened: [...state.opened],
-    hinted: Object.fromEntries(state.hinted),
-    hints: state.hints,
     turns: state.turns,
     elapsed: elapsedSeconds(state, now),
     gaveUp: state.status === 'gaveUp',
@@ -287,20 +275,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         );
       }
       return { ...state, bonusFound: new Set(state.bonusFound).add(action.word), feedback };
-    }
-
-    case 'hint': {
-      if (state.status !== 'playing' || state.pausedSince !== null) return state;
-      const target = nextHintWord(state);
-      if (!target) return state;
-      // Count from what the list already gives away, so a hint always shows
-      // something new.
-      const shown = shownLead(state, target);
-      return {
-        ...state,
-        hints: state.hints + 1,
-        hinted: new Map(state.hinted).set(target, shown + 1),
-      };
     }
 
     case 'clock': {
@@ -432,31 +406,6 @@ export function help(state: GameState): HelpState {
   return helpState(foundCount(state), state.puzzle.required.length, state.status !== 'playing');
 }
 
-/** Letters of a word the list is currently showing from the front. */
-function shownLead(state: GameState, word: string): number {
-  const asked = state.hinted.get(word) ?? 0;
-  return Math.max(asked, opening(word, help(state).opens).lead);
-}
-
-function nextHintWord(state: GameState): string | null {
-  let best: string | null = null;
-  let bestShown = -1;
-  for (const word of state.puzzle.required) {
-    if (state.found.has(word)) continue;
-    const shown = shownLead(state, word);
-    if (shown >= word.length - 1) continue;
-    if (!best || shown > bestShown || (shown === bestShown && word.length < best.length)) {
-      best = word;
-      bestShown = shown;
-    }
-  }
-  return best;
-}
-
-export function canHint(state: GameState): boolean {
-  return state.status === 'playing' && nextHintWord(state) !== null;
-}
-
 /** True after this grid's one reveal has been used (PLAY-23). */
 export function revealSpent(state: GameState): boolean {
   return state.given.size > 0;
@@ -511,31 +460,17 @@ export interface Slot {
   readonly kind: SlotKind;
   /** What to print: the word, or its revealed letters padded with dots. */
   readonly text: string;
-  /** True when hints you asked for go beyond what the list gives away. */
-  readonly hinted: boolean;
 }
 
 export function slotFor(state: GameState, word: string): Slot {
   if (state.found.has(word)) {
-    return {
-      word,
-      kind: state.given.has(word) ? 'given' : 'found',
-      text: word,
-      hinted: false,
-    };
+    return { word, kind: state.given.has(word) ? 'given' : 'found', text: word };
   }
   if (state.status !== 'playing') {
-    return { word, kind: 'exposed', text: word, hinted: false };
+    return { word, kind: 'exposed', text: word };
   }
   const auto = opening(word, help(state).opens);
-  const asked = state.hinted.get(word) ?? 0;
-  const lead = Math.max(asked, auto.lead);
-  return {
-    word,
-    kind: 'pending',
-    text: maskWord(word, lead, auto.tail),
-    hinted: asked > auto.lead,
-  };
+  return { word, kind: 'pending', text: maskWord(word, auto.lead, auto.tail) };
 }
 
 /** The word list, grouped by length, shortest group first. */

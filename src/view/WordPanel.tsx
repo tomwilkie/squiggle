@@ -79,7 +79,7 @@ export function WordPanel({ state, owners, me, definition, onShowWord }: Props) 
       )}
 
       {/* Out of the flow of the panel: it is placed against the viewport, so
-          where it sits in the markup is only where it reads (UX-21). */}
+          where it sits in the markup is only where it reads (UX-22). */}
       <DefinitionDialog definition={definition} />
     </aside>
   );
@@ -103,7 +103,7 @@ function SlotChip({
   readonly mine: boolean | null;
   readonly onShowWord: (word: string) => void;
 }) {
-  const className = `${styles.slot} ${SLOT_CLASSES[slot.kind]} ${slot.hinted ? styles.hinted : ''}`;
+  const className = `${styles.slot} ${SLOT_CLASSES[slot.kind]}`;
 
   if (slot.kind === 'pending') {
     return (
