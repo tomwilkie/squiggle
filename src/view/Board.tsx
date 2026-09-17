@@ -147,8 +147,7 @@ export function Board({
                through a letter you are holding. */
             if (rivalSet.has(cell)) classes.push(styles.rival);
             if (traceSet.has(cell)) classes.push(styles.on);
-            if (litByFlash.has(cell))
-              classes.push(flash?.kind === 'hit' ? styles.hit : styles.miss);
+            if (litByFlash.has(cell) && flash) classes.push(styles[flash.kind]);
 
             const starts = showCounts.starts && tiles.starts[cell] ? tiles.starts[cell] : undefined;
             const uses = showCounts.uses && tiles.uses[cell] ? tiles.uses[cell] : undefined;

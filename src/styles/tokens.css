@@ -16,6 +16,8 @@
   --trace: #c8811b;
   --good: #2f7d51;
   --bonus: #6d4d9c;
+  /* A real word that scores nothing: amber, because it is not a mistake. */
+  --warn: #b4690e;
   --bad: #ad4130;
   --on-solid: #ffffff;
 
@@ -42,6 +44,7 @@
     --trace: #daa03f;
     --good: #46946a;
     --bonus: #a07fd4;
+    --warn: #d5832a;
     --bad: #bd5747;
     --on-solid: #0c0f11;
     --shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 8px 22px rgb(0 0 0 / 30%);
@@ -61,6 +64,7 @@
   --trace: #daa03f;
   --good: #46946a;
   --bonus: #a07fd4;
+  --warn: #d5832a;
   --bad: #bd5747;
   --on-solid: #0c0f11;
   --shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 8px 22px rgb(0 0 0 / 30%);

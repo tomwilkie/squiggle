@@ -252,17 +252,20 @@
   min-height: 1.4em;
 }
 
-.good {
+/* The readout is coloured by the same verdict the tiles flash (R44): amber for
+   a real word that scores nothing, red kept for the three ways of getting it
+   wrong. */
+.found {
   color: var(--good);
 }
 .bonus {
   color: var(--bonus);
 }
-.bad {
-  color: var(--bad);
+.known {
+  color: var(--warn);
 }
-.dupe {
-  color: var(--muted);
+.wrong {
+  color: var(--bad);
 }
 .showing {
   color: var(--accent);
