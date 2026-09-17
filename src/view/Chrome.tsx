@@ -307,32 +307,20 @@ export function Actions({
 }: ActionsProps) {
   return (
     <div className={styles.actions}>
-      <div className={styles.turnGroup}>
-        <button
-          type="button"
-          id="turn-left"
-          className={`btn ${styles.icon}`}
-          title="Turn the board anticlockwise ( [ )"
-          aria-label="Turn the board anticlockwise"
-          onClick={() => {
-            onTurn(-1);
-          }}
-        >
-          ↺
-        </button>
-        <button
-          type="button"
-          id="turn-right"
-          className={`btn ${styles.icon}`}
-          title="Turn the board clockwise ( ] )"
-          aria-label="Turn the board clockwise"
-          onClick={() => {
-            onTurn(1);
-          }}
-        >
-          ↻
-        </button>
-      </div>
+      {/* One button, not a pair: turning back is rare enough to be worth a
+          modifier rather than a second target to aim at (R37). */}
+      <button
+        type="button"
+        id="turn-button"
+        className={`btn ${styles.icon}`}
+        title="Turn the board clockwise ( ] ) — shift-click to turn it anticlockwise ( [ )"
+        aria-label="Turn the board clockwise; shift-click to turn it anticlockwise"
+        onClick={(event) => {
+          onTurn(event.shiftKey ? -1 : 1);
+        }}
+      >
+        ↻
+      </button>
       <button type="button" id="hint-button" className="btn" disabled={!canHint} onClick={onHint}>
         Hint
       </button>
