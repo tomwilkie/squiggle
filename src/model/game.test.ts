@@ -128,6 +128,24 @@ describe('submitting a word', () => {
     expect(bonusSlots(next)).toContain(bonus);
   });
 
+  it('orders the bonus words shortest first, then alphabetically', () => {
+    // Played longest-first, so a list that merely kept insertion order fails.
+    const played = [...puzzle.bonus].sort((a, b) => b.length - a.length || b.localeCompare(a));
+    let next = state;
+    for (const word of played) next = play(next, word);
+
+    const ordered = bonusSlots(next);
+    expect(new Set(ordered)).toEqual(new Set(played));
+    for (let i = 1; i < ordered.length; i += 1) {
+      const before = ordered[i - 1];
+      const after = ordered[i];
+      expect(before.length).toBeLessThanOrEqual(after.length);
+      if (before.length === after.length) {
+        expect(before.localeCompare(after)).toBeLessThan(0);
+      }
+    }
+  });
+
   it('tells a non-word apart from a word that is not on the grid', () => {
     expect(play(state, 'zzzz').feedback?.outcome).toBe('notAWord');
     expect(play(state, 'quiz').feedback?.outcome).toBe('notOnGrid');
