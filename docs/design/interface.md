@@ -34,6 +34,7 @@ how the numbering works.
 | UX-19 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
 | UX-20 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                   | F37    |
 | UX-21 | One row of chrome beside the wordmark — new game, share, how to play, theme — with no grid code and no level line     | F37    |
+| UX-22 | When a match finishes, make it clear who won                                                                          | F37    |
 | UX-23 | Clicking a word for its definition brings it up as a dialog, hand-built from HTML and CSS rather than the native one  | F37    |
 
 ## Input
@@ -311,9 +312,9 @@ the board, so they left and it stayed.
 **A finished board says so where the figures are.** The heading over the bar becomes _Grid
 cleared_ or _Grid revealed_, in the display face, and a line under the tiles says what it
 cost: on your own, every word and the time it took, with any revealed words and bonus words
-named; in a match, the standing — who won and by how much — because a match ends
-on the scores and the scores are what two players argue about. Giving up says how many you
-had and points at the list, which is where the rest of the words are.
+named. Giving up says how many you had and points at the list, which is where the rest of the
+words are. A match ends on the scores instead, so it ends on a banner naming the winner rather
+than a line — see _Who won_ (UX-22).
 
 **The relay's own news has moved here too.** _Connecting_, a room that already has two players
 and a dropped socket were the scoreboard's lines. The waiting screen still carries all four
@@ -519,6 +520,39 @@ The element is `#countdown` and carries the number as `data-count`, because CSS 
 names are hashed and the browser specs need something stable to hold — the same reason the
 tiles carry their state as `data-` attributes. The countdown itself, what it is for and what it
 hides while it runs, is _Counting a match in_ in [gameplay.md](gameplay.md).
+
+### Who won (UX-22)
+
+A cleared match ended in the same 13px as the socket note above it: `You win, 12 points to 9,
+in 04:31.` Everything either player wanted was in that sentence, and both of them had to go
+looking for it. So the standing takes the panel's full width, with the winner as the first
+thing in it — **You win**, **They win** or **A draw** — and the two scores and the time in the
+small line under it.
+
+**Size, weight and colour make it, not a second face.** The verdict was drafted in the serif,
+which the wordmark has since been given sole use of (UX-20); that reversal took away the
+sharpest thing marking the banner off from the panel around it, and the other three are what
+put the prominence back. It is 28px against the status head's 22px — a point more than the
+serif it replaced — in the heaviest weight the page loads, tracked in at -0.015em the way the
+wordmark is. On a 320px screen it gives up three of those points and is still the largest type
+in the panel, which is the whole of what the banner was for.
+
+**The words carry the result and the colour repeats them.** Green for a win and red for a loss
+are what found and wrong mean everywhere else on the screen, and a draw takes the grey that
+belongs to neither player; all three are a 2px edge and the heading's colour against the
+ordinary panel, so nothing rests on a hue a player cannot tell apart, in either theme. It is
+the same rule the segments and the tiles are drawn by (UX-19).
+
+**Only a cleared match gets one.** Giving up keeps the line it had, because the standing it
+would declare is not one: a give-up stops the board of whoever pressed it and nothing goes
+over the relay, so the other player is still playing. A solo board is untouched — `standing`
+in `model/progress.ts` returns null for one player, which is what the panel switches on, so a
+match whose second player never arrived reads as the solo game it turned into.
+
+The banner is `#finish`, the element the line it replaces used, and carries `data-result` of
+`won`, `lost` or `drawn`: the class names are hashed, and `e2e/match.spec.ts` clears a board
+between two browsers and reads the result off both screens. The scores it prints are the
+tiles' own `data-score` (UX-19).
 
 ## What a word means (UX-23)
 

@@ -2,15 +2,20 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { formatGridCode, parseGridCode, randomSeed, type GridRef } from '../model/code';
 import { DEFAULT_DIFFICULTY, difficultyById, isDifficultyId } from '../model/difficulties';
 import {
+  canUndo,
   classify,
   createGame,
+  createHistory,
   gameReducer,
   help,
+  historyReducer,
   restoreGame,
   revealSpent,
   revealableWords,
   toSnapshot,
+  undo,
   type GameAction,
+  type GameHistory,
   type GameState,
 } from '../model/game';
 import { claimFor, wordAt } from '../model/match';
@@ -30,17 +35,23 @@ import { lastDifficulty, lastGrid, loadGrid, saveGrid } from './storage';
  */
 interface Loaded {
   readonly ref: GridRef;
-  readonly state: GameState;
+  readonly history: GameHistory;
 }
 
 type RootAction =
-  GameAction | { readonly type: 'load'; readonly ref: GridRef; readonly state: GameState };
+  | GameAction
+  | { readonly type: 'load'; readonly ref: GridRef; readonly state: GameState }
+  /** A step back for the developer menu, which is the only thing that sends it (ARCH-3). */
+  | { readonly type: 'undo' };
 
 function rootReducer(loaded: Loaded | null, action: RootAction): Loaded | null {
-  if (action.type === 'load') return { ref: action.ref, state: action.state };
+  /* A new grid starts a new history: the states behind it belong to a board
+     that is no longer on the screen, and the stack goes with it (PLAY-15). */
+  if (action.type === 'load') return { ref: action.ref, history: createHistory(action.state) };
   if (!loaded) return loaded;
-  const state = gameReducer(loaded.state, action);
-  return state === loaded.state ? loaded : { ...loaded, state };
+  const history =
+    action.type === 'undo' ? undo(loaded.history) : historyReducer(loaded.history, action);
+  return history === loaded.history ? loaded : { ...loaded, history };
 }
 
 export interface GameController {
@@ -60,6 +71,13 @@ export interface GameController {
   reveal: () => string | null;
   turn: (direction: 1 | -1) => void;
   giveUp: () => void;
+  /**
+   * Whether there is a step back to take (ARCH-3). It is false in a match: the
+   * relay log is append-only and the other player has already been told, so an
+   * undo would put this screen out of step with the board both are playing.
+   */
+  readonly canUndo: boolean;
+  undo: () => void;
 }
 
 /** The grid code in the address bar, without its leading '#'. */
@@ -88,7 +106,7 @@ export function useGame(
   match: MatchController,
 ): GameController {
   const [loaded, dispatch] = useReducer(rootReducer, null);
-  const state = loaded?.state ?? null;
+  const state = loaded?.history.present ?? null;
   const [ref, setRef] = useState<GridRef>(openingRef);
   const [building, setBuilding] = useState(true);
   const announceRef = useRef(announce);
@@ -165,7 +183,7 @@ export function useGame(
   /* Saved against the grid the state was built from, never the one being
      moved to: `ref` runs ahead of the state while the next grid is built. */
   useEffect(() => {
-    if (loaded) saveGrid(loaded.ref, toSnapshot(loaded.state, Date.now()));
+    if (loaded) saveGrid(loaded.ref, toSnapshot(loaded.history.present, Date.now()));
   }, [loaded]);
 
   /* Announce each tier of help the first time it opens up. */
@@ -216,7 +234,7 @@ export function useGame(
       if (event.seq !== applied.current + 1) break;
       applied.current = event.seq;
 
-      const word = wordAt(loaded.state.puzzle, event.kind, event.index);
+      const word = wordAt(loaded.history.present.puzzle, event.kind, event.index);
       if (!word) continue;
       dispatch({
         type: 'claimed',
@@ -234,7 +252,7 @@ export function useGame(
      paused while the clock runs on (PLAY-19). `match.pause.since` is when it began
      by this device's clock, counted back from how long the relay said it had
      run — so a player who rejoins mid-pause banks none of it either. */
-  const paused = loaded?.state.pausedSince ?? null;
+  const paused = loaded?.history.present.pausedSince ?? null;
   const relayPause = match.active ? match.pause : null;
   useEffect(() => {
     if (!loaded) return;
@@ -245,7 +263,7 @@ export function useGame(
   /** In a match nothing commits locally: it is sent, and the relay decides. */
   const submit = useCallback(
     (word: string, cells: readonly Cell[]) => {
-      const current = loaded?.state;
+      const current = loaded?.history.present;
       // Nothing is sent into a pause: the relay would refuse it anyway (PLAY-19).
       if (current && current.pausedSince !== null) return;
       if (current && match.active && current.status === 'playing') {
@@ -316,6 +334,11 @@ export function useGame(
     }, []),
     giveUp: useCallback(() => {
       dispatch({ type: 'giveUp', now: Date.now() });
+    }, []),
+    /* Never in a match: see the field on GameController for why (ARCH-3). */
+    canUndo: !match.active && loaded !== null && canUndo(loaded.history),
+    undo: useCallback(() => {
+      dispatch({ type: 'undo' });
     }, []),
   };
 }

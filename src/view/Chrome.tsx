@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import type { PointerEvent } from 'react';
 import { DIFFICULTIES } from '../model/difficulties';
 import type { Difficulty, DifficultyId } from '../model/types';
 import { useMenu } from '../controller/useMenu';
@@ -50,6 +51,11 @@ interface HeaderProps {
   readonly onSendLink: () => void;
   readonly onStartMatch: () => void;
   readonly onLeaveMatch: () => void;
+  /**
+   * Five taps on the wordmark open the developer menu, for a device with no
+   * keyboard to press the chord on (ARCH-4).
+   */
+  readonly onWordmarkTap: (event: PointerEvent) => void;
 }
 
 /**
@@ -72,11 +78,17 @@ export function Header({
   onSendLink,
   onStartMatch,
   onLeaveMatch,
+  onWordmarkTap,
 }: HeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.bar}>
-        <h1 className={styles.title} id="squiggle">
+        {/* The handler hangs off the heading itself rather than off the row
+            around it, so the taps that count are the ones that land on the
+            wordmark and the controls beside it are left alone (ARCH-4). It
+            leaves no mark on the markup: no role, no tab stop, nothing to
+            notice. */}
+        <h1 className={styles.title} id="squiggle" onPointerDown={onWordmarkTap}>
           Squiggle<span className={styles.badge}>GB</span>
         </h1>
         <div className={styles.controls}>

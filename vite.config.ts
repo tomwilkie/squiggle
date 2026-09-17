@@ -81,6 +81,10 @@ export default defineConfig(({ mode }) => {
           'src/controller/storage.ts',
           'src/controller/useCountdown.ts',
           'src/controller/useDefinition.ts',
+          // A document keydown listener and a counter of taps on the
+          // wordmark: both ways into the developer menu only fire against a
+          // real DOM, and the e2e suite presses them both (ARCH-3).
+          'src/controller/useDevMenu.ts',
           'src/controller/useEntry.ts',
           'src/controller/useFlash.ts',
           'src/controller/useGame.ts',
