@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F23** for the rounds of feedback that followed.
+**F1**–**F25** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -53,7 +53,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R37 | The line joining the letters as you trace them out should be visibly fatter                                                                                     | F23                                                 |
 | R38 | The letters must turn in step with the squares, rather than snapping upright once the squares have stopped                                                      | F24                                                 |
 | R39 | One turn button, turning clockwise, with shift-click for the other way                                                                                          | F24                                                 |
-| R40 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 | F23                                                 |
+| R40 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 | F25                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
