@@ -100,31 +100,57 @@
   min-width: 78px;
 }
 
+/* The first of the tile's two lines: the count, and the word or the player
+   that says what it counts. A row rather than a block, so the label sits
+   beside the figure instead of taking a line of its own. */
 .tile b {
-  display: block;
-  font-size: 18px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
   font-weight: 600;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.tile .count {
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
 
-.tile small {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
+.tile .who {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The swatch that ties a tile to its segment, drawn from the same rules. */
+.tile b i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+  /* Baseline alignment would hang it below the lowercase label. */
+  align-self: center;
+}
+
+/* The clock keeps a label under its reading, so it still says what it is. */
+.clockTile small {
+  display: block;
   color: var(--muted);
   font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: 0.07em;
 }
 
-/* The swatch that ties a tile to its segment, drawn from the same rules. */
-.tile small i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  flex: none;
+.clockTile b {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
 }
 
 .tile em {
@@ -164,8 +190,20 @@
     padding: 5px 7px;
   }
 
-  .tile b {
+  .tile .count,
+  .clockTile b {
     font-size: 16px;
+  }
+
+  .tile b {
+    gap: 3px;
+  }
+
+  /* Two tiles and a clock across 320px: the label gives up its tracking
+     before it gives up its last letter, because "Th…" names nobody. */
+  .tile .who {
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
   }
 
   .clockTile {

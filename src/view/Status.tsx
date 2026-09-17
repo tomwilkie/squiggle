@@ -78,7 +78,12 @@ export function Status({
 
       <div className={styles.tiles}>
         {shares.map((share) => (
-          <Tally key={share.player ?? 'solo'} share={share} solo={shares.length === 1} />
+          <Tally
+            key={share.player ?? 'solo'}
+            share={share}
+            total={total}
+            solo={shares.length === 1}
+          />
         ))}
         <div className={`${styles.tile} ${styles.clockTile}`}>
           <b id="stat-time">{clock}</b>
@@ -118,8 +123,23 @@ const SOCKET_NOTES: Partial<Record<MatchStatus, string>> = {
   closed: 'Disconnected.',
 };
 
-function Tally({ share, solo }: { readonly share: Share; readonly solo: boolean }) {
-  const who = solo ? 'Found' : share.mine ? 'You' : 'Them';
+/**
+ * A player's tally: what they have found over the list, and what it scored.
+ *
+ * Two lines rather than three. The count and the score are the tile, and on
+ * your own the second word of the first line is all the label it needs; in a
+ * match the tiles have to be told apart, so the swatch and _You_ or _Them_
+ * take that place and the bar's own label says "found" for both of them.
+ */
+function Tally({
+  share,
+  total,
+  solo,
+}: {
+  readonly share: Share;
+  readonly total: number;
+  readonly solo: boolean;
+}) {
   return (
     <div
       className={styles.tile}
@@ -130,14 +150,16 @@ function Tally({ share, solo }: { readonly share: Share; readonly solo: boolean 
       data-score={share.score}
       data-bonus={share.bonus}
     >
-      <b>{share.words}</b>
-      <small>
-        {/* The swatch ties a tile to its segment, and there is only something
-            to tell apart when the bar has two of them. The label says which is
-            which, so neither leans on colour alone. */}
+      <b>
+        {/* The swatch ties a tile to its segment, and the word beside it says
+            which is which, so neither leans on colour alone. */}
         {!solo && <i className={share.mine ? styles.mine : styles.theirs} aria-hidden="true" />}
-        {who}
-      </small>
+        {!solo && <span className={styles.who}>{share.mine ? 'You' : 'Them'}</span>}
+        <span className={styles.count}>
+          {share.words}/{total}
+        </span>
+        {solo && <span className={styles.who}>found</span>}
+      </b>
       <em>
         <span id={share.mine ? 'score' : undefined}>
           {share.score} point{share.score === 1 ? '' : 's'}

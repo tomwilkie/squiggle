@@ -215,6 +215,14 @@ scoreboard used to carry, in the place the eye is already looking. On your own i
 and one segment, and the rest of the screen is the same screen, which is what keeps a match
 from being a second design to keep in step.
 
+**Two lines, not three.** The tile reads `12/32 found` over `47 points`: the count against the
+whole list rather than on its own, so the tile answers "how far" without the bar's label being
+read first. The label sits beside the figure instead of below it, which is what buys the third
+line back. In a match the player takes that place — `You 12/32` against `Them 9/32` — because
+two tiles have to be told apart and the word doing it cannot also be "found". Below 420px the
+label gives up its letter-spacing before it gives up a letter: three tiles across a 320px screen
+had truncated _Them_ to `Th…`, which names nobody.
+
 **Yours is green, theirs is the grey their finds already wear.** Green is found everywhere
 else — the slots, the tiles of a word landing — and grey is already what their name on a slot
 is drawn in, so the bar agrees with the list beneath it rather than asking for a hue of its
