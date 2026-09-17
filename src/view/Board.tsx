@@ -19,20 +19,6 @@ const BOARD_SIZES: Record<number, { max: string; font: string }> = {
 
 const TURN_MS = 320;
 
-type Spin = 'cw' | 'acw';
-
-const SPIN_CLASSES: Record<Spin, string> = {
-  cw: styles.turnClockwise,
-  acw: styles.turnAnticlockwise,
-};
-
-/** Which way to turn: derived from the gap between the turn being shown and
-    the turn asked for, so nothing has to remember the direction. */
-function spinDirection(turns: Turns, shown: Turns): Spin | null {
-  if (turns === shown) return null;
-  return (turns - shown + 4) % 4 === 1 ? 'cw' : 'acw';
-}
-
 /* The line joining the letters is drawn as a fraction of the tile it runs
    between, so it reads the same weight on a big 3×3 tile as on a small 6×6 one
    (R36). The ceiling is the width of the diagonal channel the tiles' 10px
@@ -73,9 +59,10 @@ export function Board({
   onPointerDown,
 }: Props) {
   /* The tiles are re-laid only once the turn animation has played, so the board
-     appears to turn rather than jumping to its new arrangement. */
+     appears to turn rather than jumping to its new arrangement. Which way it is
+     going is derived, not stored. */
   const [shown, setShown] = useState<Turns>(turns);
-  const spin = spinDirection(turns, shown);
+  const spin = turns === shown ? null : (turns - shown + 4) % 4 === 1 ? 'cw' : 'acw';
   const boardRef = useRef<HTMLDivElement>(null);
   const cellRefs = useRef(new Map<Cell, HTMLElement>());
   const [points, setPoints] = useState('');
@@ -133,7 +120,11 @@ export function Board({
       style={{ ['--board-max' as string]: layout.max }}
       onPointerDown={onPointerDown}
     >
-      <div className={`${styles.stage} ${spin ? SPIN_CLASSES[spin] : ''}`}>
+      <div
+        className={`${styles.stage} ${spin === 'cw' ? styles.turnClockwise : ''} ${
+          spin === 'acw' ? styles.turnAnticlockwise : ''
+        }`}
+      >
         <div
           ref={boardRef}
           className={styles.board}
@@ -150,18 +141,14 @@ export function Board({
             if (letter === null) {
               return <div key={display} className={`${styles.tile} ${styles.blank}`} />;
             }
-            const spent = tiles.spent[cell];
-            const rival = rivalSet.has(cell);
-            const lit = traceSet.has(cell);
-            const flashing = litByFlash.has(cell);
-
             const classes = [styles.tile];
-            if (spent) classes.push(styles.spent);
+            if (tiles.spent[cell]) classes.push(styles.spent);
             /* Theirs first: yours wins the tile if a word of theirs runs
                through a letter you are holding. */
-            if (rival) classes.push(styles.rival);
-            if (lit) classes.push(styles.on);
-            if (flashing) classes.push(flash?.kind === 'hit' ? styles.hit : styles.miss);
+            if (rivalSet.has(cell)) classes.push(styles.rival);
+            if (traceSet.has(cell)) classes.push(styles.on);
+            if (litByFlash.has(cell))
+              classes.push(flash?.kind === 'hit' ? styles.hit : styles.miss);
 
             const starts = showCounts.starts && tiles.starts[cell] ? tiles.starts[cell] : undefined;
             const uses = showCounts.uses && tiles.uses[cell] ? tiles.uses[cell] : undefined;
@@ -178,12 +165,12 @@ export function Board({
                 data-cell={cell}
                 data-starts={starts}
                 data-uses={uses}
-                data-spent={spent ? 'true' : undefined}
+                data-spent={tiles.spent[cell] ? 'true' : undefined}
                 /* State as attributes as well as classes: CSS module class
                    names are hashed, so tests have nothing stable to hold. */
-                data-lit={lit ? 'true' : undefined}
-                data-flash={flashing ? flash?.kind : undefined}
-                data-rival={rival ? 'true' : undefined}
+                data-lit={traceSet.has(cell) ? 'true' : undefined}
+                data-flash={litByFlash.has(cell) ? flash?.kind : undefined}
+                data-rival={rivalSet.has(cell) ? 'true' : undefined}
               >
                 {letter.toUpperCase()}
               </div>

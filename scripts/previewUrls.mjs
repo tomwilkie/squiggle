@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 /**
  * @param {string} ndjson
- * @returns {{ alias: string | null, version: string | null }}
+ * @returns {{ alias: string, version: string }}
  */
 export function previewUrls(ndjson) {
   const uploads = ndjson
@@ -25,12 +25,14 @@ export function previewUrls(ndjson) {
   if (!last) throw new Error('wrangler recorded no version-upload');
 
   // The alias follows the branch; the versioned one is pinned to this commit.
+  // Either alone is still a link worth posting, so neither is required as
+  // long as one of them turned up.
+  const alias = last.preview_alias_url ?? last.preview_url;
+  const version = last.preview_url ?? last.preview_alias_url;
   // Either alone is still a link worth posting, so neither is required as long
   // as one of them turned up. None at all is not an error: a Worker that
   // implements a Durable Object never gets one, and the upload itself
   // succeeded — see UNAVAILABLE.
-  const alias = last.preview_alias_url ?? last.preview_url;
-  const version = last.preview_url ?? last.preview_alias_url;
   if (!alias || !version) return { alias: null, version: null };
   return { alias, version };
 }

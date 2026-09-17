@@ -44,10 +44,10 @@ export function previewAlias(branch, name = workerName()) {
     .replace(/^-+|-+$/g, '');
   if (!cleaned) throw new Error(`no usable alias in branch name ${JSON.stringify(branch)}`);
 
-  const started = /^[a-z]/.test(cleaned) ? cleaned : `b-${cleaned}`;
   // Two long branches sharing a prefix share a preview URL once truncated.
   // Pages had the same property at 28 characters and it never bit; this is
   // the branch name plus room for the Worker's own.
+  const started = /^[a-z]/.test(cleaned) ? cleaned : `b-${cleaned}`;
   return started.slice(0, limit).replace(/-+$/, '');
 }
 

@@ -100,8 +100,8 @@ export class OpponentTraces {
   }
 
   private delay(): number {
-    if (this.state.lit === 0) return LEAD_MS;
     const head = this.state.held[0];
+    if (this.state.lit === 0) return LEAD_MS;
     return this.state.lit < head.path.length ? STEP_MS : HOLD_MS;
   }
 }

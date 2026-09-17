@@ -84,8 +84,8 @@ export function generate(
     }
 
     for (let repair = 0; repair < REPAIRS; repair++) {
-      const trie = buildTrie(dict, letterMask(grid), liveCount);
-      const solved = solveGrid(dict, grid, size, around, trie);
+      const mask = letterMask(grid);
+      const solved = solveGrid(dict, grid, size, around, buildTrie(dict, mask, liveCount));
 
       /* Three kinds of word: the list is British and common enough to ask for,
          the bonuses are outside the dictionary altogether, and in between sit
@@ -121,7 +121,14 @@ export function generate(
 
         // One more pass over the finished grid, this time collecting every
         // route each word has. Doing it here keeps it off the hot loop.
-        const detailed = solveGrid(dict, grid, size, around, trie, true);
+        const detailed = solveGrid(
+          dict,
+          grid,
+          size,
+          around,
+          buildTrie(dict, mask, liveCount),
+          true,
+        );
         const paths = new Map<string, readonly Cell[]>();
         const starts = new Map<string, readonly Cell[]>();
         const uses = new Map<string, readonly Cell[]>();

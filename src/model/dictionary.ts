@@ -35,17 +35,21 @@ export function createDictionary(
 ): Dictionary {
   const words: string[] = [];
   const tiers: number[] = [];
-  const add = (list: string, tier: number): void => {
-    for (const word of list.split(' ')) {
+
+  for (const tier of WORD_TIERS) {
+    for (const word of byTier[tier].split(' ')) {
       if (word) {
         words.push(word);
         tiers.push(tier);
       }
     }
-  };
-
-  for (const tier of WORD_TIERS) add(byTier[tier], tier);
-  add(bonusOnly, BONUS_TIER);
+  }
+  for (const word of bonusOnly.split(' ')) {
+    if (word) {
+      words.push(word);
+      tiers.push(BONUS_TIER);
+    }
+  }
 
   const masks = new Int32Array(words.length);
   const known = new Set(words);
@@ -55,20 +59,18 @@ export function createDictionary(
 
   for (let i = 0; i < words.length; i++) {
     const word = words[i];
-    const tier = tiers[i];
-    const canAnchor = tier <= ANCHOR_CEILING;
     let mask = 0;
     for (let j = 0; j < word.length; j++) {
       const letter = word.charCodeAt(j) - A;
       mask |= 1 << letter;
-      if (canAnchor) counts[letter]++;
+      if (tiers[i] <= ANCHOR_CEILING) counts[letter]++;
     }
     masks[i] = mask;
-    if (tier !== BONUS_TIER) british.add(word);
-    if (canAnchor) {
-      const pool = anchors.get(tier) ?? [];
+    if (tiers[i] !== BONUS_TIER) british.add(word);
+    if (tiers[i] <= ANCHOR_CEILING) {
+      const pool = anchors.get(tiers[i]) ?? [];
       pool.push(word);
-      anchors.set(tier, pool);
+      anchors.set(tiers[i], pool);
     }
   }
 

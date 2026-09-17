@@ -9,8 +9,7 @@ interface Props {
   readonly status: MatchStatus;
 }
 
-/** What the head says when the socket is anything other than live. */
-const STATUS_NOTES: Partial<Record<MatchStatus, string>> = {
+const WAITING: Partial<Record<MatchStatus, string>> = {
   joining: 'Connecting…',
   full: 'That room already has two players.',
   closed: 'Disconnected.',
@@ -22,7 +21,7 @@ const STATUS_NOTES: Partial<Record<MatchStatus, string>> = {
  * it to report is a socket that has since dropped.
  */
 export function Scoreboard({ scores, me, status }: Props) {
-  const note = STATUS_NOTES[status];
+  const note = WAITING[status];
 
   return (
     <div className={styles.board} id="scoreboard" data-status={status}>

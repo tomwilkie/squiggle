@@ -1,14 +1,8 @@
-import {
-  bonusSlots,
-  help,
-  slotGroups,
-  type GameState,
-  type Slot,
-  type SlotKind,
-} from '../model/game';
+import { bonusSlots, slotGroups, type GameState, type Slot } from '../model/game';
+import { help } from '../model/game';
 import { scoreGame } from '../model/scoring';
 import { formatClock } from '../controller/useElapsed';
-import type { DefinitionController, Entry } from '../controller/useDefinition';
+import type { DefinitionController } from '../controller/useDefinition';
 import styles from './WordPanel.module.css';
 
 interface Props {
@@ -103,14 +97,6 @@ export function WordPanel({ state, found, owners, me, definition, onShowWord }: 
   );
 }
 
-/** How each kind of slot is dressed; a pending slot is the bare shape. */
-const SLOT_KIND_CLASSES: Record<SlotKind, string> = {
-  found: styles.found,
-  given: styles.given,
-  exposed: styles.exposed,
-  pending: '',
-};
-
 function SlotChip({
   slot,
   mine,
@@ -121,7 +107,15 @@ function SlotChip({
   readonly mine: boolean | null;
   readonly onShowWord: (word: string) => void;
 }) {
-  const className = `${styles.slot} ${SLOT_KIND_CLASSES[slot.kind]} ${slot.hinted ? styles.hinted : ''}`;
+  const kindClass =
+    slot.kind === 'found'
+      ? styles.found
+      : slot.kind === 'given'
+        ? styles.given
+        : slot.kind === 'exposed'
+          ? styles.exposed
+          : '';
+  const className = `${styles.slot} ${kindClass} ${slot.hinted ? styles.hinted : ''}`;
 
   if (slot.kind === 'pending') {
     return (
@@ -151,13 +145,6 @@ function SlotChip({
   );
 }
 
-/** null once looked up and not found; undefined while still loading. */
-function definitionText(definition: Entry['definition']): string {
-  if (definition) return definition.text;
-  if (definition === null) return 'No definition to hand for that one.';
-  return 'Looking it up…';
-}
-
 function DefinitionCard({ definition }: { readonly definition: DefinitionController }) {
   const entry = definition.entry;
   if (!entry) return null;
@@ -168,7 +155,11 @@ function DefinitionCard({ definition }: { readonly definition: DefinitionControl
         <span className={styles.definitionWord}>{entry.word}</span>
         {found && <span className={styles.partOfSpeech}>{found.partOfSpeech}</span>}
         <p className={`${styles.definitionText} ${found ? '' : styles.missing}`}>
-          {definitionText(found)}
+          {found
+            ? found.text
+            : found === null
+              ? 'No definition to hand for that one.'
+              : 'Looking it up…'}
         </p>
       </div>
       <button
