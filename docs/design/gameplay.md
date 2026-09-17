@@ -32,6 +32,7 @@ here — see [DESIGN.md](../../DESIGN.md) for the other three tables.
 | R35 | The start counts on the tiles sum to the number of words left to find, not more                                                                                 | F22                                                 |
 | R40 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 | F25                                                 |
 | R41 | Starting a match deals a new grid, hidden from both players until the second one joins, so neither gets a head start                                            | F26                                                 |
+| R44 | Words found after the list starts showing the openings are worth half, so waiting for the clues and then taking the long words cannot pay                       | F29                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (R2 makes a large dictionary available, and a word found outside it is not
@@ -131,11 +132,11 @@ on the list, 49,363 British but too rare to ask for, and 12,095 bonuses.
 
 Three tiers open as the list empties, each tied to how much of it has been found:
 
-| Found      | What appears                                                       |
-| ---------- | ------------------------------------------------------------------ |
-| a third    | each letter shows, top left, how many words **start** on it        |
-| a half     | each letter shows, bottom right, how many words **run through** it |
-| two thirds | the list shows how every remaining word **opens**                  |
+| Found      | What appears                                                                      |
+| ---------- | --------------------------------------------------------------------------------- |
+| a third    | each letter shows, top left, how many words **start** on it                       |
+| a half     | each letter shows, bottom right, how many words **run through** it                |
+| two thirds | the list shows how every remaining word **opens**, and finds are worth half (R44) |
 
 An opening is one letter up to five (`p••••`), two from six (`ra••••`), and from nine letters
 a glimpse of the ending too (`pr•••••••on`). A line under the progress bar names the next
@@ -210,13 +211,28 @@ table: `(n−3)²` (1, 4, 9, 16, 25, 36) let a single long word decide the eveni
 `n−3` (1, 2, 3, 4, 5, 6) turned the game into a hunt for quantity, which is the opposite of
 the rule being encoded.
 
-Points are the currency, so **help costs**. A word a hint was spent on is worth half, rounded
-up; a word handed over by _Reveal a word_ is worth nothing at all, though it still clears its
-slot and still counts towards the grid. The automatic opening (R11) is not help in this sense
-— it arrives on its own and is the same for everybody, so it never taints a word; only
-pressing Hint does. Rounding up rather than down keeps a hint a penalty rather than a
-forfeit, and the side effect is that a four-letter word is too cheap to halve and comes out
-unscathed.
+Points are the currency, so **help costs**, and two kinds of help cost. A word found after the
+list has started showing how each remaining word opens (R11) is worth half (R44), and a word a
+hint was spent on is worth half as well. The two stack, so a hinted word found after the
+openings came out is worth a quarter. A word handed over by _Reveal a word_ is worth nothing at
+all either way, though it still clears its slot and still counts towards the grid. Each halving
+rounds up rather than down, which keeps help a penalty rather than a forfeit, and the side
+effect is that a four-letter word is too cheap to halve and comes out unscathed.
+
+**The automatic opening used not to count as help, and now it does (F29).** The first cut of the
+scoring reasoned that the tier arrives on its own and is the same for everybody, so it taints
+nobody's word and only pressing Hint does. What that missed is that a player can wait for it:
+sit on the board while the other one empties two thirds of the list, read the openings off the
+long words, and take them at full price. The curve makes that worth doing — the long words are
+where the points are — so a match could be settled by whoever hung back rather than whoever
+found more. Halving what comes after the tier leaves the help exactly where it was and takes
+the profit out of waiting for it.
+
+**Only finds made after the tier opens are halved.** A word already in keeps what it was worth,
+because a score that dropped while a player carried on playing would punish them for carrying
+on. This is why each find is stamped as it lands with what the list was showing at the time,
+rather than the scorer working it out at the end: by the time a grid is scored the openings are
+showing for every word, and there is nothing left to read the answer off.
 
 Bonus words sit outside all of this and score a flat 2 apiece: worth finding, never worth
 rivalling the list, because they are off the dictionary by definition (R15).
@@ -231,9 +247,14 @@ worth eight fours, which is the house rule in the only place it needs to live. S
 worth what it is worth, once, and the arithmetic is something a player can do in their head
 from the word list alone.
 
-The model already held everything the scorer needs. `given` (revealed) and `hinted` (per
+The model already held most of what the scorer needs. `given` (revealed) and `hinted` (per
 word) have been tracked separately from `found` since long before there was a score, so
-`scoreGame` is a pure function of an existing `GameState` and adds no state of its own.
+`scoreGame` is a pure function of an existing `GameState`. The openings asked for one thing
+more — `opened`, the words found after that tier came out — because it is the only part of what
+a find was worth that a finished grid cannot be asked for. It is saved with the rest of the
+grid, so a resumed game scores what it scored before; a grid saved before finds were stamped
+has none, and scores its old finds in full rather than docking them for a tier they may have
+been found under.
 
 ### The match (R30)
 

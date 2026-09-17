@@ -291,6 +291,7 @@ test.describe('help', () => {
     await playUpTo(Math.ceil(words.length / 2));
     expect(await game.sumOf('uses')).toBe(owed('uses'));
     expect(await game.spent()).toBe(usedUp());
+    await expect(page.locator('#progress-label')).not.toContainText('half points');
 
     await playUpTo(Math.ceil((words.length * 2) / 3));
     const slots = await page.locator('[data-slot], li').allTextContents();
@@ -311,6 +312,8 @@ test.describe('help', () => {
       expect(word, `a ${kind} word to check`).toBeTruthy();
       if (word) expect(slots).toContain(shape(word));
     }
+    // The openings are out, so what is left on the board is worth half (R44).
+    await expect(page.locator('#progress-label')).toContainText('half points');
     await expect(page.locator('#ladder')).toHaveCount(0);
   });
 
@@ -533,10 +536,15 @@ test.describe('finishing', () => {
     await expect(page.locator('#endcard')).toContainText('Grid cleared');
     expect(await game.spent()).toBe(puzzle.grid.filter(Boolean).length);
 
-    // Every word found cold, so the score is the curve over the whole list
-    // and nothing besides — no word counts twice (R31, F20). Worked out here
-    // rather than asked of the model.
-    const expected = puzzle.required.reduce((sum, word) => sum + wordScore(word.length), 0);
+    /* Every word found cold, so the score is the curve over the whole list and
+       nothing besides — no word counts twice (R31, F20). The last third of the
+       list goes in after the openings have come out, and those finds are worth
+       half (R44). Worked out here rather than asked of the model. */
+    const opensAt = Math.ceil(puzzle.required.length * (2 / 3));
+    const expected = puzzle.required.reduce((sum, word, index) => {
+      const full = wordScore(word.length);
+      return sum + (index >= opensAt ? Math.ceil(full / 2) : full);
+    }, 0);
     await expect(page.locator('#score')).toContainText(`${String(expected)} points`);
   });
 });

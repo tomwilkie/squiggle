@@ -1,5 +1,5 @@
-import { MIN_WORD_LENGTH, type GameState } from './game';
-import type { Aid } from './wire';
+import { help, MIN_WORD_LENGTH, type GameState } from './game';
+import { UNAIDED, type Aid, type AskedHelp } from './wire';
 
 /**
  * Scoring (R31).
@@ -22,11 +22,14 @@ export function wordScore(length: number): number {
 export const BONUS_WORD_SCORE = 2;
 
 /**
- * What help a word was found with — `none` found cold, `hinted` worth half,
- * `given` (handed over by _Reveal a word_) worth nothing though it still
- * clears its slot. Defined with the protocol, because a match sends it.
+ * What help a word was found with: help asked for — `none` found cold,
+ * `hinted` worth half, `given` (handed over by _Reveal a word_) worth nothing
+ * though it still clears its slot — and whether the list was already showing
+ * how each remaining word opens when the find landed (R44). Defined with the
+ * protocol, because a match sends it.
  */
 export type { Aid };
+export { UNAIDED };
 
 export interface ScoredWord {
   readonly word: string;
@@ -42,10 +45,28 @@ export interface Scorecard {
 }
 
 /**
- * The automatic opening (R11) arrives on its own and is the same for
- * everybody, so it never counts as help. Pressing Hint does.
+ * The help a find was made with. Pressing Hint counts, and so does the list
+ * already showing how each remaining word opens (R44) — which is why `opened`
+ * is a set on the game rather than something read off the board at the end:
+ * by the time a grid is scored the openings are showing for every word, and
+ * what the score turns on is what was showing when the word went in.
  */
 export function aidFor(state: GameState, word: string): Aid {
+  return { asked: askedFor(state, word), opened: state.opened.has(word) };
+}
+
+/**
+ * What a find of `word` would be made with, as the board stands. This is the
+ * stamp that goes on a claim as it is sent, because in a match nothing is
+ * recorded locally until the relay says whose it is (R30) — so the openings
+ * have to be read off the board at the moment the word is traced, not off a
+ * find that has not happened yet.
+ */
+export function aidNow(state: GameState, word: string): Aid {
+  return { asked: askedFor(state, word), opened: help(state).opens };
+}
+
+function askedFor(state: GameState, word: string): AskedHelp {
   if (state.given.has(word)) return 'given';
   return state.hinted.has(word) ? 'hinted' : 'none';
 }
@@ -56,12 +77,15 @@ export function aidFor(state: GameState, word: string): Aid {
  */
 export function findValue(kind: ScoredWord['kind'], word: string, aid: Aid): number {
   if (kind === 'bonus') return BONUS_WORD_SCORE;
-  if (aid === 'given') return 0;
-  const full = wordScore(word.length);
-  // Rounded up, so a hint never leaves a word worth nothing — it is a
-  // penalty, not a forfeit. A four-letter word is too cheap to halve and
-  // comes out unscathed.
-  return aid === 'hinted' ? Math.ceil(full / 2) : full;
+  if (aid.asked === 'given') return 0;
+  let points = wordScore(word.length);
+  // Each halving rounds up, so help never leaves a word worth nothing — it is
+  // a penalty, not a forfeit. A four-letter word is too cheap to halve and
+  // comes out unscathed either way. The two stack, so a hinted word found
+  // after the openings showed is worth a quarter (R44).
+  if (aid.opened) points = Math.ceil(points / 2);
+  if (aid.asked === 'hinted') points = Math.ceil(points / 2);
+  return points;
 }
 
 export function scoreGame(state: GameState): Scorecard {
@@ -73,7 +97,7 @@ export function scoreGame(state: GameState): Scorecard {
     words.push({ word, kind: 'listed', aid, points: findValue('listed', word, aid) });
   }
   for (const word of state.bonusFound) {
-    words.push({ word, kind: 'bonus', aid: 'none', points: findValue('bonus', word, 'none') });
+    words.push({ word, kind: 'bonus', aid: UNAIDED, points: findValue('bonus', word, UNAIDED) });
   }
 
   words.sort(

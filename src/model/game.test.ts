@@ -15,11 +15,16 @@ import {
   toSnapshot,
   type GameState,
 } from './game';
+import { UNAIDED } from './scoring';
 import { buildPuzzle } from './testFixtures';
 import type { Puzzle } from './types';
+import type { Aid } from './wire';
 
 const puzzle = buildPuzzle('medium', 20260231);
 const T0 = 1_700_000_000_000;
+
+/** A word the other side's _Reveal a word_ handed over. */
+const GIVEN: Aid = { asked: 'given', opened: false };
 
 const play = (state: GameState, word: string, now = T0) =>
   gameReducer(state, { type: 'submit', word, cells: [...(puzzle.paths.get(word) ?? [])], now });
@@ -40,7 +45,7 @@ describe('a find the relay confirmed (R30)', () => {
   let state: GameState;
   beforeEach(() => (state = createGame(puzzle, T0)));
 
-  const claimed = (word: string, mine: boolean, aid: 'none' | 'given' = 'none') =>
+  const claimed = (word: string, mine: boolean, aid: Aid = UNAIDED) =>
     gameReducer(state, { type: 'claimed', word, mine, aid, cells: null, now: T0 });
 
   it('counts the other player\u2019s word towards the board, not towards you', () => {
@@ -54,12 +59,12 @@ describe('a find the relay confirmed (R30)', () => {
   });
 
   it('keeps a word you revealed marked as revealed', () => {
-    const next = claimed(puzzle.required[0], true, 'given');
+    const next = claimed(puzzle.required[0], true, GIVEN);
     expect(next.given.has(puzzle.required[0])).toBe(true);
   });
 
   it('does not mark their reveal as yours', () => {
-    expect(claimed(puzzle.required[0], false, 'given').given.size).toBe(0);
+    expect(claimed(puzzle.required[0], false, GIVEN).given.size).toBe(0);
   });
 
   it('lands a bonus word as a bonus, whoever claimed it', () => {
@@ -82,7 +87,7 @@ describe('a find the relay confirmed (R30)', () => {
       type: 'claimed',
       word: puzzle.required[0],
       mine: false,
-      aid: 'none',
+      aid: UNAIDED,
       cells: null,
       now: T0,
     });
@@ -96,7 +101,7 @@ describe('a find the relay confirmed (R30)', () => {
           type: 'claimed',
           word,
           mine: index % 2 === 0,
-          aid: 'none',
+          aid: UNAIDED,
           cells: null,
           now: T0,
         }),
@@ -215,6 +220,45 @@ describe('help you ask for', () => {
     const over = gameReducer(state, { type: 'giveUp', now: T0 });
     expect(slotFor(over, puzzle.required[0]).kind).toBe('exposed');
     expect(slotFor(over, puzzle.required[0]).text).toBe(puzzle.required[0]);
+  });
+});
+
+describe('what the openings were showing when a word went in (R44)', () => {
+  const OPENS_AT = Math.ceil(puzzle.required.length * (2 / 3));
+  const NINES = ['exclusive', 'seclusive'];
+  /** `count` words off the list, keeping the two nine-letter ones back. */
+  const upTo = (count: number) => puzzle.required.filter((w) => !NINES.includes(w)).slice(0, count);
+
+  it('stamps the finds made after the openings show, and leaves the rest alone', () => {
+    const early = play(createGame(puzzle, T0), 'exclusive');
+    expect(early.opened.has('exclusive')).toBe(false);
+
+    const open = playAll(early, upTo(OPENS_AT));
+    expect(help(open).opens).toBe(true);
+    // The stamp goes on as the find lands, so playing on never moves it.
+    expect(open.opened.has('exclusive')).toBe(false);
+    expect(play(open, 'seclusive').opened.has('seclusive')).toBe(true);
+  });
+
+  it('takes a match find from the relay stamp, not from its own board', () => {
+    const cold = createGame(puzzle, T0);
+    const claimed = (opened: boolean) =>
+      gameReducer(cold, {
+        type: 'claimed',
+        word: 'exclusive',
+        mine: true,
+        aid: { asked: 'none', opened },
+        cells: null,
+        now: T0,
+      });
+    expect(claimed(true).opened.has('exclusive')).toBe(true);
+    expect(claimed(false).opened.has('exclusive')).toBe(false);
+  });
+
+  it('carries the stamps through a save and a reload', () => {
+    const late = play(playAll(createGame(puzzle, T0), upTo(OPENS_AT)), 'exclusive');
+    const back = restoreGame(puzzle, toSnapshot(late, T0), T0);
+    expect(back.opened).toEqual(late.opened);
   });
 });
 

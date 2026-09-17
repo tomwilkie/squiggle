@@ -9,7 +9,7 @@ import {
   traceFrame,
   type TraceState,
 } from './opponentTrace';
-import type { Aid } from './scoring';
+import { UNAIDED, type Aid } from './scoring';
 import { buildPuzzle } from './testFixtures';
 
 const puzzle = buildPuzzle('medium', 20260231);
@@ -17,7 +17,7 @@ const ME = 'tom';
 const THEM = 'beth';
 
 let seq = 0;
-const event = (player: string, word: string, aid: Aid = 'none'): MatchEvent => {
+const event = (player: string, word: string, aid: Aid = UNAIDED): MatchEvent => {
   const claim = claimFor(puzzle, word, aid);
   if (!claim) throw new Error(`${word} is not on this grid`);
   return { ...claim, seq: ++seq, player, at: 1_700_000_000_000 + seq };
@@ -97,7 +97,7 @@ describe('picking what to play out', () => {
     const bogus: MatchEvent = {
       kind: 'listed',
       index: words.length + 10,
-      aid: 'none',
+      aid: UNAIDED,
       seq: 1,
       player: THEM,
       at: 0,

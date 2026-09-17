@@ -36,6 +36,13 @@ export interface GameState {
   readonly bonusFound: ReadonlySet<string>;
   /** Words handed over by "Reveal a word" rather than found. */
   readonly given: ReadonlySet<string>;
+  /**
+   * Words found while the list was already showing how each remaining word
+   * opens, which is worth half (R44). Stamped as each find lands, because by
+   * the time a grid is scored the openings are showing for every word and
+   * there is nothing left to read the answer off.
+   */
+  readonly opened: ReadonlySet<string>;
   /** Word -> letters revealed from the front by hints you asked for. */
   readonly hinted: ReadonlyMap<string, number>;
   readonly hints: number;
@@ -103,6 +110,7 @@ export interface GameSnapshot {
   readonly found: readonly string[];
   readonly bonusFound: readonly string[];
   readonly given: readonly string[];
+  readonly opened: readonly string[];
   readonly hinted: Readonly<Record<string, number>>;
   readonly hints: number;
   readonly turns: Turns;
@@ -116,6 +124,7 @@ export function createGame(puzzle: Puzzle, now: number): GameState {
     found: new Set(),
     bonusFound: new Set(),
     given: new Set(),
+    opened: new Set(),
     hinted: new Map(),
     hints: 0,
     turns: 0,
@@ -135,6 +144,7 @@ export function restoreGame(puzzle: Puzzle, snapshot: GameSnapshot, now: number)
     found,
     bonusFound: new Set(snapshot.bonusFound.filter((word) => puzzle.bonus.has(word))),
     given: new Set(snapshot.given.filter((word) => found.has(word))),
+    opened: new Set(snapshot.opened.filter((word) => found.has(word))),
     hinted: new Map(Object.entries(snapshot.hinted)),
     hints: snapshot.hints,
     turns: snapshot.turns,
@@ -151,6 +161,7 @@ export function toSnapshot(state: GameState, now: number): GameSnapshot {
     found: [...state.found],
     bonusFound: [...state.bonusFound],
     given: [...state.given],
+    opened: [...state.opened],
     hinted: Object.fromEntries(state.hinted),
     hints: state.hints,
     turns: state.turns,
@@ -175,6 +186,11 @@ export function classify(state: GameState, word: string): SubmitOutcome {
   return dictionary().has(word) ? 'notOnGrid' : 'notAWord';
 }
 
+/** Records a find made while the openings were showing, and nothing else. */
+function stampOpened(state: GameState, word: string, opened: boolean): ReadonlySet<string> {
+  return opened ? new Set(state.opened).add(word) : state.opened;
+}
+
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'submit': {
@@ -188,7 +204,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
       if (outcome === 'found') {
         return settle(
-          { ...state, found: new Set(state.found).add(action.word), feedback },
+          {
+            ...state,
+            found: new Set(state.found).add(action.word),
+            opened: stampOpened(state, action.word, help(state).opens),
+            feedback,
+          },
           action.now,
         );
       }
@@ -215,11 +236,19 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       // shared board asks what is *left* on it (R30).
       if (listed) {
         const given =
-          action.mine && action.aid === 'given'
+          action.mine && action.aid.asked === 'given'
             ? new Set(state.given).add(action.word)
             : state.given;
+        // The relay's stamp is the authority on whether the openings were
+        // showing, so both boards record the same find the same way (R44).
         return settle(
-          { ...state, found: new Set(state.found).add(action.word), given, feedback },
+          {
+            ...state,
+            found: new Set(state.found).add(action.word),
+            given,
+            opened: stampOpened(state, action.word, action.aid.opened),
+            feedback,
+          },
           action.now,
         );
       }

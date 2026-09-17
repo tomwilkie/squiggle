@@ -10,8 +10,24 @@
 export type PlayerId = string;
 export type WordKind = 'listed' | 'bonus';
 
-/** What help a word was found with. Carried so each side can score the other. */
-export type Aid = 'none' | 'hinted' | 'given';
+/** Help a player asked for: a hint halves a word, a reveal voids it. */
+export type AskedHelp = 'none' | 'hinted' | 'given';
+
+/**
+ * What help a word was found with. Carried so each side can score the other,
+ * rather than each of them guessing from its own view of the board.
+ *
+ * Two things help a find, and they stack: the help this player asked for, and
+ * whether the list was already showing how each remaining word opens when the
+ * find landed (R44).
+ */
+export interface Aid {
+  readonly asked: AskedHelp;
+  readonly opened: boolean;
+}
+
+/** A find made cold, with no help of either kind. */
+export const UNAIDED: Aid = { asked: 'none', opened: false };
 
 /** A find, as it travels: an index into the puzzle, never a word. */
 export interface Claim {
@@ -85,11 +101,19 @@ export const ROOM_FULL = 4001;
 export const PAUSE_GRACE_MS = 120_000;
 
 const KINDS: readonly string[] = ['listed', 'bonus'];
-const AIDS: readonly string[] = ['none', 'hinted', 'given'];
+const ASKED: readonly string[] = ['none', 'hinted', 'given'];
 
 /** Ids come from the client, so they are checked before they become a tag. */
 export function isPlayerId(value: unknown): value is PlayerId {
   return typeof value === 'string' && /^[a-z0-9-]{1,64}$/i.test(value);
+}
+
+export function isAid(value: unknown): value is Aid {
+  if (typeof value !== 'object' || value === null) return false;
+  const aid = value as Record<string, unknown>;
+  return (
+    typeof aid.asked === 'string' && ASKED.includes(aid.asked) && typeof aid.opened === 'boolean'
+  );
 }
 
 export function isClaim(value: unknown): value is Claim {
@@ -98,8 +122,7 @@ export function isClaim(value: unknown): value is Claim {
   return (
     typeof claim.kind === 'string' &&
     KINDS.includes(claim.kind) &&
-    typeof claim.aid === 'string' &&
-    AIDS.includes(claim.aid) &&
+    isAid(claim.aid) &&
     typeof claim.index === 'number' &&
     Number.isInteger(claim.index) &&
     claim.index >= 0 &&

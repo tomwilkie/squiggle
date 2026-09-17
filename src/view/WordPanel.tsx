@@ -30,6 +30,8 @@ export function WordPanel({ state, found, owners, me, definition, onShowWord }: 
             {found} of {total}
             {state.hints > 0 && ` · ${String(state.hints)} hint${state.hints === 1 ? '' : 's'}`}
             {given > 0 && ` · ${String(given)} revealed`}
+            {/* The openings are out, so what is left is worth half (R44). */}
+            {open.opens && state.status === 'playing' && ' · half points'}
           </span>
         </div>
         <div className={styles.bar}>
