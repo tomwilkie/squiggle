@@ -80,8 +80,15 @@ export type GameAction =
     }
   | { readonly type: 'hint' }
   /**
+   * Whether the clock should be running. A match's board is hidden until the
+   * second player arrives, and a clock that ran while nobody could see the
+   * letters would be wrong for both of them (R41). Idempotent on purpose, so
+   * the caller can say what it wants rather than track what it last said.
+   */
+  | { readonly type: 'clock'; readonly running: boolean; readonly now: number }
+  /**
    * The relay's word on a pause, which is the only thing that starts or ends
-   * one: both screens hide and come back on the same message (R36). `now` is
+   * one: both screens hide and come back on the same message (R40). `now` is
    * when the pause began *by this device's clock* — a player who rejoins
    * mid-pause is told how long it has run and counts back from that.
    */
@@ -231,6 +238,17 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         hints: state.hints + 1,
         hinted: new Map(state.hinted).set(target, shown + 1),
       };
+    }
+
+    case 'clock': {
+      // A finished grid's clock stays stopped: it is the time it took.
+      if (state.status !== 'playing') return state;
+      if (action.running) {
+        return state.runningSince === null ? { ...state, runningSince: action.now } : state;
+      }
+      if (state.runningSince === null) return state;
+      // Bank what has run so far, so pausing a grid mid-play never loses it.
+      return { ...state, elapsed: elapsedSeconds(state, action.now), runningSince: null };
     }
 
     case 'reveal': {

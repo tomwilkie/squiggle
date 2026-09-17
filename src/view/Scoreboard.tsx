@@ -6,7 +6,6 @@ import styles from './Scoreboard.module.css';
 interface Props {
   readonly scores: readonly PlayerScore[];
   readonly me: PlayerId;
-  readonly players: readonly PlayerId[];
   readonly status: MatchStatus;
 }
 
@@ -16,16 +15,19 @@ const WAITING: Partial<Record<MatchStatus, string>> = {
   closed: 'Disconnected.',
 };
 
-export function Scoreboard({ scores, me, players, status }: Props) {
+/**
+ * The scoreboard only appears once both players are in the room — before
+ * that the waiting screen has the board, and says so (R36). What is left for
+ * it to report is a socket that has since dropped.
+ */
+export function Scoreboard({ scores, me, status }: Props) {
   const note = WAITING[status];
-  const alone = status === 'live' && players.length < 2;
 
   return (
     <div className={styles.board} id="scoreboard" data-status={status}>
       <div className={styles.head}>
         <b>Match</b>
         {note && <span id="match-note">{note}</span>}
-        {alone && <span id="match-note">Waiting for the other player…</span>}
       </div>
       <ul className={styles.rows}>
         {scores.map((score) => (

@@ -6,6 +6,7 @@
  * state and reconciled in an effect.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { matchOpen } from '../model/match';
 import { roomPath, type Claim, type MatchEvent, type PlayerId } from '../model/wire';
 import {
   MatchSocket,
@@ -18,6 +19,11 @@ import { playerId } from './storage';
 export interface MatchController {
   /** False when this is an ordinary solo game, which is most of the time. */
   readonly active: boolean;
+  /**
+   * In a match, and the room does not have both players yet: the board is
+   * hidden and its clock is stopped until it does (R36).
+   */
+  readonly waiting: boolean;
   readonly status: MatchStatus;
   readonly me: PlayerId;
   readonly players: readonly PlayerId[];
@@ -87,6 +93,7 @@ export function useMatch(code: string, room: string | null): MatchController {
   return useMemo(
     () => ({
       active: socket !== null,
+      waiting: socket !== null && !matchOpen(snapshot.players, snapshot.events),
       status: snapshot.status,
       me,
       players: snapshot.players,
