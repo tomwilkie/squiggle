@@ -318,15 +318,18 @@ and pinching the page alone. The gesture opens the menu rather than toggling it,
 back out on a phone is the panel's own **Close** button.
 
 **Neither way in is written into the page.** The handler hangs off the `<h1>` itself rather than
-off anything laid out around it, and React attaches it without leaving an attribute behind, so the
-wordmark is a heading with a class and nothing else: no role, no tab stop, no label, no `data-`
-attribute for a reader or a screenshot to notice. The e2e suite taps the title twice and asserts
-exactly that, and runs the gesture tests on the Pixel 7 project as well as the desktop one, since
-a touch device is the case they exist for.
+off the row of chrome it shares (UX-21), so the taps that count are the ones that land on the
+wordmark and the controls beside it are left alone — a drumming on the row adds up to nothing.
+React attaches it without leaving an attribute behind, so the wordmark stays a heading with a class
+and an id: no role, no tab stop, no label, no `data-` attribute for a reader or a screenshot to
+notice. The e2e suite taps the title twice and asserts exactly that, taps the tagline five times to
+show the binding is the heading and not the header, and runs the gesture on the Pixel 7 project as
+well as the desktop one — below 700px the wordmark takes the full width of its own line, which is
+the case the gesture exists for.
 
 **The history is a stack of past `GameState`s, and it lives in the model** beside the reducer that
 makes it possible. Every state the reducer returns is immutable, so keeping the one from before
-each action costs a reference and undoes anything — a find, a hint, a revealed word, a turn of the
+each action costs a reference and undoes anything — a find, a revealed word, a turn of the
 board, a give-up — with no inverse action to get wrong. Inverses were the alternative, and each of
 them would have been a second place for a rule to live. `historyReducer` wraps `gameReducer`,
 `undo` steps back one, and `HISTORY_LIMIT` bounds the stack at 20 so an hour-long grid does not
@@ -335,7 +338,7 @@ and is excluded from the coverage gate; it was turned down because a stack of ga
 state, and the model floor (see _Coverage_ in [workflow.md](workflow.md)) is a reason to write the
 unit tests rather than a reason to keep the stack out of reach of them.
 
-**Only what a player did goes on the stack.** `submit`, `hint`, `reveal`, `turn` and `giveUp` push
+**Only what a player did goes on the stack.** `submit`, `reveal`, `turn` and `giveUp` push
 the state before them; the clock, the relay's pause, a find the relay confirmed and the tiers of
 help already announced do not, because those are the game keeping itself straight and stepping back
 over one would undo nothing anybody did. An action the reducer refused pushes nothing either: it

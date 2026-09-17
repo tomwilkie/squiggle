@@ -45,9 +45,9 @@ board already had, two quarter turns make the half turn, and the other way undoe
 difficulty table gets harder in every direction at once and names an anchor that fits on its own
 grid (PLAY-13, PLAY-14); and the guards in `wire.ts` are checked here as well as through a live
 relay, because they are the only thing between a hostile client and the event log. The scoring rules
-(PLAY-17) get their own suite: the published curve and that it stays superlinear, what a hint and a
-reveal each cost, a bonus word's flat rate, and that no find is ever paid twice — a card totals its
-words exactly, and a longer word adds the curve price rather than double it (F20). Those last checks
+(PLAY-17) get their own suite: the published curve and that it stays superlinear, what a reveal
+costs, a bonus word's flat rate, and that no find is ever paid twice — a card totals its words
+exactly, and a longer word adds the curve price rather than double it (F20). Those last checks
 were run against the scorer with its old crown still in to confirm they fail. What the status block
 reports (UX-19) is model arithmetic too, and has a suite of its own: a solo bar and a match split
 two ways, a player who has found nothing and a bar that fills, bonus words moving neither segment,
@@ -97,7 +97,7 @@ The paused clock (PLAY-19) is model arithmetic, so it is unit-tested rather than
 that the clock stops where it stood however long the pause runs, that the paused seconds come
 back to neither player, that several pauses add up, that the sub-second remainder survives so
 pausing ten times shaves nothing, that a pause which began before this device joined it stalls
-nobody afterwards, that nothing — word, hint or reveal — is taken while paused, and that the
+nobody afterwards, that nothing — word or reveal — is taken while paused, and that the
 snapshot saves the frozen time. Those were run against an `elapsedSeconds` that ignored the
 pause, and five of them fail.
 
@@ -135,7 +135,7 @@ phone viewport, plus a **match** project for the two-player specs — so the pho
 checked where they apply rather than asserted about a resized desktop: typing, dragging, the
 diagonal and fast-drag cases, the width of the line joining the letters against the size of the
 tiles it runs between (UX-12, checked on both viewports and run against the flat 11px to confirm it
-fails), bonus words, hints, reveal, turning, definitions, the theme toggle, sharing, reload,
+fails), bonus words, reveal, turning, definitions, the theme toggle, sharing, reload,
 starting a new grid (PLAY-15: the clock back to zero, and no progress carried over), finishing a
 grid, the scroll gutters (UX-6, skipped on desktop, the one skip in the suite), horizontal overflow
 including mid-turn, and the two links out of the page — that the corner is flush with the page's own

@@ -101,7 +101,7 @@ function SlotChip({
   readonly mine: boolean | null;
   readonly onShowWord: (word: string) => void;
 }) {
-  const className = `${styles.slot} ${SLOT_CLASSES[slot.kind]} ${slot.hinted ? styles.hinted : ''}`;
+  const className = `${styles.slot} ${SLOT_CLASSES[slot.kind]}`;
 
   if (slot.kind === 'pending') {
     return (

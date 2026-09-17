@@ -42,14 +42,29 @@ export class GamePage {
     return formatGridCode({ difficultyId, seed });
   }
 
-  /** The grid code as the stat bar prints it: "M-c28w7". */
-  static label(difficultyId: DifficultyId, seed: number): string {
-    return `${difficultyId.slice(0, 1).toUpperCase()}-${(seed >>> 0).toString(36)}`;
+  /**
+   * The link the help dialog offers, which is where a spec reads the code of
+   * the grid on screen (UX-21).
+   *
+   * The code came off the screen with the rest of the chrome, so nothing
+   * prints it any more; the field is built from the game the page is
+   * rendering rather than from the fragment, so it changes when the grid
+   * does rather than when the URL does. It is in the page whether the dialog
+   * is open or not, and neither `toHaveValue` nor `inputValue` asks for it
+   * to be visible.
+   */
+  get shareUrl(): Locator {
+    return this.page.locator('#share-url');
+  }
+
+  /** Matches a fragment naming this grid, with or without a room on the end. */
+  static fragment(code: string): RegExp {
+    return new RegExp(`#${code}(/|$)`);
   }
 
   async open(difficultyId: DifficultyId, seed: number): Promise<Puzzle> {
     await this.page.goto(`/#${formatGridCode({ difficultyId, seed })}`);
-    await this.ready(GamePage.label(difficultyId, seed));
+    await this.ready(GamePage.code(difficultyId, seed));
     return GamePage.puzzleFor(difficultyId, seed);
   }
 
@@ -58,9 +73,32 @@ export class GamePage {
    * expected: changing only the fragment is not a page load, so the tiles of
    * the grid before it are still there to be found.
    */
-  async ready(label?: string): Promise<void> {
+  async ready(code?: string): Promise<void> {
     await this.page.locator('[data-cell]').first().waitFor();
-    if (label) await expect(this.page.locator('#stat-code')).toHaveText(label);
+    if (code) await expect(this.shareUrl).toHaveValue(GamePage.fragment(code));
+  }
+
+  /** The code of the grid the page is rendering, as `medium-c28w7`. */
+  async dealtCode(): Promise<string> {
+    const value = await this.shareUrl.inputValue();
+    // The field holds the whole link, and `parseGridCode` reads the first
+    // word-and-number it finds, which in a URL is the scheme and the host.
+    const ref = parseGridCode(value.slice(value.indexOf('#') + 1));
+    if (!ref) throw new Error(`no grid code in ${value}`);
+    return formatGridCode(ref);
+  }
+
+  /**
+   * The level the board on screen was dealt at, read off the tick in the New
+   * game menu — the only place the page names it (UX-21).
+   */
+  async level(): Promise<string> {
+    await this.page.click('#new-grid');
+    const ticked = this.page.locator('[role="menuitemradio"][aria-checked="true"] b');
+    const label = (await ticked.textContent()) ?? '';
+    await this.page.keyboard.press('Escape');
+    await expect(this.page.locator('#new-game-menu')).toHaveCount(0);
+    return label;
   }
 
   tile(cell: Cell): Locator {
@@ -109,7 +147,7 @@ export class GamePage {
     return Number((await this.progress.getAttribute('data-found')) ?? '0');
   }
 
-  /** The clock in whole seconds, from the "1:07" the stat bar prints. */
+  /** The clock in whole seconds, from the "1:07" the status panel prints. */
   async clock(): Promise<number> {
     const text = (await this.page.locator('#stat-time').textContent()) ?? '0:00';
     const [minutes, seconds] = text.split(':');
@@ -128,9 +166,8 @@ export class GamePage {
 
   /** Waits for a different grid to take over from the one on screen. */
   async waitForNewCode(previous: string): Promise<string> {
-    const code = this.page.locator('#stat-code');
-    await expect(code).not.toHaveText(previous);
-    return (await code.textContent()) ?? '';
+    await expect(this.shareUrl).not.toHaveValue(GamePage.fragment(previous));
+    return this.dealtCode();
   }
 
   /** One button turns clockwise; shift-click sends it the other way. */

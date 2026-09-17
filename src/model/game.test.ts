@@ -4,7 +4,6 @@ import {
   COUNTDOWN_SECONDS,
   HISTORY_LIMIT,
   bonusSlots,
-  canHint,
   canReveal,
   canUndo,
   countdownLeft,
@@ -207,14 +206,6 @@ describe('submitting a word', () => {
 describe('help you ask for', () => {
   const state = createGame(puzzle, T0);
 
-  it('reveals a letter beyond whatever the list already shows', () => {
-    const hinted = gameReducer(state, { type: 'hint' });
-    const word = [...hinted.hinted.keys()][0];
-    expect(hinted.hints).toBe(1);
-    expect(slotFor(hinted, word).text[0]).toBe(word[0]);
-    expect(slotFor(hinted, word).hinted).toBe(true);
-  });
-
   it('only offers short words to reveal', () => {
     expect(revealableWords(state).every((word) => word.length <= 6)).toBe(true);
     expect(revealableWords(state).length).toBeGreaterThan(0);
@@ -245,12 +236,6 @@ describe('help you ask for', () => {
     const word = revealableWords(state)[0];
     expect(canReveal(gameReducer(state, { type: 'reveal', word, now: T0 }))).toBe(false);
     expect(canReveal(gameReducer(state, { type: 'giveUp', now: T0 }))).toBe(false);
-  });
-
-  it('offers a hint while there is a word left, and not once the grid is over', () => {
-    expect(canHint(state)).toBe(true);
-    expect(canHint(gameReducer(state, { type: 'giveUp', now: T0 }))).toBe(false);
-    expect(canHint(playAll(state, puzzle.required))).toBe(false);
   });
 
   it('shows every word once you give up', () => {
@@ -367,7 +352,6 @@ describe('turning the board', () => {
 describe('snapshots', () => {
   it('survive a round trip', () => {
     let state = playAll(createGame(puzzle, T0), puzzle.required.slice(0, 3));
-    state = gameReducer(state, { type: 'hint' });
     state = gameReducer(state, { type: 'turn', direction: 1 });
     state = play(state, [...puzzle.bonus][0]);
 
@@ -375,9 +359,22 @@ describe('snapshots', () => {
     expect([...restored.found]).toEqual([...state.found]);
     expect([...restored.bonusFound]).toEqual([...state.bonusFound]);
     expect(restored.turns).toBe(state.turns);
-    expect(restored.hints).toBe(state.hints);
     expect(restored.elapsed).toBe(5);
     expect(slotGroups(restored).map((g) => g.found)).toEqual(slotGroups(state).map((g) => g.found));
+  });
+
+  /**
+   * A snapshot written before hints were taken out (PLAY-24) carries `hints` and
+   * `hinted`. Restoring reads the fields it knows and walks past the rest, so
+   * a grid left mid-play comes back rather than being thrown away.
+   */
+  it('restore a snapshot written while the game still had hints', () => {
+    const state = playAll(createGame(puzzle, T0), puzzle.required.slice(0, 2));
+    const old = { ...toSnapshot(state, T0), hinted: { [puzzle.required[3]]: 2 }, hints: 4 };
+
+    const restored = restoreGame(puzzle, old, T0);
+    expect([...restored.found]).toEqual([...state.found]);
+    expect(slotFor(restored, puzzle.required[3]).kind).toBe('pending');
   });
 
   it('keep a revealed word marked as revealed, so it still reports separately', () => {
@@ -526,11 +523,10 @@ describe('a paused match (PLAY-19)', () => {
     expect(elapsedSeconds(playing, T0 + COUNTDOWN_MS + 5_000)).toBe(5);
   });
 
-  it('takes nothing while paused: no word, no hint, no reveal', () => {
+  it('takes nothing while paused: no word, no reveal', () => {
     const word = puzzle.required[0];
     const state = pause(createGame(puzzle, T0), T0 + 1000);
     expect(play(state, word, T0 + 2000)).toBe(state);
-    expect(gameReducer(state, { type: 'hint' })).toBe(state);
     expect(gameReducer(state, { type: 'reveal', word, now: T0 + 2000 })).toBe(state);
   });
 
@@ -686,13 +682,10 @@ describe('stepping back a turn (ARCH-3)', () => {
     expect(canUndo(undo(twice))).toBe(false);
   });
 
-  it('puts back a hint, a reveal and a turn', () => {
-    const hinted = historyReducer(start(), { type: 'hint' });
-    expect(hinted.present.hints).toBe(1);
-    expect(undo(hinted).present.hints).toBe(0);
-
-    const word = revealableWords(hinted.present)[0];
-    const given = historyReducer(hinted, { type: 'reveal', word, now: T0 });
+  it('puts back a reveal and a turn', () => {
+    const opening = start();
+    const word = revealableWords(opening.present)[0];
+    const given = historyReducer(opening, { type: 'reveal', word, now: T0 });
     expect(given.present.given.has(word)).toBe(true);
     expect(undo(given).present.given.size).toBe(0);
 

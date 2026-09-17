@@ -112,11 +112,6 @@
   cursor: pointer;
 }
 
-.hinted {
-  border-color: var(--accent);
-  color: var(--ink);
-}
-
 .definition {
   background: var(--panel);
   border: 1px solid var(--line);

@@ -29,7 +29,7 @@ export function DevMenu({ canUndo, inMatch, onUndo, onClose }: Props) {
         id="dev-undo"
         disabled={!canUndo}
         onClick={onUndo}
-        title="Put the board back the way it was before the last word, hint, reveal or turn"
+        title="Put the board back the way it was before the last word, reveal or turn"
       >
         Step back
       </button>
@@ -38,7 +38,7 @@ export function DevMenu({ canUndo, inMatch, onUndo, onClose }: Props) {
         {inMatch
           ? 'Off in a match: the other player has already been told.'
           : canUndo
-            ? 'Undoes the last word, hint, reveal, turn or give-up.'
+            ? 'Undoes the last word, reveal, turn or give-up.'
             : 'Nothing to step back to yet.'}
       </p>
       <p className={styles.note}>Ctrl+Alt+D closes this.</p>
