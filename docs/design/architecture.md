@@ -50,7 +50,8 @@ is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, ty
 reveal animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what keeps the
 lapse of a pause current, R40), `useToast`, `useTheme` (R17) and `useDefinition`
 (R18, which is where the lazy import of the glosses lives), `useMatch`, `useHash`, `useRoom`
-(R30, R32) and `useOpponentTrace` (R42), plus plain modules for storage, the clipboard,
+(R30, R32) and `useOpponentTrace` (R42), plus plain modules for storage, the clipboard and the
+platform's share sheet (R44, in `clipboard.ts` beside the copying it falls back to),
 `matchSocket` — a plain class, so reconnecting and asking only for what was missed are testable
 without a browser — and `opponentTraces`, the clock behind R42, a plain class for the same
 reason and read through `useSyncExternalStore`. The pointer maths in `hitTest.ts` is pure and separately tested — the rule that
@@ -140,10 +141,11 @@ grid starts clean_ in [gameplay.md](gameplay.md)), and a clock that never reads 
 see _Presentation_ in [interface.md](interface.md)).
 
 Every grid has a code — `medium-c28w2` — that is difficulty plus seed in base 36. Clicking it
-copies a link (`…#medium-c28w2`); where the clipboard is blocked, as it is in a sandboxed
-frame, it falls back to `execCommand` and then to a selectable field in the help dialog. That
-dialog also takes a bare code, because a link cannot always carry a fragment into an embedded
-context.
+sends a link (`…#medium-c28w2`): into the device's own share sheet where there is one (R44,
+see _Sharing a board_ in [interface.md](interface.md)), and otherwise to the clipboard; where
+the clipboard is blocked, as it is in a sandboxed frame, it falls back to `execCommand` and
+then to a selectable field in the help dialog. That dialog also takes a bare code, because a
+link cannot always carry a fragment into an embedded context.
 
 A link opened in a tab that already has the game running arrives as a fragment change, not a
 page load, so `hashchange` switches grids.

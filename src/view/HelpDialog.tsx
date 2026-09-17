@@ -105,8 +105,8 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
         {inMatch ? (
           <>
             <p>
-              You are in a match. Copy the invite link from the board code above the grid and send
-              it to the other player: it carries the board and the game together.
+              You are in a match. Send the invite link from the board code above the grid to the
+              other player: it carries the board and the game together.
             </p>
             <p>
               <b>Pause</b> stops the match for both of you: the board and the word list go off both
@@ -120,14 +120,15 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
             Click the board code above the grid and choose <b>Start a match</b>. That deals a{' '}
             <em>new</em> grid rather than the one you have been staring at, and keeps it hidden
             until the other player joins — the clock starts then too, so neither of you gets a head
-            start. The invite link is copied for you; send it to whoever you are playing.
+            start. The invite link comes with it — into your device's share sheet where there is
+            one, and onto the clipboard where there is not.
           </p>
         )}
 
         <h3>Sharing a grid</h3>
         <p>
           Every grid has a code — <code className={styles.code}>{code}</code> — shown beside the
-          board. Click the code to copy a link that opens this exact grid, or take it from here:
+          board. Click the code to send a link that opens this exact grid, or take it from here:
         </p>
         <div className={styles.row}>
           <input id="share-url" className={styles.field} readOnly value={shareUrl} />

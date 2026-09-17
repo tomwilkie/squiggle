@@ -27,6 +27,7 @@ interface live here — see [DESIGN.md](../../DESIGN.md) for the other three tab
 | R38 | The letters must turn in step with the squares, rather than snapping upright after the squares have stopped           | F24    |
 | R39 | One turn button, turning clockwise, with shift-click for the other way                                                | F24    |
 | R42 | A word the other player finds plays itself out across your board, almost as if you had swiped it in yourself          | F27    |
+| R44 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
 
 ## Input
 
@@ -138,18 +139,44 @@ gutters are there at phone width, and that the letters did not shrink to nothing
 process. The layout is two columns from 900px up and one column narrower than that, with the
 board capped per grid size; no horizontal overflow at 390px, including halfway through a turn. All motion is skipped under `prefers-reduced-motion`.
 
-## Sharing a board (R6)
+## Sharing a board (R6, R44)
 
 The board's code — `medium-c28w2`, sitting with the board — is a control rather than a label.
-Clicking it copies a link that rebuilds that exact grid, which is the whole of sharing a puzzle:
-there is no share sheet and no second mechanism, because the code already names the board
-completely.
+Clicking it sends a link that rebuilds that exact grid, which is the whole of sharing a puzzle:
+there is no second mechanism, because the code already names the board completely.
 
-Where the clipboard is refused, as it is in a sandboxed frame, the copy falls back rather than
-failing silently, ending at a selectable field in the help dialog. The same dialog takes a bare
-code typed in, because a link cannot always carry a fragment into an embedded context. What the
-code is made of, and how a grid is saved under it, are in _Sharing and persistence_ in
-[architecture.md](architecture.md).
+**Where the device has a share sheet, the link goes into it (R44).** `navigator.share` is the
+same API on iOS Safari and on Android Chrome, and it opens the platform's own sheet, so sending
+a board by iMessage, WhatsApp or mail is one gesture rather than a copy, a switch and a paste.
+It is feature-detected and nothing else — no user-agent sniffing, no gate on touch — because
+Safari on macOS and Chrome on Windows have it and Chrome on Linux does not. An earlier round of
+this record said there was no share sheet: that was the right answer about one this project
+would have built for itself, out of icons for services it cannot see whether you have, and the
+wrong answer about the one the device already has.
+
+Where there is no sheet the clipboard does the work, as it did before; where the clipboard is
+refused, as it is in a sandboxed frame, the copy falls back rather than failing silently, ending
+at a selectable field in the help dialog. Those three steps run in that order behind every
+button that sends a link: **Share this board** and **Share the invite** on the code, the invite
+that goes out as **Start a match** starts one, and the button on the waiting screen.
+The help dialog's own button sits beside the field it copies from and says **Copy**, because
+copying is what it is for.
+
+Two rules come with the sheet:
+
+- **A dismissed sheet is not an error.** Closing it rejects with `AbortError`, which means the
+  player has answered: nothing is said, and nothing is copied behind their back. Any other
+  rejection is a real one — a permissions policy can bar sharing inside a cross-origin frame,
+  which is what an Artifact runs in — and falls through to the clipboard.
+- **The buttons say what pressing them does.** Whether there is a sheet is one fact, asked once
+  through `canShareLinks` and handed to the view, so **Share this board** and **Copy link** are
+  two labels chosen from one table rather than two sets of copy that can drift apart. A share
+  that turns out to be barred after all puts the labels back to copying, so a button cannot go
+  on offering a sheet that is not coming.
+
+The help dialog takes a bare code typed in, because a link cannot always carry a fragment into
+an embedded context. What the code is made of, and how a grid is saved under it, are in
+_Sharing and persistence_ in [architecture.md](architecture.md).
 
 In a match the same control carries the invite and the way out (R32), which is the section that
 follows.
@@ -170,9 +197,10 @@ untouched.
 **Starting one is a menu on the board's code** (R32), which is where somebody looks when they
 want to play the board with another person. It began buried in the help dialog, behind a
 paragraph — which is to say it was as good as unfindable, and the first thing asked for after
-the game worked was a way in that was not. The code opens on _Copy link_ and _Start a
-match_, and in a match on _Copy the invite link_ and _Leave the match_. Starting one copies the
-invite link in the same gesture, because sending it is the next thing anybody wants.
+the game worked was a way in that was not. The code opens on _Share this board_ and _Start a
+match_, and in a match on _Share the invite_ and _Leave the match_ — the two sending items
+saying _Copy link_ and _Copy the invite link_ on a device with no share sheet (R44). Starting
+one sends the invite in the same gesture, because sending it is the next thing anybody wants.
 
 The URL is the controller's business, so the room lives in `useRoom` rather than in the view
 (R13). The view asking for a match must not know where that gets written, and the lint rule
@@ -256,9 +284,11 @@ the scoreboard and the word list consult, and nothing else.
 
 A match keeps its grid out of sight until the second player joins, and there is nothing of the
 board to draw while it does (see _The wait for the other player_ in [gameplay.md](gameplay.md)).
-**What the waiting player gets instead** is the invite link, big and selectable, with the copy
-button beside it — that screen is exactly where somebody needs it, since sending it is the only
-thing that ends the wait. Under it is the way out: _Play this board on your own_ drops the room
+**What the waiting player gets instead** is the invite link, big and selectable, with the button
+that sends it beside it — **Share** where there is a sheet to share into and **Copy** where
+there is not (R44). That screen is exactly where somebody needs it, since sending the link is
+the only thing that ends the wait. Under it is the way out: _Play this board on your own_ drops
+the room
 through `useRoom.leave` and hands them the grid that was dealt, so a player nobody turns up for is
 not stuck. The same screen carries the connecting, room-full and disconnected cases, because all
 four are "you cannot play yet" and the difference is one line of copy.

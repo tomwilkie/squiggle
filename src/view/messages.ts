@@ -18,3 +18,19 @@ export const OUTCOME_MESSAGES: Record<SubmitOutcome, Message> = {
 };
 
 export const IDLE_NOTE = 'Trace or type a word of four letters or more.';
+
+/**
+ * What a shared link says about itself beside the URL (R44). A bare link in a
+ * message says nothing about where it goes, and an invite to a match and a
+ * board to play on your own are different invitations.
+ */
+export const SHARE_MESSAGES = {
+  board: {
+    title: 'Squiggle GB',
+    text: 'A Squiggle GB grid — see how many words you can find in it.',
+  },
+  invite: {
+    title: 'A game of Squiggle GB',
+    text: 'Come and play me at Squiggle GB: one grid, both of us, and whoever finds a word first keeps it.',
+  },
+} as const;
