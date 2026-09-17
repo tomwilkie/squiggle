@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { GamePage } from './gamePage';
 import { wordScore } from '../src/model/scoring';
 
@@ -434,6 +434,42 @@ test.describe('the theme', () => {
   });
 });
 
+/** What a stubbed share sheet was handed. */
+interface SharedPayload {
+  readonly title: string;
+  readonly text: string;
+  readonly url: string;
+}
+
+/**
+ * A browser with a share sheet (R45). Playwright's Chromium has no
+ * `navigator.share`, which is what makes the clipboard fallback the default
+ * here, so the sheet is stubbed — and whatever went into it is left on the
+ * window to read back.
+ */
+async function stubShareSheet(page: Page, answer: 'accepts' | 'dismisses'): Promise<void> {
+  await page.addInitScript((how: string) => {
+    const log: SharedPayload[] = [];
+    Object.assign(window, { sharedPayloads: log });
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: (data: SharedPayload) => {
+        log.push(data);
+        if (how === 'accepts') return Promise.resolve();
+        const dismissed = new Error('Share canceled');
+        dismissed.name = 'AbortError';
+        return Promise.reject(dismissed);
+      },
+    });
+  }, answer);
+}
+
+function sharedPayloads(page: Page): Promise<SharedPayload[]> {
+  return page.evaluate(
+    () => (window as unknown as { sharedPayloads: SharedPayload[] }).sharedPayloads,
+  );
+}
+
 test.describe('sharing and saving', () => {
   test('copies a link to the grid, and plays a pasted code', async ({ page }) => {
     const game = new GamePage(page);
@@ -450,6 +486,66 @@ test.describe('sharing and saving', () => {
     await page.click('#code-form button[type="submit"]');
     await game.ready('E-1ii');
     await expect(page).toHaveURL(/#easy-1ii$/);
+  });
+
+  test('hands the link to the platform share sheet where there is one', async ({ page }) => {
+    await stubShareSheet(page, 'accepts');
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    // The label says what pressing it does (R45).
+    await page.click('#share-button');
+    await expect(page.locator('#share-link')).toContainText('Share this board');
+    await page.click('#share-link');
+
+    const [shared] = await sharedPayloads(page);
+    expect(shared.url).toMatch(new RegExp(`#medium-${SEED.toString(36)}$`));
+    // A bare link says nothing about where it goes, so the payload is named.
+    expect(shared.title).toContain('Squiggle');
+    expect(shared.text.length).toBeGreaterThan(0);
+
+    // The sheet took it, so nothing was copied and no dialog was opened.
+    await expect(page.locator('#share-url')).toBeHidden();
+    expect(await page.locator('#toast').allTextContents()).not.toContain('Link copied');
+  });
+
+  test('says nothing at all when the share sheet is dismissed', async ({ page }) => {
+    await stubShareSheet(page, 'dismisses');
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    await page.click('#share-button');
+    await page.click('#share-link');
+    expect(await sharedPayloads(page)).toHaveLength(1);
+
+    /* Dismissing is an answer rather than a failure: it must not fall through
+       to the clipboard, and it must say nothing (R45). */
+    await expect(page.locator('#share-url')).toBeHidden();
+    expect(await page.locator('#toast').allTextContents()).not.toContain('Link copied');
+  });
+
+  test('shares the invite as a match starts, and again from the wait', async ({ page }) => {
+    await stubShareSheet(page, 'accepts');
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    await page.click('#share-button');
+    await page.click('#share-link');
+    await page.click('#share-button');
+    await page.click('#start-match');
+    await expect(page.locator('#match-waiting')).toBeVisible();
+
+    const [board, invite] = await sharedPayloads(page);
+    // Starting a match sends the invite in the same gesture.
+    expect(invite.url).toMatch(/#medium-[a-z0-9]+\/[a-z0-9]+$/);
+    // An invite to play somebody is not the same message as a board on its own.
+    expect(invite.text).not.toBe(board.text);
+    expect(invite.title).not.toBe(board.title);
+
+    // The waiting screen offers the same sheet rather than a copy.
+    await expect(page.locator('#invite-copy')).toHaveText('Share');
+    await page.click('#invite-copy');
+    await expect.poll(async () => (await sharedPayloads(page)).length).toBe(3);
   });
 
   test('offers the board and a match from the same place', async ({ page }) => {

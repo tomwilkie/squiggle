@@ -1,5 +1,11 @@
 import { useMemo, useState } from 'react';
-import { copyText, shareUrl } from '../controller/clipboard';
+import {
+  canShareLinks,
+  copyText,
+  shareLink,
+  shareUrl,
+  type SharePayload,
+} from '../controller/clipboard';
 import { useElapsed, formatClock, useWallSeconds } from '../controller/useElapsed';
 import { useEntry } from '../controller/useEntry';
 import { useFlash } from '../controller/useFlash';
@@ -29,9 +35,12 @@ import {
 } from './Chrome';
 import { HelpDialog } from './HelpDialog';
 import { Waiting } from './Waiting';
-import { IDLE_NOTE, OUTCOME_NOTES } from './messages';
+import { IDLE_NOTE, OUTCOME_NOTES, SHARE_MESSAGES } from './messages';
 import { WordPanel } from './WordPanel';
 import styles from './App.module.css';
+
+/** What the toast says where the clipboard, rather than a sheet, took it. */
+const INVITE = 'Invite link copied';
 
 export function App() {
   const toast = useToast();
@@ -47,6 +56,13 @@ export function App() {
   const theme = useTheme();
   const definition = useDefinition();
   const [helpOpen, setHelpOpen] = useState(false);
+  /* Whether this browser has a share sheet is a fact about the runtime, asked
+     once and told to the view so the buttons say what pressing them does
+     (R45). It goes false if the sheet turns out to be barred after all — a
+     permissions policy inside a cross-origin frame — because a button offering
+     to share and a clipboard doing the work is the disagreement this is here
+     to stop. */
+  const [sharing, setSharing] = useState(canShareLinks);
 
   const state = game.state;
   const puzzle = state?.puzzle ?? null;
@@ -107,12 +123,12 @@ export function App() {
      nobody agreed to (R36). The new code comes back from the same "new grid"
      path the New grid button takes, and the room is hung on that.
 
-     Starting a match copies the link too, because sending it is the next
+     Starting a match sends the invite too, because sending it is the next
      thing anybody wants. The fragment comes back from `start` rather than
      being read out of state: it has only just been written, and the link is
      wanted now. */
   function startMatch(): void {
-    void copyTo(shareUrl(rooms.start(game.newGrid())), 'Invite link copied');
+    void sendLink({ ...SHARE_MESSAGES.invite, url: shareUrl(rooms.start(game.newGrid())) }, INVITE);
   }
 
   function leaveMatch(): void {
@@ -137,7 +153,23 @@ export function App() {
     return { word: '', note: IDLE_NOTE, tone: null };
   }
 
-  const copyLink = () => copyTo(link, 'Link copied');
+  /* Every way of sending a link comes through here (R45): the share sheet
+     where the platform has one, the clipboard where it does not, and the
+     selectable field in the help dialog where the clipboard is barred too. */
+  async function sendLink(payload: SharePayload, note: string): Promise<void> {
+    if (sharing) {
+      const outcome = await shareLink(payload);
+      // Shared, or the sheet was dismissed: either way the player has
+      // answered, and a toast about copying would be a lie.
+      if (outcome !== 'unavailable') return;
+      setSharing(false);
+    }
+    await copyTo(payload.url, note);
+  }
+
+  const shareBoard = () => sendLink({ ...SHARE_MESSAGES.board, url: link }, 'Link copied');
+  const shareInvite = () => sendLink({ ...SHARE_MESSAGES.invite, url: link }, INVITE);
+  const shareFromMenu = () => (match.active ? shareInvite() : shareBoard());
 
   async function copyTo(target: string, note: string): Promise<void> {
     if (await copyText(target)) {
@@ -188,7 +220,8 @@ export function App() {
             clock={formatClock(elapsed)}
             code={game.code}
             inMatch={match.active}
-            onCopyLink={() => void copyLink()}
+            sharing={sharing}
+            onSendLink={() => void shareFromMenu()}
             onStartMatch={startMatch}
             onLeaveMatch={leaveMatch}
           />
@@ -201,7 +234,8 @@ export function App() {
             <Waiting
               status={match.status}
               url={link}
-              onCopy={() => void copyTo(link, 'Invite link copied')}
+              sharing={sharing}
+              onSend={() => void shareInvite()}
               onLeave={leaveMatch}
             />
           ) : puzzle && state ? (
@@ -273,7 +307,10 @@ export function App() {
         onClose={() => {
           setHelpOpen(false);
         }}
-        onCopy={() => void copyLink()}
+        /* The dialog's own button sits beside the field it copies from, and
+           is the last resort when the sheet and the menu have both failed to
+           get the link anywhere: it says Copy, so it copies. */
+        onCopy={() => void copyTo(link, 'Link copied')}
         onPlayCode={playCode}
         inMatch={match.active}
       />

@@ -58,8 +58,9 @@ ship with the game, so they work with no network at all.
 ## Two players, one board
 
 Two of you, two devices, one board. Click the board's code and choose **Start a
-match** — the invite link is copied for you. Send it to the other player: it carries the board
-and the room together, so joining is opening it. The same menu copies a plain link to the board
+match** — the invite link comes with it, into your phone's share sheet where there is one and
+onto the clipboard where there is not. Send it to the other player: it carries the board
+and the room together, so joining is opening it. The same menu sends a plain link to the board
 if you only want to share the puzzle, and offers a way out of a match after you are in one.
 
 A match deals a **new** grid, not the one you have been staring at, and keeps it hidden until
@@ -100,8 +101,9 @@ work out to:
 | Hard       | 5×5, 6 blanks | 32–50         | 10+          |
 | Expert     | 6×6, 9 blanks | 50–80         | 12+          |
 
-Grids are seeded. Click the board's code to copy a link that rebuilds that
-exact grid, and paste a bare code into the box in _How to play_ if you are handed one on its
+Grids are seeded. Click the board's code to send a link that rebuilds that
+exact grid — through your device's share sheet if it has one, and to the clipboard if it does
+not — and paste a bare code into the box in _How to play_ if you are handed one on its
 own. Progress is kept per grid, so wandering off to another and coming back does not throw a
 session away.
 

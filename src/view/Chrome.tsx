@@ -125,7 +125,9 @@ interface StatBarProps {
   readonly clock: string;
   readonly code: string;
   readonly inMatch: boolean;
-  readonly onCopyLink: () => void;
+  /** Whether this browser has a share sheet, so the menu can say so (R45). */
+  readonly sharing: boolean;
+  readonly onSendLink: () => void;
   readonly onStartMatch: () => void;
   readonly onLeaveMatch: () => void;
 }
@@ -137,7 +139,8 @@ export function StatBar({
   clock,
   code,
   inMatch,
-  onCopyLink,
+  sharing,
+  onSendLink,
   onStartMatch,
   onLeaveMatch,
 }: StatBarProps) {
@@ -161,13 +164,24 @@ export function StatBar({
       <ShareMenu
         label={label}
         inMatch={inMatch}
-        onCopyLink={onCopyLink}
+        sharing={sharing}
+        onSendLink={onSendLink}
         onStartMatch={onStartMatch}
         onLeaveMatch={onLeaveMatch}
       />
     </div>
   );
 }
+
+/**
+ * What the menu item offers, which depends on what pressing it does (R45).
+ * One table rather than two sets of labels, so a device with a share sheet
+ * cannot be offered a copy it is not going to make.
+ */
+const SEND_LABELS = {
+  share: { board: 'Share this board', invite: 'Share the invite' },
+  copy: { board: 'Copy link', invite: 'Copy the invite link' },
+} as const;
 
 /**
  * The board's code, and what you can do with it.
@@ -180,13 +194,15 @@ export function StatBar({
 function ShareMenu({
   label,
   inMatch,
-  onCopyLink,
+  sharing,
+  onSendLink,
   onStartMatch,
   onLeaveMatch,
 }: {
   readonly label: string;
   readonly inMatch: boolean;
-  readonly onCopyLink: () => void;
+  readonly sharing: boolean;
+  readonly onSendLink: () => void;
   readonly onStartMatch: () => void;
   readonly onLeaveMatch: () => void;
 }) {
@@ -243,8 +259,8 @@ function ShareMenu({
 
       {open && (
         <div className={styles.menu} role="menu" id="share-menu">
-          <button type="button" role="menuitem" id="share-link" onClick={choose(onCopyLink)}>
-            <b>{inMatch ? 'Copy the invite link' : 'Copy link'}</b>
+          <button type="button" role="menuitem" id="share-link" onClick={choose(onSendLink)}>
+            <b>{SEND_LABELS[sharing ? 'share' : 'copy'][inMatch ? 'invite' : 'board']}</b>
             <small>
               {inMatch ? 'this board and this match' : 'this board, to play on your own'}
             </small>

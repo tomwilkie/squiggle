@@ -5,7 +5,9 @@ interface Props {
   readonly status: MatchStatus;
   /** The invite link, which is the whole point of this screen. */
   readonly url: string;
-  readonly onCopy: () => void;
+  /** Whether this browser has a share sheet, so the button can say so (R45). */
+  readonly sharing: boolean;
+  readonly onSend: () => void;
   readonly onLeave: () => void;
 }
 
@@ -35,7 +37,7 @@ const COPY: Record<MatchStatus, { readonly heading: string; readonly note: strin
   },
 };
 
-export function Waiting({ status, url, onCopy, onLeave }: Props) {
+export function Waiting({ status, url, sharing, onSend, onLeave }: Props) {
   const { heading, note } = COPY[status];
 
   return (
@@ -56,8 +58,8 @@ export function Waiting({ status, url, onCopy, onLeave }: Props) {
             event.currentTarget.select();
           }}
         />
-        <button type="button" className="btn" id="invite-copy" onClick={onCopy}>
-          Copy
+        <button type="button" className="btn" id="invite-copy" onClick={onSend}>
+          {sharing ? 'Share' : 'Copy'}
         </button>
       </div>
       <button type="button" className={`btn ${styles.leave}`} id="waiting-leave" onClick={onLeave}>
