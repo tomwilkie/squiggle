@@ -35,6 +35,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-22 | A match counts itself in before the board appears, when it starts and when a pause lifts                                                                        |
 | PLAY-23 | **Reveal a word** hands over one word a grid and no more                                                                                                        |
 | PLAY-24 | Get rid of the hint: the tiers (PLAY-5–PLAY-7) and _Reveal a word_ (PLAY-4) are the whole of the help                                                           |
+| PLAY-25 | Count and shade one way of making each word, so a word the grid spells twice leaves no letter lit that nothing on the list needs — any route still takes it     |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -68,8 +69,8 @@ definition at all. The third kind is what lets both rules hold at once.
 
 Every letter in a grid belongs to at least one listed word (see _Generation_ in
 [architecture.md](architecture.md)), so the board holds no dead weight. As the list empties,
-letters that no remaining word runs through fade out (PLAY-8), and a cleared grid has faded away
-entirely. A faded letter still works — a bonus word may want it.
+letters that no remaining word's counted route runs through fade out (PLAY-8, PLAY-25), and a
+cleared grid has faded away entirely. A faded letter still works — a bonus word may want it.
 
 ## A new grid starts clean (PLAY-15)
 
@@ -136,7 +137,7 @@ on the list, 49,363 British but too rare to ask for, and 12,095 bonuses.
   whether a word belongs on a list, `has` whether the game knows the word at all — which is
   what tells "not a word" from "a word, but not on this grid".
 
-## Help that arrives on its own (PLAY-5–PLAY-8, PLAY-18)
+## Help that arrives on its own (PLAY-5–PLAY-8, PLAY-18, PLAY-25)
 
 Three tiers open as the list empties, each tied to how much of it has been found:
 
@@ -150,16 +151,28 @@ An opening is one letter up to five (`p••••`), two from six (`ra••�
 a glimpse of the ending too (`pr•••••••on`). A line at the head of the word list names the
 next tier and how many words away it is.
 
-**Counts are about the words you have left**, so they fall as the grid clears. The two counts
-answer different questions, though, and so behave differently for a word with more than one
-route through the grid (PLAY-18). **Start counts add up to the words left to find**: each word is
-counted once, at the one route already kept in `paths` for tracing it out, even though it may
-in fact be startable from several squares — a sum bigger than the words remaining was
-confusing rather than informative, not a hint. **Run-through counts allow for every route** a
-word has, because a letter genuinely is "in use" by a word if any of that word's routes crosses
-it; this is why step 7 of generation exists. The numbers are held in `data-` attributes and
-drawn with `::before`/`::after`, so they stay out of the tiles' text content and nothing
-downstream has to know about them.
+**Counts are about the words you have left**, so they fall as the grid clears. A grid spells
+some of its words more than one way, and **both counts follow one of those ways** (PLAY-25):
+the word's **counted route**, which is the route already kept in `paths` for tracing it out.
+Start counts therefore add up to the words left to find (PLAY-18), run-through counts light a
+letter for a word only where that one route crosses it, and the numbers, the fade and the
+trace-out animation all mean the same way of making the word. The numbers are held in `data-`
+attributes and drawn with `::before`/`::after`, so they stay out of the tiles' text content and
+nothing downstream has to know about them.
+
+**Counting every route read as a bigger board than there was.** Run-through counts used to
+allow for each of a word's routes, on the reading that a letter is in use by a word if any
+route of that word crosses it. That reading holds until the list is nearly empty, and then
+turns on the player: the last word standing kept every square of every one of its routes lit,
+and the extra squares read as another word to find, so the help pointed at words that were not
+there. Start counts had been narrowed to one route each a round earlier, for the neighbouring
+reason that a sum bigger than the words remaining reads as a hint and is not one; PLAY-25
+brings the run-through counts, and with them the fade, in line with that.
+
+**Tracing any route still takes the word.** The narrowing is about the counts and the fade,
+not about what counts as a find: the model reads a submitted word by its letters and never
+compares the squares traced against `paths`, and the flash lights the route the player drew.
+A word found the way the board does not count is an ordinary find.
 
 The fade (PLAY-8) is the same per-tile count asking a different question, and is not gated
 behind a tier: the generator guarantees every letter starts out in at least one word, so the
