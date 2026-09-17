@@ -16,6 +16,7 @@ and for how the numbering works.
 | ------ | ---------------------------------------------------------------------------------------------------------------------- | ------ |
 | ARCH-1 | One self-contained page that can be opened straight from disk                                                          | Brief  |
 | ARCH-2 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout | F6     |
+| ARCH-3 | A hidden developer menu that steps the game back a turn, so a bug can be screenshotted rather than described           | F37    |
 
 ## Structure (ARCH-2)
 
@@ -55,9 +56,10 @@ pause current, PLAY-19), `useToast`, `useMenu` (the dropdowns, UX-18), `useTheme
 plain modules for storage, the clipboard and the platform's share sheet (UX-17, in `clipboard.ts`
 beside the copying it falls back to), `matchSocket` — a plain class, so reconnecting and asking only
 for what was missed are testable without a browser — and `opponentTraces`, the clock behind UX-15, a
-plain class for the same reason and read through `useSyncExternalStore`. The pointer maths in
-`hitTest.ts` is pure and separately tested — the rule that makes diagonals work (UX-1) is a unit
-test, not only a browser test.
+plain class for the same reason and read through `useSyncExternalStore`. `useDevMenu` listens for
+the chord that opens the developer menu and holds nothing but whether it is showing (ARCH-3). The
+pointer maths in `hitTest.ts` is pure and separately tested — the rule that makes diagonals work
+(UX-1) is a unit test, not only a browser test.
 
 **View.** Components that take props and render, with CSS modules and a token file carrying
 both themes. No game logic: the closest it comes is choosing which copy goes with an outcome.
@@ -278,6 +280,51 @@ than tracking what it last said, and pausing banks what has run instead of losin
 finished grid's clock is left alone, because that is the time it took. This is the same
 `elapsed`/`runningSince` pair UX-11 clamps, and the clamp is what keeps a clock started
 mid-second from reading `-1:-1` (see _Structure_).
+
+## Stepping a turn back (ARCH-3)
+
+A hidden developer menu takes the game back one dispatch at a time, so a bug can be caught on the
+way past and screenshotted rather than described from memory.
+
+**One chord opens it, and nothing else does.** Ctrl+Alt+D toggles the menu. `useEntry` drops every
+keystroke carrying Ctrl, Alt or Meta before it looks at anything else, so the chord cannot collide
+with tracing a word, typing one or turning the board, and `useDevMenu` stops listening while the
+help dialog has the screen. It reads `event.code` rather than `event.key`, because holding Alt
+rewrites `key` on several keyboard layouts and a chord that works on one layout and not another is
+worse than no chord. With the menu shut there is nothing of it in the page — no button, no markup,
+no attribute — because it is rendered only while it is open. It stays open until it is closed,
+which is what lets it be screenshotted. A device with no keyboard has no way in.
+
+**The history is a stack of past `GameState`s, and it lives in the model** beside the reducer that
+makes it possible. Every state the reducer returns is immutable, so keeping the one from before
+each action costs a reference and undoes anything — a find, a hint, a revealed word, a turn of the
+board, a give-up — with no inverse action to get wrong. Inverses were the alternative, and each of
+them would have been a second place for a rule to live. `historyReducer` wraps `gameReducer`,
+`undo` steps back one, and `HISTORY_LIMIT` bounds the stack at 20 so an hour-long grid does not
+hold every state it ever had. The other candidate home was `useGame`, which needs no model change
+and is excluded from the coverage gate; it was turned down because a stack of game states is game
+state, and the model floor (see _Coverage_ in [workflow.md](workflow.md)) is a reason to write the
+unit tests rather than a reason to keep the stack out of reach of them.
+
+**Only what a player did goes on the stack.** `submit`, `hint`, `reveal`, `turn` and `giveUp` push
+the state before them; the clock, the relay's pause, a find the relay confirmed and the tiers of
+help already announced do not, because those are the game keeping itself straight and stepping back
+over one would undo nothing anybody did. An action the reducer refused pushes nothing either: it
+changed no state, so there is nothing to come back to and a step would move the screen not at all.
+
+**The stack is not persisted, and a step back is.** `toSnapshot` reads the present state and
+nothing else, so a save is the size it always was and a reloaded grid has nothing behind it to step
+back to. The save runs off the loaded value that a step back replaces, so `localStorage` follows
+the screen back rather than being left a find ahead of it. A new grid starts a new stack, for the
+reason a new grid starts clean (PLAY-15): the states behind it belong to a board nobody is looking
+at any more.
+
+**A step back is off in a match.** The relay log is append-only and the other player has already
+been shown the claim, so nothing local can un-send it; undoing anyway would leave this screen
+disagreeing with the board both players read, silently and for the rest of the round. The menu
+still opens in a match, with the button dead and a line saying why. The model refuses a step into a
+pause for its own reason (PLAY-19): the state behind a pause was running, and restoring it would
+put the board back on screen while the other player is away from theirs.
 
 ## Not built
 

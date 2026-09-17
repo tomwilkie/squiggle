@@ -836,3 +836,58 @@ test.describe('every difficulty', () => {
     expect(await overflow()).toBeLessThanOrEqual(0);
   });
 });
+
+test.describe('the developer menu (ARCH-3)', () => {
+  /** The chord that opens it, and the only way in. */
+  const CHORD = 'Control+Alt+KeyD';
+
+  test('stays out of the page until the chord opens it', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+
+    await page.keyboard.press(CHORD);
+    await expect(page.locator('#dev-menu')).toBeVisible();
+    // The same chord shuts it, and shutting it takes it back out of the page.
+    await page.keyboard.press(CHORD);
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+
+    // Nothing of it reaches the word being entered: Ctrl and Alt are the two
+    // things every keystroke useEntry listens for has neither of.
+    await expect(game.word).toHaveText('');
+  });
+
+  test('does nothing behind the help dialog', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    await page.click('#help-button');
+    await expect(page.locator('dialog[open]')).toBeVisible();
+    await page.keyboard.press(CHORD);
+    await expect(page.locator('#dev-menu')).toHaveCount(0);
+  });
+
+  test('steps a find back off the board, and the save with it', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const [first, second] = puzzle.required;
+
+    await game.type(first);
+    await game.type(second);
+    await game.expectFound(2, puzzle.required.length);
+
+    await page.keyboard.press(CHORD);
+    await page.click('#dev-undo');
+    await game.expectFound(1, puzzle.required.length);
+    await expect(page.locator('[data-slot="found"]')).toHaveCount(1);
+
+    /* The save follows the screen back rather than being left a find ahead of
+       it — and the stack itself is not saved, so a reloaded grid has nothing
+       behind it to step back to. */
+    await page.reload();
+    await game.ready(GamePage.label('medium', SEED));
+    await game.expectFound(1, puzzle.required.length);
+    await page.keyboard.press(CHORD);
+    await expect(page.locator('#dev-undo')).toBeDisabled();
+  });
+});

@@ -81,6 +81,9 @@ export default defineConfig(({ mode }) => {
           'src/controller/storage.ts',
           'src/controller/useCountdown.ts',
           'src/controller/useDefinition.ts',
+          // A document keydown listener and nothing else: the chord that opens
+          // the developer menu only fires against a real DOM (ARCH-3).
+          'src/controller/useDevMenu.ts',
           'src/controller/useEntry.ts',
           'src/controller/useFlash.ts',
           'src/controller/useGame.ts',

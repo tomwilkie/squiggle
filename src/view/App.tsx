@@ -11,6 +11,7 @@ import { useElapsed, formatClock, useWallSeconds } from '../controller/useElapse
 import { useEntry } from '../controller/useEntry';
 import { useFlash } from '../controller/useFlash';
 import { useDefinition } from '../controller/useDefinition';
+import { useDevMenu } from '../controller/useDevMenu';
 import { useGame } from '../controller/useGame';
 import { useHash } from '../controller/useHash';
 import { useMatch } from '../controller/useMatch';
@@ -36,6 +37,7 @@ import {
   Readout,
   StatBar,
 } from './Chrome';
+import { DevMenu } from './DevMenu';
 import { HelpDialog } from './HelpDialog';
 import { Waiting } from './Waiting';
 import { IDLE_NOTE, OUTCOME_NOTES, SHARE_MESSAGES } from './messages';
@@ -59,6 +61,9 @@ export function App() {
   const theme = useTheme();
   const definition = useDefinition();
   const [helpOpen, setHelpOpen] = useState(false);
+  /* Hidden behind a chord, and in the page only while it is open (ARCH-3). The
+     chord does nothing while the help dialog has the screen. */
+  const dev = useDevMenu(!helpOpen);
   /* Whether this browser has a share sheet is a fact about the runtime, asked
      once and told to the view so the buttons say what pressing them does
      (UX-17). It goes false if the sheet turns out to be barred after all — a
@@ -335,6 +340,14 @@ export function App() {
         onPlayCode={playCode}
         inMatch={match.active}
       />
+      {dev.open && (
+        <DevMenu
+          canUndo={game.canUndo}
+          inMatch={match.active}
+          onUndo={game.undo}
+          onClose={dev.close}
+        />
+      )}
     </div>
   );
 }

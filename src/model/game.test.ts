@@ -2,20 +2,26 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   COUNTDOWN_MS,
   COUNTDOWN_SECONDS,
+  HISTORY_LIMIT,
   bonusSlots,
   canHint,
+  canUndo,
   countdownLeft,
   createGame,
+  createHistory,
   elapsedSeconds,
   foundCount,
   gameReducer,
   help,
+  historyReducer,
   restoreGame,
   revealableWords,
   slotFor,
   slotGroups,
   tileInfo,
   toSnapshot,
+  undo,
+  type GameHistory,
   type GameState,
 } from './game';
 import { UNAIDED } from './scoring';
@@ -619,5 +625,129 @@ describe('the countdown a match opens behind (PLAY-22)', () => {
     const started = clock(held(), true, T0, true);
     // A device whose clock jumps backwards mid-count: five is as high as it goes.
     expect(countdownLeft(started, T0 - 600_000)).toBe(COUNTDOWN_SECONDS);
+  });
+});
+
+describe('stepping back a turn (ARCH-3)', () => {
+  const [first, second, third] = puzzle.required;
+
+  const start = (): GameHistory => createHistory(createGame(puzzle, T0));
+
+  const submit = (history: GameHistory, word: string, now = T0): GameHistory =>
+    historyReducer(history, {
+      type: 'submit',
+      word,
+      cells: [...(puzzle.paths.get(word) ?? [])],
+      now,
+    });
+
+  it('starts with nothing behind it', () => {
+    const history = start();
+    expect(history.past).toEqual([]);
+    expect(canUndo(history)).toBe(false);
+    expect(undo(history)).toBe(history);
+  });
+
+  it('takes a find back off the board', () => {
+    const found = submit(start(), first);
+    expect(found.present.found.has(first)).toBe(true);
+
+    const back = undo(found);
+    expect(back.present.found.has(first)).toBe(false);
+    expect(foundCount(back.present)).toBe(0);
+    expect(canUndo(back)).toBe(false);
+  });
+
+  it('goes back one dispatch at a time, in the order they landed', () => {
+    const played = submit(submit(submit(start(), first), second), third);
+    expect(foundCount(played.present)).toBe(3);
+
+    const once = undo(played);
+    expect([...once.present.found]).toEqual([first, second]);
+    const twice = undo(once);
+    expect([...twice.present.found]).toEqual([first]);
+    expect(canUndo(twice)).toBe(true);
+    expect(canUndo(undo(twice))).toBe(false);
+  });
+
+  it('puts back a hint, a reveal and a turn', () => {
+    const hinted = historyReducer(start(), { type: 'hint' });
+    expect(hinted.present.hints).toBe(1);
+    expect(undo(hinted).present.hints).toBe(0);
+
+    const word = revealableWords(hinted.present)[0];
+    const given = historyReducer(hinted, { type: 'reveal', word, now: T0 });
+    expect(given.present.given.has(word)).toBe(true);
+    expect(undo(given).present.given.size).toBe(0);
+
+    const turned = historyReducer(given, { type: 'turn', direction: 1 });
+    expect(turned.present.turns).toBe(1);
+    expect(undo(turned).present.turns).toBe(0);
+  });
+
+  it('puts the clock back where giving up stopped it', () => {
+    const played = submit(start(), first);
+    const over = historyReducer(played, { type: 'giveUp', now: T0 + 30_000 });
+    expect(over.present.status).toBe('gaveUp');
+    expect(over.present.runningSince).toBeNull();
+
+    const back = undo(over);
+    expect(back.present.status).toBe('playing');
+    expect(back.present.runningSince).toBe(T0);
+    expect(elapsedSeconds(back.present, T0 + 40_000)).toBe(40);
+  });
+
+  it('keeps the housekeeping out of the stack', () => {
+    /* The clock, the pause and the help already announced are the game
+       keeping itself straight, not a turn anybody took. */
+    const running = historyReducer(start(), {
+      type: 'clock',
+      running: false,
+      countdown: false,
+      now: T0,
+    });
+    expect(running.past).toEqual([]);
+
+    const seen = historyReducer(running, { type: 'helpSeen', keys: ['starts'] });
+    expect(seen.past).toEqual([]);
+
+    const claimed = historyReducer(seen, {
+      type: 'claimed',
+      word: first,
+      mine: false,
+      aid: UNAIDED,
+      cells: null,
+      now: T0,
+    });
+    expect(claimed.present.found.has(first)).toBe(true);
+    expect(claimed.past).toEqual([]);
+  });
+
+  it('holds nothing for an action the reducer refused', () => {
+    const over = historyReducer(start(), { type: 'giveUp', now: T0 });
+    const again = historyReducer(over, { type: 'giveUp', now: T0 + 1_000 });
+    expect(again).toBe(over);
+    expect(again.past.length).toBe(1);
+  });
+
+  it('holds the last HISTORY_LIMIT steps and drops the rest', () => {
+    let history = start();
+    for (let turn = 0; turn < HISTORY_LIMIT + 5; turn++) {
+      history = historyReducer(history, { type: 'turn', direction: 1 });
+    }
+    expect(history.past.length).toBe(HISTORY_LIMIT);
+    // The oldest state held is the one HISTORY_LIMIT turns back, not the first.
+    expect(history.past[HISTORY_LIMIT - 1].turns).toBe(5 % 4);
+  });
+
+  it('refuses to step back into a pause', () => {
+    const paused = historyReducer(submit(start(), first), { type: 'pause', now: T0 + 1_000 });
+    expect(paused.present.pausedSince).toBe(T0 + 1_000);
+    expect(canUndo(paused)).toBe(false);
+    expect(undo(paused)).toBe(paused);
+
+    const playing = historyReducer(paused, { type: 'resume', now: T0 + 2_000 });
+    expect(canUndo(playing)).toBe(true);
+    expect(undo(playing).present.found.size).toBe(0);
   });
 });
