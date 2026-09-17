@@ -44,7 +44,7 @@ export interface GameState {
   readonly given: ReadonlySet<string>;
   /**
    * Words found while the list was already showing how each remaining word
-   * opens, which is worth half (R45). Stamped as each find lands, because by
+   * opens, which is worth half (R46). Stamped as each find lands, because by
    * the time a grid is scored the openings are showing for every word and
    * there is nothing left to read the answer off.
    */
@@ -268,7 +268,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             ? new Set(state.given).add(action.word)
             : state.given;
         // The relay's stamp is the authority on whether the openings were
-        // showing, so both boards record the same find the same way (R45).
+        // showing, so both boards record the same find the same way (R46).
         return settle(
           {
             ...state,
