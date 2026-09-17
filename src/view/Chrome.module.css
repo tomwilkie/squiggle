@@ -202,7 +202,7 @@
   font-size: 11.5px;
 }
 
-/* The level the board on screen was dealt at (R47). An attribute rather than
+/* The level the board on screen was dealt at (UX-18). An attribute rather than
    a class, so the e2e specs have something unhashed to hold. */
 .menu button[aria-checked='true'] b::after {
   content: ' ✓';
@@ -242,7 +242,7 @@
   min-height: 1.4em;
 }
 
-/* The readout is coloured by the same verdict the tiles flash (R44): amber for
+/* The readout is coloured by the same verdict the tiles flash (UX-16): amber for
    a real word that scores nothing, red kept for the three ways of getting it
    wrong. */
 .found {
@@ -323,7 +323,7 @@
   }
 }
 
-/* Stands where the board was while a match is paused (R40). Roughly a board's
+/* Stands where the board was while a match is paused (PLAY-19). Roughly a board's
    height, so lifting the pause does not throw the page about. */
 .paused {
   display: grid;

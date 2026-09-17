@@ -17,7 +17,7 @@ test('two players race the same board', async ({ browser }) => {
 
   // Started the way a player starts one, rather than by a hand-built URL.
   const url = await startMatch(tom);
-  // Which board it is was decided by the page, not by this spec (R41).
+  // Which board it is was decided by the page, not by this spec (PLAY-20).
   const puzzle = GamePage.puzzleForHash(url);
 
   await beth.goto(`/${url}`);
@@ -31,7 +31,7 @@ test('two players race the same board', async ({ browser }) => {
   const first = puzzle.required[0];
   const second = puzzle.required[1];
 
-  // Both boards open behind a countdown now (R49), so wait it out.
+  // Both boards open behind a countdown now (PLAY-22), so wait it out.
   await new GamePage(tom).ready();
   await new GamePage(beth).ready();
 
@@ -55,7 +55,7 @@ test('two players race the same board', async ({ browser }) => {
   await new GamePage(beth).expectFound(2, puzzle.required.length);
 
   /* And it is cut in two: a word each, yours drawn first on whichever screen
-     it is read, so the tile beside it and the segment agree (R48). */
+     it is read, so the tile beside it and the segment agree (UX-19). */
   for (const page of [tom, beth]) {
     await expect(page.locator('#progress [data-segment="mine"]')).toHaveAttribute(
       'data-words',
@@ -70,7 +70,7 @@ test('two players race the same board', async ({ browser }) => {
   }
 
   /* A reload is not a new player: the room keeps a seat for whoever has one,
-     so coming back lands on the board rather than back on the wait (R41). */
+     so coming back lands on the board rather than back on the wait (PLAY-20). */
   await tom.reload();
   await new GamePage(tom).ready();
   await expect(tom.locator('#match-waiting')).toHaveCount(0);
@@ -152,7 +152,7 @@ test("the other player's word plays itself out on your board", async ({ browser 
   const [a, b] = [await browser.newContext(), await browser.newContext()];
   const [tom, beth] = [await a.newPage(), await b.newPage()];
 
-  // Starting a match deals a fresh grid (R41), so the board is read back from
+  // Starting a match deals a fresh grid (PLAY-20), so the board is read back from
   // the page rather than being the one this spec opened.
   const url = await startMatch(tom);
   const puzzle = GamePage.puzzleForHash(url);
@@ -165,7 +165,7 @@ test("the other player's word plays itself out on your board", async ({ browser 
   const route = puzzle.paths.get(word);
   if (!route) throw new Error(`no route for ${word}`);
 
-  // The boards arrive behind the countdown a match opens with (R49).
+  // The boards arrive behind the countdown a match opens with (PLAY-22).
   await new GamePage(tom).ready();
   await new GamePage(beth).ready();
 
@@ -194,7 +194,7 @@ test('pausing hides the board for both, and only the pauser can lift it', async 
   const [a, b] = [await browser.newContext(), await browser.newContext()];
   const [tom, beth] = [await a.newPage(), await b.newPage()];
 
-  // Starting a match deals a fresh grid (R41), so which board this is has to
+  // Starting a match deals a fresh grid (PLAY-20), so which board this is has to
   // come from the page afterwards rather than being picked by the spec.
   const url = await startMatch(tom);
   const puzzle = GamePage.puzzleForHash(url);
@@ -229,7 +229,7 @@ test('pausing hides the board for both, and only the pauser can lift it', async 
   for (const page of [tom, beth]) {
     await expect(page.locator('#play-area')).toHaveAttribute('data-paused', 'no');
     await expect(page.locator('#pause-panel')).toHaveCount(0);
-    // The board counts itself back in before it comes back (R49).
+    // The board counts itself back in before it comes back (PLAY-22).
     await new GamePage(page).ready();
     await expect(page.locator('[data-cell]').first()).toBeVisible();
   }
@@ -247,7 +247,7 @@ test('a solo board has no pause button', async ({ page }) => {
 });
 
 /* A match counts itself in — when it starts and when a pause lifts — so
-   neither player is handed a board they were not looking at (R49). The clock
+   neither player is handed a board they were not looking at (PLAY-22). The clock
    is driven rather than waited out: five real seconds in every spec is five
    seconds nobody gets back. */
 test('counts a match in, with no board to read while it runs', async ({ browser }) => {
@@ -300,7 +300,7 @@ test('counts a match in, with no board to read while it runs', async ({ browser 
   for (const page of [tom, beth]) {
     await new GamePage(page).ready();
     await expect(page.locator('#countdown')).toHaveCount(0);
-    /* The found tile this read went with is gone (R48); the bar above the
+    /* The found tile this read went with is gone (UX-19); the bar above the
        grid carries the same two figures. */
     await expect(page.locator('#progress')).toHaveAttribute('data-found', '0');
     await expect(page.locator('#progress')).toHaveAttribute(

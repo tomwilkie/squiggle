@@ -61,7 +61,7 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   /* Whether this browser has a share sheet is a fact about the runtime, asked
      once and told to the view so the buttons say what pressing them does
-     (R45). It goes false if the sheet turns out to be barred after all — a
+     (UX-17). It goes false if the sheet turns out to be barred after all — a
      permissions policy inside a cross-origin frame — because a button offering
      to share and a clipboard doing the work is the disagreement this is here
      to stop. */
@@ -73,7 +73,7 @@ export function App() {
   const flash = useFlash(state?.feedback ?? null);
   /* Their finds play themselves out on your board, the way your own swipe
      looks — never your own words back at you, and never the backlog a
-     reconnect is handed (R42). */
+     reconnect is handed (UX-15). */
   const rival = useOpponentTrace({
     puzzle,
     events: match.events,
@@ -83,11 +83,11 @@ export function App() {
 
   /* Hidden, not covered: while a match is waiting for its second player the
      board is not rendered at all, so there are no letters in the DOM to read
-     out of devtools, and nothing to type at either (R41). */
+     out of devtools, and nothing to type at either (PLAY-20). */
   const waiting = match.waiting;
 
   /* Paused is the game's own state, not the socket's: the relay says so and
-     the game applies it, which is what stops the clock (R40). */
+     the game applies it, which is what stops the clock (PLAY-19). */
   const paused = state?.pausedSince ?? null;
   const pausedByMe = match.pause?.by === match.me;
   /* A pause is its pauser's for a while and then anybody's, so this one reading
@@ -96,7 +96,7 @@ export function App() {
   const lapsed = match.pause !== null && pausedFor >= match.pause.graceMs;
 
   /* A match counts itself in, and the board is no more in the page for those
-     five seconds than it is during a pause (R49). */
+     five seconds than it is during a pause (PLAY-22). */
   const countdown = useCountdown(state);
 
   const entry = useEntry({
@@ -121,7 +121,7 @@ export function App() {
     [puzzle, match.active, match.events],
   );
   /* One reading of the board for the whole status panel, worked out in the
-     model: the bar, its segments and the tiles all come off this (R48). */
+     model: the bar, its segments and the tiles all come off this (UX-19). */
   const reading = useMemo(
     () =>
       state
@@ -135,7 +135,7 @@ export function App() {
 
   /* A match starts on a grid neither player has seen: carrying on with the
      board player one has been staring at for ten minutes is a head start
-     nobody agreed to (R41). The new code comes back from the same "new grid"
+     nobody agreed to (PLAY-20). The new code comes back from the same "new grid"
      path the New game menu takes, and the room is hung on that.
 
      Starting a match sends the invite too, because sending it is the next
@@ -168,7 +168,7 @@ export function App() {
     return { word: '', note: IDLE_NOTE, tone: null };
   }
 
-  /* Every way of sending a link comes through here (R45): the share sheet
+  /* Every way of sending a link comes through here (UX-17): the share sheet
      where the platform has one, the clipboard where it does not, and the
      selectable field in the help dialog where the clipboard is barred too. */
   async function sendLink(payload: SharePayload, note: string): Promise<void> {
@@ -260,11 +260,11 @@ export function App() {
             paused !== null ? (
               /* The board is not covered, it is not rendered: no letters in
                  the page for whoever paused to read while the other player is
-                 away from the screen (R40). */
+                 away from the screen (PLAY-19). */
               <PausePanel mine={pausedByMe} lapsed={lapsed} onResume={match.askToResume} />
             ) : countdown > 0 ? (
               /* Same rule, same reason: the board is not dimmed for the count,
-                 it is not there (R49). */
+                 it is not there (PLAY-22). */
               <Countdown seconds={countdown} />
             ) : (
               <>
@@ -300,7 +300,7 @@ export function App() {
           )}
         </div>
 
-        {/* The word list goes with the board (R40, R41, R49): its slots carry
+        {/* The word list goes with the board (PLAY-19, PLAY-20, PLAY-22): its slots carry
             lengths and opening letters, so a player who paused — or who is
             waiting for an opponent who has not arrived, or counting one in —
             could sit and plan from them. Stopping play stops all of it. */}

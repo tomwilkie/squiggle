@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * A Workers preview alias from a Git branch name (R24).
+ * A Workers preview alias from a Git branch name (WF-1).
  *
  * Cloudflare Pages sanitised branch names into hostnames for us. Workers does
  * not: an alias takes lowercase letters, numbers and dashes, has to begin with

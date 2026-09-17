@@ -7,16 +7,17 @@ like is in [interface.md](interface.md), and how it is built, tested and shipped
 
 ## Requirements
 
-Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1** onwards for the rounds of feedback that followed. Only the requirements about structure
-and systems live here — see [DESIGN.md](../../DESIGN.md) for the other three tables.
+Each requirement is tagged with where it came from: **Brief** for the opening ask, and **F1**
+onwards for the rounds of feedback that followed. Only the requirements about structure and systems
+live here, numbered `ARCH-1` upwards — see [DESIGN.md](../../DESIGN.md) for the other three tables
+and for how the numbering works.
 
-| #   | Requirement                                                                                                            | Source |
-| --- | ---------------------------------------------------------------------------------------------------------------------- | ------ |
-| R1  | One self-contained page that can be opened straight from disk                                                          | Brief  |
-| R13 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout | F6     |
+| #      | Requirement                                                                                                            | Source |
+| ------ | ---------------------------------------------------------------------------------------------------------------------- | ------ |
+| ARCH-1 | One self-contained page that can be opened straight from disk                                                          | Brief  |
+| ARCH-2 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout | F6     |
 
-## Structure (R13)
+## Structure (ARCH-2)
 
 Where everything lives:
 
@@ -34,29 +35,29 @@ wrangler.jsonc           the Worker that serves the built site and the relay
 docs/screenshot.png      the board mid-game, for the README
 ```
 
-**Model.** The dictionary, grid generator, solver, and the game itself as a pure reducer over
-an immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`,
-`slotFor`) for everything the screen needs. `scoring.ts` is another such selector: `scoreGame`
-reads a `GameState` and adds no state of its own (R31). `match.ts` is the same idea over a
-match: a fold from an event log to owners and scores. `opponentTrace.ts` is a third: a fold
-from the same log to the queue of their words waiting to play themselves out, plus the step
-that walks one across the grid (R42). `wire.ts` is what travels, and imports
-nothing at all — see _The match relay_ for why that matters. Actions carry their own `now`, so even the clock
-is pure. Nothing here imports React or touches the DOM, and an ESLint rule enforces that, which
-is why all of it is unit-testable in milliseconds without a browser.
+**Model.** The dictionary, grid generator, solver, and the game itself as a pure reducer over an
+immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`,
+`slotFor`) for everything the screen needs. `scoring.ts` is another such selector: `scoreGame` reads
+a `GameState` and adds no state of its own (PLAY-17). `match.ts` is the same idea over a match: a
+fold from an event log to owners and scores. `opponentTrace.ts` is a third: a fold from the same log
+to the queue of their words waiting to play themselves out, plus the step that walks one across the
+grid (UX-15). `wire.ts` is what travels, and imports nothing at all — see _The match relay_ for why
+that matters. Actions carry their own `now`, so even the clock is pure. Nothing here imports React
+or touches the DOM, and an ESLint rule enforces that, which is why all of it is unit-testable in
+milliseconds without a browser.
 
-**Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which grid
-is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typing, the
-reveal animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what keeps the
-lapse of a pause current, R40), `useToast`, `useMenu` (the dropdowns, R47), `useTheme` (R17)
-and `useDefinition` (R18, which is where the lazy import of the glosses lives), `useMatch`,
-`useHash`, `useRoom` (R30, R32), `useOpponentTrace` (R42) and `useCountdown` (R49), plus plain
-modules for storage, the clipboard and the
-platform's share sheet (R45, in `clipboard.ts` beside the copying it falls back to),
-`matchSocket` — a plain class, so reconnecting and asking only for what was missed are testable
-without a browser — and `opponentTraces`, the clock behind R42, a plain class for the same
-reason and read through `useSyncExternalStore`. The pointer maths in `hitTest.ts` is pure and separately tested — the rule that
-makes diagonals work (R5) is a unit test, not only a browser test.
+**Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which grid is
+loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typing, the reveal
+animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what keeps the lapse of a
+pause current, PLAY-19), `useToast`, `useMenu` (the dropdowns, UX-18), `useTheme` (UX-5) and
+`useDefinition` (PLAY-11, which is where the lazy import of the glosses lives), `useMatch`,
+`useHash`, `useRoom` (PLAY-16, UX-10), `useOpponentTrace` (UX-15) and `useCountdown` (PLAY-22), plus
+plain modules for storage, the clipboard and the platform's share sheet (UX-17, in `clipboard.ts`
+beside the copying it falls back to), `matchSocket` — a plain class, so reconnecting and asking only
+for what was missed are testable without a browser — and `opponentTraces`, the clock behind UX-15, a
+plain class for the same reason and read through `useSyncExternalStore`. The pointer maths in
+`hitTest.ts` is pure and separately tested — the rule that makes diagonals work (UX-1) is a unit
+test, not only a browser test.
 
 **View.** Components that take props and render, with CSS modules and a token file carrying
 both themes. No game logic: the closest it comes is choosing which copy goes with an outcome.
@@ -65,35 +66,34 @@ A few details worth naming:
 
 - **State is derived, not synchronised.** No hook copies model state into its own state and
   reconciles it in an effect. The flash is computed from the last feedback, the clock from
-  `useSyncExternalStore` over the wall clock, the turn animation from the difference between
-  the turn being shown and the turn asked for, and a half-entered word is tied to the grid it
-  belongs to so a new grid invalidates it for free. Whether a match is still waiting for its
-  second player is derived the same way, from the relay's own roster rather than from a flag a
-  hook sets when somebody arrives (R41). The same rule is why the loaded game and
-  the grid it came from are one value rather than two kept in step (see _Sharing and
-  persistence_), and why the other player's word playing itself out (R42) lives in a plain
-  class read through `useSyncExternalStore` rather than in a hook's state: an animation in
-  flight is an external source, not model state copied into a component. The react-hooks lint
-  rules said as much about the first cut of it, which did copy.
+  `useSyncExternalStore` over the wall clock, the turn animation from the difference between the
+  turn being shown and the turn asked for, and a half-entered word is tied to the grid it belongs to
+  so a new grid invalidates it for free. Whether a match is still waiting for its second player is
+  derived the same way, from the relay's own roster rather than from a flag a hook sets when
+  somebody arrives (PLAY-20). The same rule is why the loaded game and the grid it came from are one
+  value rather than two kept in step (see _Sharing and persistence_), and why the other player's
+  word playing itself out (UX-15) lives in a plain class read through `useSyncExternalStore` rather
+  than in a hook's state: an animation in flight is an external source, not model state copied into
+  a component. The react-hooks lint rules said as much about the first cut of it, which did copy.
 - **Tiles carry `data-` attributes for their state** (`data-lit`, `data-flash`, `data-spent`,
   `data-starts`, `data-uses`, `data-rival`), and the svg the joining line is drawn in carries
-  `data-trace`, with a `data-line` of `own` or `rival` on each of the two polylines inside it. CSS module class names are hashed, so tests need something
-  stable to hold, and the counts have to be attributes anyway to be drawn by `::before` and
-  `::after` without landing in the tile's text content. The same reasoning puts `data-found` and
-  `data-total` on the progress bar with `data-segment` and `data-words` on its segments,
-  `data-words`, `data-score` and `data-bonus` on the tally tiles under it with `data-you` and
-  `data-player` saying whose each one is, and `data-status`, `data-players` and `data-outcome`
-  on the status panel around them (R48), and `data-paused` on the play area with `data-paused-by` and `data-can-resume`
-  on the pause panel (R40) — a paused board has no tiles to hold on to.
+  `data-trace`, with a `data-line` of `own` or `rival` on each of the two polylines inside it. CSS
+  module class names are hashed, so tests need something stable to hold, and the counts have to be
+  attributes anyway to be drawn by `::before` and `::after` without landing in the tile's text
+  content. The same reasoning puts `data-found` and `data-total` on the progress bar with
+  `data-segment` and `data-words` on its segments, `data-words`, `data-score` and `data-bonus` on
+  the tally tiles under it with `data-you` and `data-player` saying whose each one is, and
+  `data-status`, `data-players` and `data-outcome` on the status panel around them (UX-19), and
+  `data-paused` on the play area with `data-paused-by` and `data-can-resume` on the pause panel
+  (PLAY-19) — a paused board has no tiles to hold on to.
 - **The word data is a generated TypeScript module**, not JSON. Every toolchain in the project
-  imports it without a loader, and the words arrive as four string literals rather than as
-  122,235 object keys.
-- **`elapsedSeconds` clamps its delta at zero (R34).** `useElapsed` floors the wall clock to
-  whole seconds so `useSyncExternalStore` has a stable snapshot, but `runningSince` keeps
-  millisecond precision from `Date.now()`, so a grid started mid-second could see the floored
-  clock read up to a second behind it — a new grid briefly showed `-1:-1` before this was
-  clamped. `formatClock` also clamps, belt-and-braces, since `Math.floor` and `%` both keep the
-  sign of a negative dividend.
+  imports it without a loader, and the words arrive as four string literals rather than as 122,235
+  object keys.
+- **`elapsedSeconds` clamps its delta at zero (UX-11).** `useElapsed` floors the wall clock to whole
+  seconds so `useSyncExternalStore` has a stable snapshot, but `runningSince` keeps millisecond
+  precision from `Date.now()`, so a grid started mid-second could see the floored clock read up to a
+  second behind it — a new grid briefly showed `-1:-1` before this was clamped. `formatClock` also
+  clamps, belt-and-braces, since `Math.floor` and `%` both keep the sign of a negative dividend.
 
 ## Generation
 
@@ -102,7 +102,7 @@ Given a difficulty and a seed:
 1. **Blank out** squares at random, rejecting any arrangement that splits the letters into
    more than one connected blob.
 2. **Lay an anchor word** along a self-avoiding walk. Its length comes from the difficulty —
-   6–7 letters on Easy up to 12–14 on Expert (R21) — so every grid has something long running
+   6–7 letters on Easy up to 12–14 on Expert (PLAY-14) — so every grid has something long running
    through it, and how long is the lever rather than a function of the grid's size. Candidates
    outside that range are passed over, up to 120 draws. The walk itself is bounded (20,000
    steps) because a word that does not fit sends the search exponential.
@@ -122,11 +122,11 @@ Given a difficulty and a seed:
 7. **Detail pass**: solve the accepted grid once more, this time collecting _every_ route
    each word has (see _Help that arrives on its own_ in [gameplay.md](gameplay.md)).
 
-Invariants a generated grid guarantees, all asserted by the tests: every listed word is
-really traceable; every live square is in at least one listed word; the three kinds of word
-never overlap; no listed word is above the ceiling, so nothing a player is asked for is one of
-the rare ones (R19); the longest listed word is as long as the difficulty promised (R21); the
-word count is inside the band (R20); and the same seed rebuilds the same grid.
+Invariants a generated grid guarantees, all asserted by the tests: every listed word is really
+traceable; every live square is in at least one listed word; the three kinds of word never overlap;
+no listed word is above the ceiling, so nothing a player is asked for is one of the rare ones
+(PLAY-12); the longest listed word is as long as the difficulty promised (PLAY-14); the word count
+is inside the band (PLAY-13); and the same seed rebuilds the same grid.
 
 Cost: around 3 ms for a 3×3, 8 ms for a 4×4, 22 ms for a 5×5 and 70 ms for a 6×6. Building the
 trie dominates, so tries are cached by letter-set — a repair usually does not change which
@@ -139,13 +139,13 @@ would save on the hardest grid.
 
 ## Sharing and persistence
 
-This is the machinery under three rules that are stated elsewhere: sharing a board (R6, see
-_Sharing a board_ in [interface.md](interface.md)), a new grid starting clean (R23, see _A new
-grid starts clean_ in [gameplay.md](gameplay.md)), and a clock that never reads backwards (R34,
+This is the machinery under three rules that are stated elsewhere: sharing a board (UX-2, see
+_Sharing a board_ in [interface.md](interface.md)), a new grid starting clean (PLAY-15, see _A new
+grid starts clean_ in [gameplay.md](gameplay.md)), and a clock that never reads backwards (UX-11,
 see _Presentation_ in [interface.md](interface.md)).
 
 Every grid has a code — `medium-c28w2` — that is difficulty plus seed in base 36. Clicking it
-sends a link (`…#medium-c28w2`): into the device's own share sheet where there is one (R45,
+sends a link (`…#medium-c28w2`): into the device's own share sheet where there is one (UX-17,
 see _Sharing a board_ in [interface.md](interface.md)), and otherwise to the clipboard; where
 the clipboard is blocked, as it is in a sandboxed frame, it falls back to `execCommand` and
 then to a selectable field in the help dialog. That dialog also takes a bare code, because a
@@ -156,11 +156,11 @@ page load, so `hashchange` switches grids.
 
 Progress is saved **per grid code**, twelve most recent, rather than in one slot — opening
 someone else's grid must not throw your own away. Every level in the _New game_ menu deals a
-fresh grid (R47); a saved one comes back by its code. Published as an Artifact, the page
+fresh grid (UX-18); a saved one comes back by its code. Published as an Artifact, the page
 also hands the runtime a snapshot so a grid in progress survives a republish.
 
 A saved game is only ever written against the grid it was built from, and `useGame` holds the
-two together in one reducer value for that reason (R23). They used to be apart — the grid being
+two together in one reducer value for that reason (PLAY-15). They used to be apart — the grid being
 played in one piece of state, the game in another — and moving to a new grid set the first a
 render before the second: the save ran with the new code and the old game, filing the outgoing
 clock, hints and _gave up_ under the incoming grid, which then loaded them straight back. The
@@ -168,20 +168,20 @@ symptom reported was that the clock did not restart; the same write also carried
 grid's ending onto a fresh one, and quietly overwrote a shared grid's progress with your own
 when a link was opened in a tab already playing. The clock itself was never at fault.
 
-## The match relay (R30)
+## The match relay (PLAY-16)
 
 The rules a match plays by are in _Two players, one board_ in [gameplay.md](gameplay.md); what
 follows is how they are carried between two devices.
 
 ### How it is built
 
-`src/model/wire.ts` is what travels, and it **imports nothing**. That is the rule that keeps
-the relay small: it holds the claim, event and pause shapes, the guards that check a message
-before it is believed, and the bounds. A client may say `claim`, `pause` or `resume`; the relay
-answers with `welcome`, `events`, `players` or `pause` (R40). Pulling the dictionary in to talk to the relay would have put
-a megabyte of word list in the Worker, so `Aid` is defined here and `scoring.ts` takes it from
-here rather than the other way round. Nothing else goes in it either, so the deployed Worker
-stays a few kilobytes.
+`src/model/wire.ts` is what travels, and it **imports nothing**. That is the rule that keeps the
+relay small: it holds the claim, event and pause shapes, the guards that check a message before it
+is believed, and the bounds. A client may say `claim`, `pause` or `resume`; the relay answers with
+`welcome`, `events`, `players` or `pause` (PLAY-19). Pulling the dictionary in to talk to the relay
+would have put a megabyte of word list in the Worker, so `Aid` is defined here and `scoring.ts`
+takes it from here rather than the other way round. Nothing else goes in it either, so the deployed
+Worker stays a few kilobytes.
 
 `worker/index.ts` is the Durable Object, one per room, keyed by grid code and room code. It
 appends a claim only if that word is unclaimed, and hands a losing claimer **the event that
@@ -210,7 +210,7 @@ Durable Object class cannot be defined inside Pages Functions and staying would 
 deploys for one app. That move is **done** — it went in on its own, with no behaviour in it,
 and _Deploying_ in [workflow.md](workflow.md) describes where the site lives.
 
-### The pause, and how it travels (R40)
+### The pause, and how it travels (PLAY-19)
 
 What a pause does to a match, and who may lift one, is in _Pausing_ in
 [gameplay.md](gameplay.md). This is how the two screens and the relay come to agree on it.
@@ -242,20 +242,20 @@ to that moment rather than to now, so the wait costs neither player. Resuming pu
 `runningSince` forward by exactly the length of the pause rather than banking whole seconds, so
 ten pauses do not shave ten seconds off; and never past `now`, which is what a player rejoining
 mid-pause needs, since the pause began before their own clock did and the shift would otherwise
-land in the future and stall them. R34 still holds: the delta is clamped at zero.
+land in the future and stall them. UX-11 still holds: the delta is clamped at zero.
 `useElapsed` stops ticking altogether while paused — there is nothing to tick for.
 
 The grace an abandoned pause lapses after is the one thing the relay takes from its environment
 (`PAUSE_GRACE_MS`), because a test suite cannot wait two minutes out; nothing else reads it and
 the deployed Worker does not set it.
 
-### The hidden board, and the held clock (R41)
+### The hidden board, and the held clock (PLAY-20)
 
-**The new grid comes off the existing path.** `useGame.newGrid` is what every level in the
-_New game_ menu already calls (R47); it returns the code it moved to, so `startMatch` can hang
-the room on that board in the same gesture — `rooms.start(game.newGrid())`. Minting a seed a second way in
-`useRoom` would have been the obvious mistake, and would have put half of _Sharing and
-persistence_ in two places.
+**The new grid comes off the existing path.** `useGame.newGrid` is what every level in the _New
+game_ menu already calls (UX-18); it returns the code it moved to, so `startMatch` can hang the room
+on that board in the same gesture — `rooms.start(game.newGrid())`. Minting a seed a second way in
+`useRoom` would have been the obvious mistake, and would have put half of _Sharing and persistence_
+in two places.
 
 **`matchOpen` is the whole of the reveal rule**, and it lives in the model with the rest of the
 match: `players.length >= MAX_PLAYERS || events.length > 0`. The relay keeps a seat for good —
@@ -276,7 +276,7 @@ running or not, with its own `now` like every other action — and `useGame` ask
 !match.waiting`. It is idempotent on purpose: the effect says what it wants every render rather
 than tracking what it last said, and pausing banks what has run instead of losing it. A
 finished grid's clock is left alone, because that is the time it took. This is the same
-`elapsed`/`runningSince` pair R34 clamps, and the clamp is what keeps a clock started
+`elapsed`/`runningSince` pair UX-11 clamps, and the clamp is what keeps a clock started
 mid-second from reading `-1:-1` (see _Structure_).
 
 ## Not built

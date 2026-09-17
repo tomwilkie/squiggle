@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => {
       environment: 'node',
       include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
       /**
-       * Coverage is a ratchet, not a target (R36). The thresholds below are
+       * Coverage is a ratchet, not a target (WF-5). The thresholds below are
        * today's measured numbers rounded down to whole percent, so `npm test`
        * — and therefore CI, which runs it — fails the moment coverage drops.
        * They are raised as coverage improves and never lowered to turn a red

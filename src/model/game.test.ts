@@ -44,7 +44,7 @@ describe('the fixture grid', () => {
   });
 });
 
-describe('a find the relay confirmed (R30)', () => {
+describe('a find the relay confirmed (PLAY-16)', () => {
   let state: GameState;
   beforeEach(() => (state = createGame(puzzle, T0)));
 
@@ -226,7 +226,7 @@ describe('help you ask for', () => {
   });
 });
 
-describe('what the openings were showing when a word went in (R46)', () => {
+describe('what the openings were showing when a word went in (PLAY-21)', () => {
   const OPENS_AT = Math.ceil(puzzle.required.length * (2 / 3));
   const NINES = ['exclusive', 'seclusive'];
   /** `count` words off the list, keeping the two nine-letter ones back. */
@@ -388,8 +388,8 @@ describe('the clock', () => {
 });
 
 /* A match deals a hidden board and holds its clock until the second player
-   arrives, so the timer measures the race rather than the wait (R41). */
-describe('holding the clock (R41)', () => {
+   arrives, so the timer measures the race rather than the wait (PLAY-20). */
+describe('holding the clock (PLAY-20)', () => {
   const clock = (state: GameState, running: boolean, now: number, countdown = false) =>
     gameReducer(state, { type: 'clock', running, countdown, now });
 
@@ -427,12 +427,12 @@ describe('holding the clock (R41)', () => {
   });
 });
 
-describe('a pause and the held clock together (R40, R41)', () => {
+describe('a pause and the held clock together (PLAY-19, PLAY-20)', () => {
   const clock = (state: GameState, running: boolean, now: number, countdown = false) =>
     gameReducer(state, { type: 'clock', running, countdown, now });
 
   it('survives the clock request the board makes on every render', () => {
-    // The waiting rule (R41) asks for `running: !waiting` every render, and a
+    // The waiting rule (PLAY-20) asks for `running: !waiting` every render, and a
     // live match is not waiting — so a paused board is asked to run. The pause
     // must outlast that, or a paused player's clock would restart underneath.
     const paused = gameReducer(createGame(puzzle, T0), { type: 'pause', now: T0 + 10_000 });
@@ -449,7 +449,7 @@ describe('a pause and the held clock together (R40, R41)', () => {
   });
 });
 
-describe('a paused match (R40)', () => {
+describe('a paused match (PLAY-19)', () => {
   const pause = (state: GameState, now: number) => gameReducer(state, { type: 'pause', now });
   const resume = (state: GameState, now: number) => gameReducer(state, { type: 'resume', now });
 
@@ -462,7 +462,7 @@ describe('a paused match (R40)', () => {
   it('gives the paused seconds back to neither player', () => {
     const paused = pause(createGame(puzzle, T0), T0 + 30_000);
     const playing = resume(paused, T0 + 90_000);
-    /* A minute of pause, the countdown the board comes back behind (R49), and
+    /* A minute of pause, the countdown the board comes back behind (PLAY-22), and
        ten more seconds of play after that. */
     expect(elapsedSeconds(playing, T0 + 105_000)).toBe(40);
   });
@@ -473,7 +473,7 @@ describe('a paused match (R40)', () => {
     state = resume(pause(state, T0 + 80_000), T0 + 110_000); // and half a minute
     /* Ten seconds before the first pause, five between the countdown ending at
        T0 + 75s and the second pause, and five more after the second countdown
-       ends at T0 + 115s (R49). */
+       ends at T0 + 115s (PLAY-22). */
     expect(elapsedSeconds(state, T0 + 120_000)).toBe(20);
   });
 
@@ -527,8 +527,8 @@ describe('a paused match (R40)', () => {
 });
 
 /* A match counts itself in when it starts and when a pause lifts, so neither
-   player is handed a board they were not looking at (R49). */
-describe('the countdown a match opens behind (R49)', () => {
+   player is handed a board they were not looking at (PLAY-22). */
+describe('the countdown a match opens behind (PLAY-22)', () => {
   const clock = (state: GameState, running: boolean, now: number, countdown = false) =>
     gameReducer(state, { type: 'clock', running, countdown, now });
   const pause = (state: GameState, now: number) => gameReducer(state, { type: 'pause', now });

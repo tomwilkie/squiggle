@@ -2,7 +2,7 @@ import type { SubmitOutcome } from '../model/game';
 
 /**
  * What the readout says about a submitted word. The colour it says it in comes
- * from the outcome's verdict (R44), so the readout and the tiles cannot drift
+ * from the outcome's verdict (UX-16), so the readout and the tiles cannot drift
  * into two classifications of the same eight outcomes.
  */
 export const OUTCOME_NOTES: Record<SubmitOutcome, string> = {
@@ -19,7 +19,7 @@ export const OUTCOME_NOTES: Record<SubmitOutcome, string> = {
 export const IDLE_NOTE = 'Trace or type a word of four letters or more.';
 
 /**
- * What a shared link says about itself beside the URL (R45). A bare link in a
+ * What a shared link says about itself beside the URL (UX-17). A bare link in a
  * message says nothing about where it goes, and an invite to a match and a
  * board to play on your own are different invitations.
  */

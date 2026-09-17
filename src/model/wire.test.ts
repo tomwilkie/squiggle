@@ -12,7 +12,7 @@ import {
 
 /**
  * The relay believes a message only if these say so, and it is the only thing
- * standing between a hostile client and the event log (R30). They are pure, so
+ * standing between a hostile client and the event log (PLAY-16). They are pure, so
  * they are checked here rather than only through a live Worker.
  */
 

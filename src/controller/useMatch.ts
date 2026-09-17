@@ -1,5 +1,5 @@
 /**
- * The live match, if there is one (R30).
+ * The live match, if there is one (PLAY-16).
  *
  * The socket is an external source like the wall clock or the device theme,
  * so it arrives through `useSyncExternalStore` rather than being copied into
@@ -21,21 +21,21 @@ export interface MatchController {
   readonly active: boolean;
   /**
    * In a match, and the room does not have both players yet: the board is
-   * hidden and its clock is stopped until it does (R41).
+   * hidden and its clock is stopped until it does (PLAY-20).
    */
   readonly waiting: boolean;
   readonly status: MatchStatus;
   readonly me: PlayerId;
   readonly players: readonly PlayerId[];
   readonly events: readonly MatchEvent[];
-  /** How far through `events` is catch-up rather than live play (R42). */
+  /** How far through `events` is catch-up rather than live play (UX-15). */
   readonly history: number;
-  /** The pause the relay says is on, in local terms, or null (R40). */
+  /** The pause the relay says is on, in local terms, or null (PLAY-19). */
   readonly pause: PauseSnapshot | null;
   claim: (claim: Claim) => void;
   /**
    * Both go to the relay and wait: it decides, and the board hides or comes
-   * back when it answers, on both screens at once (R40).
+   * back when it answers, on both screens at once (PLAY-19).
    */
   askToPause: () => void;
   askToResume: () => void;
@@ -54,7 +54,7 @@ const IDLE: MatchSnapshot = {
  *
  * It is a Worker of its own now, on a hostname of its own, because Cloudflare
  * withholds preview URLs from any Worker implementing a Durable Object and the
- * site wants its previews back (R24). So the build has to be told, through
+ * site wants its previews back (WF-1). So the build has to be told, through
  * `VITE_RELAY_URL`.
  *
  * Unset falls back to the page's own origin, which is what a deployment
@@ -70,7 +70,7 @@ function relayUrl(code: string, room: string): string {
 
 /**
  * `room` null is the ordinary case and opens no socket at all: the game is
- * the same offline game it has always been, and R1 still holds for it.
+ * the same offline game it has always been, and ARCH-1 still holds for it.
  */
 export function useMatch(code: string, room: string | null): MatchController {
   const [me] = useState(playerId);

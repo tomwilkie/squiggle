@@ -1,5 +1,5 @@
 /**
- * A two-player match over one board (R30).
+ * A two-player match over one board (PLAY-16).
  *
  * The relay is deliberately ignorant: what crosses the wire is an *index*
  * into the puzzle, never a word, because both sides rebuilt the identical
@@ -23,7 +23,7 @@ export interface MatchState {
    * Word to what help it was found with. It has to come off the log rather
    * than out of local state, because half of it is the *other* player's help
    * and this side never sees their hints — and because what the openings were
-   * showing is a fact about the moment the word went in (R46), which neither
+   * showing is a fact about the moment the word went in (PLAY-21), which neither
    * side can reconstruct from a board that has moved on.
    */
   readonly aids: ReadonlyMap<string, Aid>;
@@ -32,7 +32,7 @@ export interface MatchState {
 export const emptyMatch: MatchState = { seq: 0, owners: new Map(), aids: new Map() };
 
 /**
- * Whether the board is open to both players yet (R41).
+ * Whether the board is open to both players yet (PLAY-20).
  *
  * A match starts on a grid neither player has seen, and it stays hidden — and
  * its clock stopped — until the room has both of them, so whoever sent the
@@ -151,7 +151,7 @@ function taken(puzzle: Puzzle, state: MatchState): Taken[] {
 /**
  * Both players' scores, from the log alone. Every find is worth what it is
  * worth in a solo game and nothing more: `findValue` is shared with the solo
- * scorer, so the two cannot drift (R31).
+ * scorer, so the two cannot drift (PLAY-17).
  */
 export function scoreboard(
   puzzle: Puzzle,
@@ -172,7 +172,7 @@ export function scoreboard(
   });
 }
 
-/** Whether every word the board asks for has been taken by somebody (R30). */
+/** Whether every word the board asks for has been taken by somebody (PLAY-16). */
 export function cleared(puzzle: Puzzle, state: MatchState): boolean {
   return puzzle.required.every((word) => state.owners.has(word));
 }

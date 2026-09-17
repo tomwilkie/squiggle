@@ -28,7 +28,7 @@ export function randomSeed(): number {
 /**
  * A match hangs a room on the end of the grid code — `medium-c28w2/7k3qz` —
  * so the link that shares a board is also the link that joins the game on it
- * (R30). The grid code is read by the same pattern either way, so a fragment
+ * (PLAY-16). The grid code is read by the same pattern either way, so a fragment
  * with a room in it still opens the right board on a client that ignores it.
  */
 export function formatRoomCode(code: string, room: string): string {

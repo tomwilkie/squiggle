@@ -11,14 +11,14 @@ interface Props {
   readonly hints: number;
   /** Words handed over by Reveal a word. */
   readonly revealed: number;
-  /** Whether the openings are out, which halves what a find is worth (R46). */
+  /** Whether the openings are out, which halves what a find is worth (PLAY-21). */
   readonly halfPoints: boolean;
   /** The socket's state in a match, or null when playing on your own. */
   readonly matchStatus: MatchStatus | null;
 }
 
 /**
- * How the board stands: one bar, and a tile for each player under it (R48).
+ * How the board stands: one bar, and a tile for each player under it (UX-19).
  *
  * It replaces four separate readings — a found tile, a bonus tile, the
  * scoreboard panel and a second progress bar over the word list — that in a
@@ -113,7 +113,7 @@ const TITLES: Record<GameStatus, string> = {
 
 /**
  * What the relay has to say for itself. The waiting screen carries all four
- * states in full while a match is short of a player (R41); by the time this
+ * states in full while a match is short of a player (PLAY-20); by the time this
  * panel is the only thing left to say it, the match has started and the news
  * is that the socket has since dropped.
  */
@@ -187,7 +187,7 @@ function detail(
   const parts = [`${String(found)} of ${String(total)}`];
   if (hints > 0) parts.push(`${String(hints)} hint${hints === 1 ? '' : 's'}`);
   if (revealed > 0) parts.push(`${String(revealed)} revealed`);
-  // The openings are out, so what is left is worth half (R46).
+  // The openings are out, so what is left is worth half (PLAY-21).
   if (halfPoints) parts.push('half points');
   return parts.join(' · ');
 }

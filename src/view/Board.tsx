@@ -21,7 +21,7 @@ const TURN_MS = 320;
 
 /* The line joining the letters is drawn as a fraction of the tile it runs
    between, so it reads the same weight on a big 3×3 tile as on a small 6×6 one
-   (R37). The ceiling is the width of the diagonal channel the tiles' 10px
+   (UX-12). The ceiling is the width of the diagonal channel the tiles' 10px
    rounded corners leave at the 8px desktop gap — 8·√2 + 2·10·(√2−1) ≈ 19.6px —
    past which a diagonal starts eating the straight edges of the tiles it
    passes. The floor is what the line used to be at every size. */
@@ -35,7 +35,7 @@ interface Props {
   readonly tiles: TileInfo;
   readonly showCounts: { readonly starts: boolean; readonly uses: boolean };
   readonly traced: readonly Cell[];
-  /** The other player's word, playing itself out across the grid (R42). */
+  /** The other player's word, playing itself out across the grid (UX-15). */
   readonly rival: TraceFrame | null;
   readonly flash: Flash | null;
   readonly building: boolean;

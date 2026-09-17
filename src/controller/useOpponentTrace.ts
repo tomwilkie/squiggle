@@ -1,5 +1,5 @@
 /**
- * The other player's words, playing themselves out on your board (R42).
+ * The other player's words, playing themselves out on your board (UX-15).
  *
  * The queue and its clock are `OpponentTraces`, a plain class, and arrive here
  * through `useSyncExternalStore` like every other external source in this

@@ -81,7 +81,7 @@ test.describe('a grid', () => {
     const bonus = [...puzzle.bonus][0];
 
     await game.type(bonus);
-    // On your own tile as a quiet aside, and off the bar entirely (R48).
+    // On your own tile as a quiet aside, and off the bar entirely (UX-19).
     await expect(game.tally).toHaveAttribute('data-bonus', '1');
     await expect(page.locator('#stat-bonus')).toHaveText('1 bonus');
     await game.expectFound(0, puzzle.required.length);
@@ -342,7 +342,7 @@ test.describe('help', () => {
       expect(word, `a ${kind} word to check`).toBeTruthy();
       if (word) expect(slots).toContain(shape(word));
     }
-    // The openings are out, so what is left on the board is worth half (R46).
+    // The openings are out, so what is left on the board is worth half (PLAY-21).
     await expect(page.locator('#progress-label')).toContainText('half points');
     await expect(page.locator('#ladder')).toHaveCount(0);
   });
@@ -446,7 +446,7 @@ interface SharedPayload {
 }
 
 /**
- * A browser with a share sheet (R45). Playwright's Chromium has no
+ * A browser with a share sheet (UX-17). Playwright's Chromium has no
  * `navigator.share`, which is what makes the clipboard fallback the default
  * here, so the sheet is stubbed — and whatever went into it is left on the
  * window to read back.
@@ -497,7 +497,7 @@ test.describe('sharing and saving', () => {
     const game = new GamePage(page);
     await game.open('medium', SEED);
 
-    // The label says what pressing it does (R45).
+    // The label says what pressing it does (UX-17).
     await page.click('#share-button');
     await expect(page.locator('#share-link')).toContainText('Share this board');
     await page.click('#share-link');
@@ -523,7 +523,7 @@ test.describe('sharing and saving', () => {
     expect(await sharedPayloads(page)).toHaveLength(1);
 
     /* Dismissing is an answer rather than a failure: it must not fall through
-       to the clipboard, and it must say nothing (R45). */
+       to the clipboard, and it must say nothing (UX-17). */
     await expect(page.locator('#share-url')).toBeHidden();
     expect(await page.locator('#toast').allTextContents()).not.toContain('Link copied');
   });
@@ -570,7 +570,7 @@ test.describe('sharing and saving', () => {
 
     /* A match deals a board of its own rather than carrying on with the one
        being studied, and keeps it hidden until the other player arrives — so
-       there is no grid on screen here, only the link to send (R41). This
+       there is no grid on screen here, only the link to send (PLAY-20). This
        project has no relay beside it, so the wait is a permanent one. */
     await page.click('#share-button');
     await page.click('#start-match');
@@ -590,7 +590,7 @@ test.describe('sharing and saving', () => {
     await expect(page).toHaveURL(/#medium-[a-z0-9]+$/);
     await game.ready(dealt);
     await expect(page.locator('#match-waiting')).toHaveCount(0);
-    // On your own the bar is one segment over one tile (R48).
+    // On your own the bar is one segment over one tile (UX-19).
     await expect(page.locator('#tally-them')).toHaveCount(0);
     await expect(page.locator('#progress [data-segment]')).toHaveCount(1);
   });
@@ -742,9 +742,9 @@ test.describe('finishing', () => {
     expect(await game.spent()).toBe(puzzle.grid.filter(Boolean).length);
 
     /* Every word found cold, so the score is the curve over the whole list and
-       nothing besides — no word counts twice (R31, F20). The last third of the
+       nothing besides — no word counts twice (PLAY-17, F20). The last third of the
        list goes in after the openings have come out, and those finds are worth
-       half (R46). Worked out here rather than asked of the model. */
+       half (PLAY-21). Worked out here rather than asked of the model. */
     const opensAt = Math.ceil(puzzle.required.length * (2 / 3));
     const expected = puzzle.required.reduce((sum, word, index) => {
       const full = wordScore(word.length);

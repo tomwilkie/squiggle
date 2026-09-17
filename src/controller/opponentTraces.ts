@@ -1,5 +1,5 @@
 /**
- * The clock that walks the other player's word across your board (R42).
+ * The clock that walks the other player's word across your board (UX-15).
  *
  * A plain class rather than a hook, for the same reason `matchSocket.ts` is
  * one: an animation queue is a little machine with a timer in it, and a
@@ -24,7 +24,7 @@ import type { Puzzle } from '../model/types';
 import type { MatchEvent, PlayerId } from '../model/wire';
 
 /** Per letter, and the beat before a word starts — a revealed word's timings
-    (R8), because this is meant to look like a word being handed to you. */
+    (PLAY-4), because this is meant to look like a word being handed to you. */
 const STEP_MS = 130;
 const LEAD_MS = 120;
 /** How long a finished word holds before the board takes it back. */

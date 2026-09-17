@@ -6,19 +6,21 @@ is in [gameplay.md](gameplay.md), [architecture.md](architecture.md) and
 
 ## Requirements
 
-Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1** onwards for the rounds of feedback that followed. Only the requirements about the
-workflow live here — see [DESIGN.md](../../DESIGN.md) for the other three tables.
+Each requirement is tagged with where it came from: **Brief** for the opening ask, and **F1**
+onwards for the rounds of feedback that followed. Only the requirements about the workflow live
+here, numbered `WF-1` upwards — see [DESIGN.md](../../DESIGN.md) for the other three tables and for
+how the numbering works.
 
-| #   | Requirement                                                                                                      | Source |
-| --- | ---------------------------------------------------------------------------------------------------------------- | ------ |
-| R24 | Every merge to `main` publishes a new version, and every pull request carries a link to a playable preview of it | F14    |
-| R25 | Dependencies and the actions CI runs on are kept current on their own, as pull requests                          | F15    |
-| R28 | The site answers on a domain of its own, `squiggle.cmp.mov`, and the README sends a reader there                 | F16    |
-| R33 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                      | F19    |
-| R36 | Test coverage is measured, and a check stops it slipping                                                         | F23    |
-| R43 | The prose has a house style of its own, written down where it is read                                            | F28    |
-| R50 | Several checkouts can run the browser suite at once, and a run never tests a build it did not make               | F35    |
+| #    | Requirement                                                                                                                        | Source |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| WF-1 | Every merge to `main` publishes a new version, and every pull request carries a link to a playable preview of it                   | F14    |
+| WF-2 | Dependencies and the actions CI runs on are kept current on their own, as pull requests                                            | F15    |
+| WF-3 | The site answers on a domain of its own, `squiggle.cmp.mov`, and the README sends a reader there                                   | F16    |
+| WF-4 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                        | F19    |
+| WF-5 | Test coverage is measured, and a check stops it slipping                                                                           | F23    |
+| WF-6 | The prose has a house style of its own, written down where it is read                                                              | F28    |
+| WF-7 | Several checkouts can run the browser suite at once, and a run never tests a build it did not make                                 | F35    |
+| WF-8 | Requirement numbers carry a prefix per document, so two branches writing about different parts of the game cannot collide over one | F36    |
 
 ## Building
 
@@ -31,51 +33,58 @@ which is how CI builds what it publishes — see _Deploying_.
 
 ## Testing
 
-The unit suite (Vitest) covers the model, the pure parts of the controller, and the deploy
-helpers: the generation invariants (_Generation_ in [architecture.md](architecture.md)) across
-every difficulty, a brute-force check that the start and used-square
-sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
-trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
-definition lists line up with the word lists they run parallel to, and that the dictionary is
-British in both directions. A grid code round trips through every difficulty and every seed a
-grid can be dealt, out of a bare code, a fragment or a fragment carrying a room (R6, R30);
-the turn mapping is a permutation of the squares the board already had, two quarter turns
-make the half turn, and the other way undoes it (R7); the difficulty table gets harder in
-every direction at once and names an anchor that fits on its own grid (R20, R21); and the
-guards in `wire.ts` are checked here as well as through a live relay, because they are the only
-thing between a hostile client and the event log. The scoring rules (R31) get their own suite: the published curve
-and that it stays superlinear, what a hint and a reveal each cost, a bonus word's flat rate,
-and that no find is ever paid twice — a card totals its words exactly, and a longer word adds
-the curve price rather than double it (F20). Those last checks were run against the scorer with
-its old crown still in to confirm they fail. What the status block reports (R48) is model
-arithmetic too, and has a suite of its own: a solo bar and a match split two ways, a player who
-has found nothing and a bar that fills, bonus words moving neither segment, the roster before
-the relay has welcomed anybody, and which way `standing` calls a win, a loss and a draw. The
-deploy helpers are tested because they run
-nowhere but CI, where a mistake is a red pull request rather than a failed assertion:
-that a branch name comes out as a legal preview alias whatever is in it, that the alias plus
-the Worker's name still fits a DNS label, and that the preview URLs are read back from what
-wrangler recorded. Each of those checks, and each of the others in this section, was run against a
-deliberately broken scorer, parser, guard or helper to confirm it fails. The run is measured as
-it goes, and the thresholds it is measured against are the CI check (R36) — see _Coverage_.
+The unit suite (Vitest) covers the model, the pure parts of the controller, and the deploy helpers:
+the generation invariants (_Generation_ in [architecture.md](architecture.md)) across every
+difficulty, a brute-force check that the start and used-square sets allow for every route a word
+has, the reducer's outcomes and transitions, snapshot round trips, the help tiers and opening
+shapes, the hit-testing rules, the theme cycle, that the definition lists line up with the word
+lists they run parallel to, and that the dictionary is British in both directions. A grid code round
+trips through every difficulty and every seed a grid can be dealt, out of a bare code, a fragment or
+a fragment carrying a room (UX-2, PLAY-16); the turn mapping is a permutation of the squares the
+board already had, two quarter turns make the half turn, and the other way undoes it (UX-3); the
+difficulty table gets harder in every direction at once and names an anchor that fits on its own
+grid (PLAY-13, PLAY-14); and the guards in `wire.ts` are checked here as well as through a live
+relay, because they are the only thing between a hostile client and the event log. The scoring rules
+(PLAY-17) get their own suite: the published curve and that it stays superlinear, what a hint and a
+reveal each cost, a bonus word's flat rate, and that no find is ever paid twice — a card totals its
+words exactly, and a longer word adds the curve price rather than double it (F20). Those last checks
+were run against the scorer with its old crown still in to confirm they fail. What the status block
+reports (UX-19) is model arithmetic too, and has a suite of its own: a solo bar and a match split
+two ways, a player who has found nothing and a bar that fills, bonus words moving neither segment,
+the roster before the relay has welcomed anybody, and which way `standing` calls a win, a loss and a
+draw. The deploy helpers are tested because they run nowhere but CI, where a mistake is a red pull
+request rather than a failed assertion: that a branch name comes out as a legal preview alias
+whatever is in it, that the alias plus the Worker's name still fits a DNS label, and that the
+preview URLs are read back from what wrangler recorded. Each of those checks, and each of the others
+in this section, was run against a deliberately broken scorer, parser, guard or helper to confirm it
+fails. The run is measured as it goes, and the thresholds it is measured against are the CI check
+(WF-5) — see _Coverage_.
 
 The requirement tags get a test of their own, because they are the one thing in these documents
 that two branches can silently break for each other: `scripts/requirements.test.ts` fails if a
-tag has rows in two tables, if the numbering has a gap, or if prose cites a tag no table
-defines. It was run against each of those three defects to confirm it fails, and it is what
-would have caught `R36` being taken twice.
+row sits under another document's prefix, if a document's numbering has a gap, if anything in
+these documents or the code cites a tag no table defines, or if anything still cites the single
+sequence the prefixes replaced (WF-8). It was run against each of those defects to confirm it
+fails.
 
-The match rules (R30) get their own suite over the event log: that a word goes to whoever
+It reads the code as well as the four documents. Under the shared numbering one tag was taken by
+two branches at once; the documents were put right and forty-three comments in `src/`, `worker/`
+and `e2e/` were not, so they went on naming the coverage requirement while describing a pause or
+the other player's word walking itself across the grid. Nothing was reading those comments
+against the table. _The numbers before these_ in [DESIGN.md](../../DESIGN.md) has the rest of
+that history and the map from the old numbers to these ones.
+
+The match rules (PLAY-16) get their own suite over the event log: that a word goes to whoever
 claimed it first, that a replayed tail changes nothing, that a gap stops the fold rather than
 leaving a hole, and that a scoreboard total is the sum of that player's finds and agrees with
-the solo scorer on every one of them. The reveal and the clock it gates (R41) are tested at the
+the solo scorer on every one of them. The reveal and the clock it gates (PLAY-20) are tested at the
 model level, where they live: that one player in the room is not enough and two are, that a
 roster in either order still counts, that a log with claims in it opens the board whatever the
 roster says, and — over the reducer — that a held clock stays at zero however long the wait,
 starts from zero when it is released, banks rather than loses what has already run, is
 idempotent so the caller can say what it wants, and leaves a finished grid alone.
 
-Their word playing itself out (R42) gets two suites, because it is two things. The choosing is
+Their word playing itself out (UX-15) gets two suites, because it is two things. The choosing is
 tested over the log: that their finds are queued and mine are not, that a `welcome` backlog is
 skipped whole and the first live find after it still plays, that offering the same log twice
 queues nothing twice, that a gap does not strand the queue, and that a flurry drops the stalest
@@ -84,7 +93,7 @@ lights a tile at a time and then clears, that a second word waits rather than ov
 `prefers-reduced-motion` lights the lot at once, and that a backlog starts no timer at all.
 Both the backlog checks were run with the suppression disabled to confirm they fail.
 
-The paused clock (R40) is model arithmetic, so it is unit-tested rather than only clicked at:
+The paused clock (PLAY-19) is model arithmetic, so it is unit-tested rather than only clicked at:
 that the clock stops where it stood however long the pause runs, that the paused seconds come
 back to neither player, that several pauses add up, that the sub-second remainder survives so
 pausing ten times shaves nothing, that a pause which began before this device joined it stalls
@@ -92,7 +101,7 @@ nobody afterwards, that nothing — word, hint or reveal — is taken while paus
 snapshot saves the frozen time. Those were run against an `elapsedSeconds` that ignored the
 pause, and five of them fail.
 
-The countdown a match opens behind (R49) is the same arithmetic and tested the same way: what
+The countdown a match opens behind (PLAY-22) is the same arithmetic and tested the same way: what
 it reads at each boundary and that zero is the board rather than a sixth number, that a match
 start arms one and a solo grid does not, that the five seconds come off nobody's clock at
 either end, that a pause cancels one in flight and the resume starts another, and that a grid
@@ -107,7 +116,7 @@ WebSocket clients at a time, because the property the whole design rests on — 
 simultaneous claims wins and the other is told who beat them — cannot be asserted about a pure
 function. They cover joining, a third player being turned away, a dropped player taking their
 own seat back, a contested word, gapless numbering, a rejoin replaying only the unseen tail,
-and rubbish from a client being dropped without reaching the log. Pause (R40) is the same kind
+and rubbish from a client being dropped without reaching the log. Pause (PLAY-19) is the same kind
 of property and tested the same way: both screens told, claims refused while it is on, two
 pauses inside a round trip settling on the first, only the pauser lifting it, a player who
 dropped mid-pause coming back paused and still not the pauser, the pause outliving every socket
@@ -121,18 +130,18 @@ Object keeps its storage on disk between runs, so the first run passed and every
 failed identically, on rooms that were already full and already played. It is worth knowing
 that a green relay suite proves nothing if it has been run twice.
 
-End-to-end tests (Playwright) run against a production build, over three projects — a
-desktop and a phone viewport, plus a **match** project for the two-player specs — so the phone-specific rules are checked where they apply rather than
-asserted about a resized desktop: typing, dragging, the diagonal and fast-drag cases, the
-width of the line joining the letters against the size of the tiles it runs between (R37,
-checked on both viewports and run against the flat 11px to confirm it fails), bonus
-words, hints, reveal, turning, definitions, the theme toggle, sharing, reload, starting a new
-grid (R23: the clock back to zero, and no progress carried over), finishing a
-grid, the scroll gutters (R22, skipped on desktop, the one skip in the suite), horizontal
-overflow including mid-turn, and the two links out of the page — that the corner is flush with
-the page's own top right and points at the repository (R26), and that the footer credits
-Squaredle with a link (R27). The page object waits for the grid code it asked for rather than
-for any grid, so a spec cannot pass by looking at the previous puzzle.
+End-to-end tests (Playwright) run against a production build, over three projects — a desktop and a
+phone viewport, plus a **match** project for the two-player specs — so the phone-specific rules are
+checked where they apply rather than asserted about a resized desktop: typing, dragging, the
+diagonal and fast-drag cases, the width of the line joining the letters against the size of the
+tiles it runs between (UX-12, checked on both viewports and run against the flat 11px to confirm it
+fails), bonus words, hints, reveal, turning, definitions, the theme toggle, sharing, reload,
+starting a new grid (PLAY-15: the clock back to zero, and no progress carried over), finishing a
+grid, the scroll gutters (UX-6, skipped on desktop, the one skip in the suite), horizontal overflow
+including mid-turn, and the two links out of the page — that the corner is flush with the page's own
+top right and points at the repository (UX-7), and that the footer credits Squaredle with a link
+(UX-8). The page object waits for the grid code it asked for rather than for any grid, so a spec
+cannot pass by looking at the previous puzzle.
 
 The match project exists because `vite preview` has no relay in it: it answers 200 to the
 WebSocket path and the game sits reconnecting for ever, which is exactly what it looked like
@@ -140,11 +149,11 @@ the first time. Those specs run against the real Worker under `wrangler dev` ins
 browser contexts at once, and check that a word one player finds arrives on the other's screen
 marked as theirs and counted on both boards — and that it gets there by playing itself out
 across their grid, tile by tile, while the player who swiped it sees no such thing, and that a
-reload replays none of it (R42), and that a pause takes the tiles out of _both_
+reload replays none of it (UX-15), and that a pause takes the tiles out of _both_
 pages — counted, not merely looked at — with only the pauser's Resume button live and no Pause
-button at all on a solo board (R40).
+button at all on a solo board (PLAY-19).
 
-The wait (R41) has specs of its own: that starting a
+The wait (PLAY-20) has specs of its own: that starting a
 match deals a board other than the one being studied and shows no letters at all — the tiles
 are not in the DOM and the grid's longest word is nowhere in the page's HTML — that typing
 reaches nothing and the clock is still at zero two and a half seconds later, that both players
@@ -155,7 +164,7 @@ comes back to the board rather than to the wait. Where a check exists for
 a bug that was fixed, it has been run against the broken code to confirm it fails.
 
 **Each checkout serves on ports of its own, and no run reuses a server it did not start
-(R50).** The two servers Playwright brings up — the site, and the relay beside it — take a pair
+(WF-7).** The two servers Playwright brings up — the site, and the relay beside it — take a pair
 of ports derived from the working directory, so worktrees of this repository can run the suite
 at the same time without meeting on one; `SQUIGGLE_E2E_PORT` pins the pair where that is
 wanted. Reuse is off for both, having been on outside CI. What reuse skips is not a second
@@ -166,7 +175,7 @@ exactly that, one of them reporting 58 failures that belonged to nobody's code �
 passes for that reason is the worse half of the bargain. With reuse off and `--strictPort`, a
 port still held fails the run and names itself.
 
-### Coverage (R36)
+### Coverage (WF-5)
 
 `npm test` measures coverage as it runs: `@vitest/coverage-v8`, a table in the terminal and
 `lcov` plus `json-summary` written to `coverage/` for anything that wants to read the run back.
@@ -199,9 +208,9 @@ hook is measured — and drags the number down — until somebody decides otherw
 `useSyncExternalStore` binding over `opponentTraces`, which is itself a plain class and
 unit-tested to the hilt, so what is excluded is the wiring rather than the rule. The rule
 is measured; the four lines that hand it to React are not. `useMenu` is the second, taken with
-R47: it is two document listeners and a boolean, with nothing in it to reach without a DOM, and
+UX-18: it is two document listeners and a boolean, with nothing in it to reach without a DOM, and
 the Playwright specs open both menus it drives, dismiss them two ways and choose from them.
-`useCountdown` (R49) is the third, on the same grounds and the same shape as the first: the
+`useCountdown` (PLAY-22) is the third, on the same grounds and the same shape as the first: the
 count itself is `countdownLeft` in the model, unit tested at every boundary, and the hook is
 the interval that reads it.
 
@@ -216,7 +225,7 @@ file scores, which is no gate at all — and the per-directory floor on `src/mod
 it was meant to say instead: the pure layer stays near-total while the rest of the tree
 ratchets up behind it.
 
-## Deploying (R24)
+## Deploying (WF-1)
 
 Merges to `main` publish; pull requests get a preview. Both come out of the `deploy` job in
 `.github/workflows/ci.yml`, which needs `check` and `e2e` to pass first — a preview link
@@ -236,11 +245,11 @@ per-version one beside it — rather than leaving a stack of dead links.
 This replaced **Cloudflare Pages**, which is where it started and ran happily for some time.
 Two things moved it. Cloudflare's own guidance sends new projects to Workers and says plainly
 that Pages is not where the work is going; and a Durable Object class cannot be
-defined inside Pages Functions, so the multiplayer relay (R30) would have meant a second
+defined inside Pages Functions, so the multiplayer relay (PLAY-16) would have meant a second
 deploy of a second artefact alongside the first. The migration is recorded here because it is
 the sort of thing that looks arbitrary a year later.
 
-Production answers on **squiggle.cmp.mov** (R28), a custom domain attached to the Worker,
+Production answers on **squiggle.cmp.mov** (WF-3), a custom domain attached to the Worker,
 alongside the `squiggle.<subdomain>.workers.dev` hostname it comes with. Nothing in the build
 knows about it, and that is the point: `base: './'` and a grid code in the fragment mean the
 same artefact serves from any origin, so the domain is Cloudflare configuration rather than an
@@ -298,7 +307,7 @@ anyway.
 build: a Worker config that does not load is then a red pull request rather than a red `main`.
 It does not catch everything, and one gap is worth knowing about.
 
-Two things about previews are worth knowing, and the second **narrows R24**.
+Two things about previews are worth knowing, and the second **narrows WF-1**.
 
 **A pull request that introduces a Durable Object cannot upload a version at all.** Migrations
 are applied by `wrangler deploy` and refused by `wrangler versions upload` — _"This Worker has
@@ -315,7 +324,7 @@ for a Worker that implements a Durable Object:
 > Preview URLs are not generated for Workers that implement a Durable Object, including
 > Containers and Sandbox Workers.
 
-The relay is a Durable Object, so for one change the site had none — R24's second half went
+The relay is a Durable Object, so for one change the site had none — WF-1's second half went
 with it, and the pull request comment carried a line explaining itself rather than a link.
 That was recorded here as a narrowing and then undone, because a preview on every pull request
 turned out to be worth more than one Worker was: `wrangler.jsonc` is the site, files and
@@ -334,7 +343,7 @@ The relay deploys from `main` only. A pull request gets a preview of the site; d
 relay per branch would hand two players a different room each, which is the one thing a relay
 must not do.
 
-## Dependencies (R25)
+## Dependencies (WF-2)
 
 Dependabot opens the updates as pull requests, weekly, per `.github/dependabot.yml` — npm and
 the workflow actions both, the latter because a Node 20 deprecation sat unread in the
@@ -366,7 +375,7 @@ looks: TypeScript stays earlier than 6.1 while typescript-eslint's peer range do
 `@playwright/test` matches the Chromium in the dev environment, so moving it means installing
 a browser to match rather than editing a number.
 
-## Claude in an issue (R33)
+## Claude in an issue (WF-4)
 
 `.github/workflows/claude.yml` runs `anthropics/claude-code-action` when a comment, issue or
 review mentions `@claude`, and `.github/workflows/claude-code-review.yml` runs the same action
@@ -391,7 +400,7 @@ deliberately _not_ pre-installed — `npx playwright install chromium` is one al
 on the runs that change behaviour, and a 174MB download is not worth paying on the ones that
 answer a question.
 
-## House style (R43)
+## House style (WF-6)
 
 The documents have a voice, and it lived only in the documents until this skill. It is written down in
 the `docs-style` skill (`.claude/skills/docs-style/SKILL.md`), where an agent picks it up without
@@ -435,11 +444,11 @@ against the guide if you can reach it, and correct what is wrong.
 
 **Literal 100% coverage is not built, and is not being aimed at** (F23). What was asked for
 was 100% and a check to hold it there; what is built is the check, pinned at the real number
-and ratcheting up (R36, see _Coverage_). The view layer and the browser-bound hooks are covered
+and ratcheting up (WF-5, see _Coverage_). The view layer and the browser-bound hooks are covered
 by Playwright, which Vitest cannot see, so a 100% figure could only be bought by excluding them
 — which is hiding the gap, not closing it — or by writing tests to the metric rather than to
 the behaviour, which would make the suite worth less than it is. The gate stops coverage
 falling, which was the half of the ask that has teeth.
 
-R24 holds in both halves again, at the cost of a second Worker and a build that has to be told
+WF-1 holds in both halves again, at the cost of a second Worker and a build that has to be told
 where the relay is — see _Deploying_.

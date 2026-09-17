@@ -6,35 +6,36 @@ of it are in [gameplay.md](gameplay.md), and the code it is drawn by is in
 
 ## Requirements
 
-Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1** onwards for the rounds of feedback that followed. Only the requirements about the
-interface live here — see [DESIGN.md](../../DESIGN.md) for the other three tables.
+Each requirement is tagged with where it came from: **Brief** for the opening ask, and **F1**
+onwards for the rounds of feedback that followed. Only the requirements about the interface live
+here, numbered `UX-1` upwards — see [DESIGN.md](../../DESIGN.md) for the other three tables and for
+how the numbering works.
 
-| #   | Requirement                                                                                                           | Source |
-| --- | --------------------------------------------------------------------------------------------------------------------- | ------ |
-| R5  | Tracing diagonals on a touchscreen must not grab the horizontally or vertically adjacent letter first                 | F1     |
-| R6  | Clicking the board's code copies a link to that exact board                                                           | F1     |
-| R7  | Controls to rotate the board                                                                                          | F2     |
-| R16 | Bigger counts on the tiles                                                                                            | F8     |
-| R17 | A light / dark toggle                                                                                                 | F8     |
-| R22 | On a phone the board must not swallow every swipe: smaller tiles, wider gaps, and a margin either side to scroll from | F12    |
-| R26 | The page carries the usual diagonal GitHub banner in its top right                                                    | F16    |
-| R27 | Where the page mentions Squaredle, it links to it                                                                     | F16    |
-| R29 | The README shows a screenshot of a board part-way through                                                             | F16    |
-| R32 | Starting a match is reachable from the board itself, not out of the help dialog                                       | F18    |
-| R34 | A new grid's clock must never show a negative time, even for the first second                                         | F21    |
-| R37 | A visibly fatter line joining the letters as you trace them out                                                       | F23    |
-| R38 | The letters must turn in step with the squares, rather than snapping upright after the squares have stopped           | F24    |
-| R39 | One turn button, turning clockwise, with shift-click for the other way                                                | F24    |
-| R42 | A word the other player finds plays itself out across your board, almost as if you had swiped it in yourself          | F27    |
-| R44 | Red is for a word you got wrong; a word already found flashes amber instead                                           | F30    |
-| R45 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
-| R47 | One _New game_ control: a menu of every difficulty, with the one being played ticked, replacing the separate selector | F32    |
-| R48 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
+| #     | Requirement                                                                                                           | Source |
+| ----- | --------------------------------------------------------------------------------------------------------------------- | ------ |
+| UX-1  | Tracing diagonals on a touchscreen must not grab the horizontally or vertically adjacent letter first                 | F1     |
+| UX-2  | Clicking the board's code copies a link to that exact board                                                           | F1     |
+| UX-3  | Controls to rotate the board                                                                                          | F2     |
+| UX-4  | Bigger counts on the tiles                                                                                            | F8     |
+| UX-5  | A light / dark toggle                                                                                                 | F8     |
+| UX-6  | On a phone the board must not swallow every swipe: smaller tiles, wider gaps, and a margin either side to scroll from | F12    |
+| UX-7  | The page carries the usual diagonal GitHub banner in its top right                                                    | F16    |
+| UX-8  | Where the page mentions Squaredle, it links to it                                                                     | F16    |
+| UX-9  | The README shows a screenshot of a board part-way through                                                             | F16    |
+| UX-10 | Starting a match is reachable from the board itself, not out of the help dialog                                       | F18    |
+| UX-11 | A new grid's clock must never show a negative time, even for the first second                                         | F21    |
+| UX-12 | A visibly fatter line joining the letters as you trace them out                                                       | F23    |
+| UX-13 | The letters must turn in step with the squares, rather than snapping upright after the squares have stopped           | F24    |
+| UX-14 | One turn button, turning clockwise, with shift-click for the other way                                                | F24    |
+| UX-15 | A word the other player finds plays itself out across your board, almost as if you had swiped it in yourself          | F27    |
+| UX-16 | Red is for a word you got wrong; a word already found flashes amber instead                                           | F30    |
+| UX-17 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
+| UX-18 | One _New game_ control: a menu of every difficulty, with the one being played ticked, replacing the separate selector | F32    |
+| UX-19 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
 
 ## Input
 
-**Tracing (R5).** Hit-testing is deliberately not "whichever tile is under the finger": a
+**Tracing (UX-1).** Hit-testing is deliberately not "whichever tile is under the finger": a
 corner-to-corner drag runs along the _edge_ of the two tiles in between, which is what made
 diagonals unusable on a phone. A tile is taken only when the pointer is inside a circle of
 0.48 × tile width around its middle. A straight diagonal passes the orthogonal neighbours'
@@ -47,7 +48,7 @@ dropping the ones it jumped.
 Enter submits, Escape clears. The verdicts are distinct: not a word; a word, but not on this
 grid; a word, but too rare for this list; already found; bonus; found.
 
-**Turning (R7, R37).** One ↻ button turns the board clockwise; shift-clicking it, or `[`,
+**Turning (UX-3, UX-12).** One ↻ button turns the board clockwise; shift-clicking it, or `[`,
 turns it back. A pair of buttons was the first shape, and it was two targets to aim at for a
 move almost always wanted in one direction — so the second went and the way back became a
 modifier, named in the button's `title` and `aria-label` so it can be found at all. The
@@ -60,7 +61,7 @@ animation turns board and path overlay together, dipping to 0.7 scale at the hal
 because a square sweeps out a box up to 1.41× its width as it goes round and would otherwise
 barge past the edge of a phone screen.
 
-**The letters ride the turn upright (R38).** Turning the `.stage` alone carried the glyphs
+**The letters ride the turn upright (UX-13).** Turning the `.stage` alone carried the glyphs
 through the full 90° with it, and a square is indistinguishable at 0° and 90° while a letter
 is not: the board appeared to settle while every letter was still lying on its side, and the
 letters then flipped upright in a single frame as the tiles were relaid. That flip was the
@@ -80,11 +81,11 @@ within a degree of upright while the stage passes 45°.
 Newsreader for the wordmark over an Archivo UI on cool newsprint. Navy is for anything you
 operate, so the other hues stay meaningful: green found, violet bonus, amber both the live
 trace and a word that does not count, red a word you got wrong. The other player's word
-playing itself out across the board is grey and dashed rather than a hue of their own (R42) —
+playing itself out across the board is grey and dashed rather than a hue of their own (UX-15) —
 see _Their word playing itself out_. Both themes are defined token-first, covering all three
 viewer states (explicit light, explicit dark, and the unstamped system default).
 
-**Amber is for a word that does not count; red is for a word you got wrong (R44).** Every
+**Amber is for a word that does not count; red is for a word you got wrong (UX-16).** Every
 outcome that did not score flashed the tiles red, which put a word you had already found, a
 word the other player reached first, and a word too rare for the list in the colour of a
 mistake. Three of the eight outcomes are the player getting it wrong — too short, not on the
@@ -107,14 +108,14 @@ each has to carry: the tile letters on a flashed tile at 4.2:1 in the light them
 the dark; the flashed tile against an unlit one at 4.1:1 and 5.6:1; and the readout's word,
 20px and up and bold, against the page at 3.6:1 and 6.3:1.
 
-The toggle (R17) cycles through those same three states — follows your device, light, dark —
+The toggle (UX-5) cycles through those same three states — follows your device, light, dark —
 rather than flipping between two, so "let the machine decide" stays reachable. It stamps
 `data-theme` on the root and sets `color-scheme` to match, which is all the stylesheet needs;
 the choice is remembered, and the device setting is read through `useSyncExternalStore` like
 any other external source. The counts in the corners of the tiles are sized from the letter
-(R16), so they grow with a big 3×3 tile and still fit on a small 6×6 one.
+(UX-4), so they grow with a big 3×3 tile and still fit on a small 6×6 one.
 
-**The line joining the letters is drawn off the tile it runs between (R37).** It was a flat
+**The line joining the letters is drawn off the tile it runs between (UX-12).** It was a flat
 11px at every size, which is a wire strung between two 91px tiles on a 3×3 and more than the
 gap between two 34px ones on a 6×6 phone. It is 0.3 of the tile width, floored at the old
 11px and capped at 20px: the cap is the width of the diagonal channel the tiles' 10px rounded
@@ -129,43 +130,44 @@ the width falls out of the same layout effect that places the line's points, and
 stylesheet as `--trace-width` on the svg. The line keeps its 0.85 opacity — the complaint was
 about weight, not colour, and at full opacity it hides the corners of the tiles it crosses.
 
-The GitHub banner (R26) is the familiar diagonal corner, after Tim Holman's github-corners,
+The GitHub banner (UX-7) is the familiar diagonal corner, after Tim Holman's github-corners,
 recoloured from the tokens so it reads in both themes: the accent navy under a white octocat,
 inverting to ink on hover, with the arm's wave stopped by the global `prefers-reduced-motion`
 rule along with everything else. It is positioned against the initial containing block rather
 than the centred column — a diagonal that stops short of the corner it is meant to fill looks
 like a mistake — which also means it scrolls away with the header instead of sitting over the
 word list on a phone, where it comes down to 54px. The footer's "A Squaredle-style word hunt"
-links to [Squaredle](https://squaredle.app) itself (R27); the credits either side of it
+links to [Squaredle](https://squaredle.app) itself (UX-8); the credits either side of it
 already linked to SCOWL and WordNet, and the one thing the game is openly modelled on was the
 odd one out.
 
-The README's screenshot (R29) is grid `M-c28w7` with exactly half its list found — far enough
+The README's screenshot (UX-9) is grid `M-c28w7` with exactly half its list found — far enough
 in that both tile counts are showing, and the progress bar is honestly half full — plus one
 bonus word and a word part-traced, so the amber path and the readout are doing something.
 Retaking it means playing to the same place: every other word off the list, so no length group
-is finished off and the empty slots stay in shot. It was retaken for R37 — the trace is the
+is finished off and the empty slots stay in shot. It was retaken for UX-12 — the trace is the
 thing the change is about — by playing those same sixteen words and stopping the clock shot at
 the same 0:17.
 
-**The clock never counts backwards** (R34). It is a readout of whole seconds over a start time
+**The clock never counts backwards** (UX-11). It is a readout of whole seconds over a start time
 kept in milliseconds, so the first second of a grid can be arithmetically negative and once read
 `-1:-1` on a board a player had only just been dealt. Two clamps stop it, one in the model and
 one in the formatting, and _Structure_ in [architecture.md](architecture.md) says why both are
 there.
 
-**The board never spans the full width** (R22). It takes every gesture that starts on it —
+**The board never spans the full width** (UX-6). It takes every gesture that starts on it —
 `touch-action: none`, because a trace can go in any direction and the browser must not steal a
-downward one for scrolling — so on a phone a board that reached both edges left nowhere to
-scroll from. Below the two-column breakpoint the board keeps 28px of padding either side, which
-with the page's own 16px is a thumb's width of ordinary page to swipe on. The tiles came down a
-little and the gaps went up to 10px in the same change, which also helps the diagonal rule:
-more space between the tiles means more room between their hit circles. A test asserts the
-gutters are there at phone width, and that the letters did not shrink to nothing in the
-process. The layout is two columns from 900px up and one column narrower than that, with the
-board capped per grid size; no horizontal overflow at 390px, including halfway through a turn. All motion is skipped under `prefers-reduced-motion`.
+downward one for scrolling — so on a phone a board that reached both edges left nowhere to scroll
+from. Below the two-column breakpoint the board keeps 28px of padding either side, which with the
+page's own 16px is a thumb's width of ordinary page to swipe on. The tiles came down a little and
+the gaps went up to 10px in the same change, which also helps the diagonal rule: more space between
+the tiles means more room between their hit circles. A test asserts the gutters are there at phone
+width, and that the letters did not shrink to nothing in the process. The layout is two columns from
+900px up and one column narrower than that, with the board capped per grid size; no horizontal
+overflow at 390px, including halfway through a turn. All motion is skipped under
+`prefers-reduced-motion`.
 
-## Starting a grid (R47)
+## Starting a grid (UX-18)
 
 **New game** is one control. It opens a menu of the four levels, each with the sitting it deals
 as its second line, and a tick against the one the board on screen was dealt at. Choosing any of
@@ -190,7 +192,7 @@ copy of that handler is exactly the kind of thing that drifts, which is why ther
 items are `menuitemradio` with `aria-checked` rather than plain menu items, since what they
 offer is a choice among four levels rather than four unrelated commands.
 
-## Where the board stands (R48)
+## Where the board stands (UX-19)
 
 Four readings counted the same board at once: a _found_ tile saying `12/32`, a _bonus_ tile
 beside it, a scoreboard panel naming both players, and a second progress bar over the word
@@ -227,12 +229,12 @@ had truncated _Them_ to `Th…`, which names nobody.
 else — the slots, the tiles of a word landing — and grey is already what their name on a slot
 is drawn in, so the bar agrees with the list beneath it rather than asking for a hue of its
 own. Colour is not the whole of it: their segment is hatched, the way their word traced across
-your board is dashed (R42), each tile says **You** or **Them** in words, and a swatch on the
+your board is dashed (UX-15), each tile says **You** or **Them** in words, and a swatch on the
 tile matches the segment it belongs to. A player who has found nothing gets a segment of no
 width rather than a sliver that overstates them.
 
 **The board's code keeps its own row above the bar.** It is the way into sharing a board and
-into a match (R6, R32), and the three tiles beside it were three of the four things counting
+into a match (UX-2, UX-10), and the three tiles beside it were three of the four things counting
 the board, so they left and it stayed.
 
 **A finished board says so where the figures are.** The heading over the bar becomes _Grid
@@ -244,14 +246,14 @@ had and points at the list, which is where the rest of the words are.
 
 **The relay's own news has moved here too.** _Connecting_, a room that already has two players
 and a dropped socket were the scoreboard's lines. The waiting screen still carries all four
-states in full while a match is short of a player (R41); the panel has the short version, for
+states in full while a match is short of a player (PLAY-20); the panel has the short version, for
 a socket that drops after the match has started.
 
 **The spacing is the block's, not each piece's.** Nothing in it sets a margin of its own — the
 gaps between the label, the bar and the tiles are the grid's — so the rhythm holds when a
 second tile arrives mid-match. The tiles share the width of the bar, the clock taking only
 what it needs, and come down in padding and type size below 420px, where three of them sit
-across a 320px screen without wrapping. The board's own gutters are untouched (R22).
+across a 320px screen without wrapping. The board's own gutters are untouched (UX-6).
 
 The figures are the model's: `model/progress.ts` turns the game state and the match log into
 one reading — the total, each player's words, bonus words and score, and the width of each
@@ -262,13 +264,13 @@ the words to go with them. The bar carries `data-found` and `data-total`, each s
 for the same reason every tile state is an attribute — see _Structure_ in
 [architecture.md](architecture.md).
 
-## Sharing a board (R6, R45)
+## Sharing a board (UX-2, UX-17)
 
 The board's code — `medium-c28w2`, sitting with the board — is a control rather than a label.
 Clicking it sends a link that rebuilds that exact grid, which is the whole of sharing a puzzle:
 there is no second mechanism, because the code already names the board completely.
 
-**Where the device has a share sheet, the link goes into it (R45).** `navigator.share` is the
+**Where the device has a share sheet, the link goes into it (UX-17).** `navigator.share` is the
 same API on iOS Safari and on Android Chrome, and it opens the platform's own sheet, so sending
 a board by iMessage, WhatsApp or mail is one gesture rather than a copy, a switch and a paste.
 It is feature-detected and nothing else — no user-agent sniffing, no gate on touch — because
@@ -301,10 +303,10 @@ The help dialog takes a bare code typed in, because a link cannot always carry a
 an embedded context. What the code is made of, and how a grid is saved under it, are in
 _Sharing and persistence_ in [architecture.md](architecture.md).
 
-In a match the same control carries the invite and the way out (R32), which is the section that
+In a match the same control carries the invite and the way out (UX-10), which is the section that
 follows.
 
-## A match on the screen (R32, R42)
+## A match on the screen (UX-10, UX-15)
 
 The rules a match plays by are in _Two players, one board_ in [gameplay.md](gameplay.md),
 and what carries them between two devices is in _The match relay_ in
@@ -314,19 +316,19 @@ and what carries them between two devices is in _The match relay_ in
 
 **The room rides on the fragment** — `medium-c28w2/7k3qz` — so the link that shares a board is
 the link that joins the game on it, and no second sharing mechanism was needed. No room means
-no socket is opened at all: the ordinary game is the ordinary game, and R1 holds for it
+no socket is opened at all: the ordinary game is the ordinary game, and ARCH-1 holds for it
 untouched.
 
-**Starting one is a menu on the board's code** (R32), which is where somebody looks when they
+**Starting one is a menu on the board's code** (UX-10), which is where somebody looks when they
 want to play the board with another person. It began buried in the help dialog, behind a
 paragraph — which is to say it was as good as unfindable, and the first thing asked for after
 the game worked was a way in that was not. The code opens on _Share this board_ and _Start a
 match_, and in a match on _Share the invite_ and _Leave the match_ — the two sending items
-saying _Copy link_ and _Copy the invite link_ on a device with no share sheet (R45). Starting
+saying _Copy link_ and _Copy the invite link_ on a device with no share sheet (UX-17). Starting
 one sends the invite in the same gesture, because sending it is the next thing anybody wants.
 
 The URL is the controller's business, so the room lives in `useRoom` rather than in the view
-(R13). The view asking for a match must not know where that gets written, and the lint rule
+(ARCH-2). The view asking for a match must not know where that gets written, and the lint rule
 that objected to a component reaching for `window.location` was right about it.
 
 That put one trap in the way, and it is worth knowing about because it looked like the match
@@ -347,13 +349,13 @@ theirs is grey, still carrying the word, so the slot reads as closed rather than
 glance down the list says who has been getting what. Hiding the word would only make you hunt
 a slot that had already gone.
 
-### Their word playing itself out (R42)
+### Their word playing itself out (UX-15)
 
 A word of theirs used to appear as a slot quietly filling in at the side of the screen, which
 is the least you can do with it. Instead it **walks the grid**: the tiles light one after another
 along the route the word takes, with the joining line drawn between them, and then the board
 takes it back and the word is theirs on the list. It is the same motion as a revealed word
-(R8) and the same timings — 130ms a letter after a 120ms beat, then 700ms of it sitting
+(PLAY-4) and the same timings — 130ms a letter after a 120ms beat, then 700ms of it sitting
 there — because the point is that it reads as a word being swiped in, rather than as a
 notification.
 
@@ -403,20 +405,20 @@ right as it stands: the tile counts, the fade and the help tiers all ask what is
 board, and on a shared board that is the union. Ownership is the parallel map the word list and
 the status panel's segments consult, and nothing else.
 
-### The waiting screen (R41)
+### The waiting screen (PLAY-20)
 
 A match keeps its grid out of sight until the second player joins, and there is nothing of the
 board to draw while it does (see _The wait for the other player_ in [gameplay.md](gameplay.md)).
 **What the waiting player gets instead** is the invite link, big and selectable, with the button
 that sends it beside it — **Share** where there is a sheet to share into and **Copy** where
-there is not (R45). That screen is exactly where somebody needs it, since sending the link is
+there is not (UX-17). That screen is exactly where somebody needs it, since sending the link is
 the only thing that ends the wait. Under it is the way out: _Play this board on your own_ drops
 the room
 through `useRoom.leave` and hands them the grid that was dealt, so a player nobody turns up for is
 not stuck. The same screen carries the connecting, room-full and disconnected cases, because all
 four are "you cannot play yet" and the difference is one line of copy.
 
-### Counting a match in (R49)
+### Counting a match in (PLAY-22)
 
 Where the board goes, for the five seconds a match counts itself in, there is one numeral. It
 is set in the display face at `clamp(88px, 26vw, 128px)` — the largest type anywhere in the

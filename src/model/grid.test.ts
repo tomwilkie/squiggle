@@ -28,7 +28,7 @@ describe('laying a word along a walk', () => {
   });
 });
 
-describe('turning the board (R7)', () => {
+describe('turning the board (UX-3)', () => {
   it('shows the puzzle as it is when the board has not been turned', () => {
     for (const size of SIZES) {
       for (let display = 0; display < size * size; display++) {

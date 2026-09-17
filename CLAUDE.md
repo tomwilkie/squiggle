@@ -30,10 +30,11 @@ Put the edit in the one document the decision belongs to:
 map does, which is rarely. In particular:
 
 - **New requirement or feedback** → add a row to the requirements table _of that one document_,
-  with a new source tag (`F28`, `F29`, …) and the next free `R` number, and cite that tag where
-  the prose explains how it is met. Do not renumber existing rows; they are referenced from the
-  prose, from commit messages and from the issues they came from. Cite a requirement that lives
-  in another document by its tag rather than copying its row.
+  with a new source tag (`F37`, `F38`, …) and the next free number under that document's own
+  prefix — `ARCH-`, `PLAY-`, `UX-` or `WF-` — and cite that tag where the prose explains how it
+  is met. Do not renumber existing rows; they are referenced from the prose, from commit
+  messages and from the issues they came from. Cite a requirement that lives in another document
+  by its tag rather than copying its row.
 - **Changed tuning** — difficulty table, dictionary ceilings, word counts, timings — → update
   the figures, and re-measure rather than guessing. Numbers in these documents are meant to be
   real.
@@ -71,8 +72,12 @@ is what fixes that; these rules are what keep it fixed.
   difficulty bands, the dictionary sizes, animation timings, bundle sizes, the coverage numbers
   and the date they were taken. Those move when behaviour moves, which is when somebody reads
   them anyway.
-- **`R` numbers are a shared registry.** If two branches in flight take the same one, whichever
-  lands second moves to the next free number and updates its own citations.
+- **Requirement numbers are per document, and the prefix is not decoration.** `PLAY-7` is the
+  seventh row of gameplay.md and belongs nowhere else, which is what stops a branch changing the
+  grid and a branch changing the deploy from reaching for the same number. Two branches adding
+  to the _same_ document still can: whichever lands second moves to the next free number and
+  updates its own citations. Source tags (`F1` onwards) stay one sequence across all four,
+  because a round of feedback is an event rather than a document.
 - **Append where appending reads as well as inserting.** Two branches adding to the end of a
   list do not conflict; two rewriting the same paragraph do.
 
@@ -152,7 +157,7 @@ pushed branch nobody has been shown is an unfinished change.
   webServer command when something already answers on the port, and that command is
   `npm run build && npm run preview` — so a preview left running means the suite is run against
   a build it did not make. Across worktrees that is another branch's build, and the run is
-  noise either way it lands. Reuse is off, and each checkout derives its own ports (R50).
+  noise either way it lands. Reuse is off, and each checkout derives its own ports (WF-7).
 - **`manualChunks` is order-sensitive:** definitions must be matched before `src/data/`, or the
   3 MB gloss table gets swept into the eagerly loaded dictionary chunk.
 - **The generated data modules are TypeScript, not JSON**, and are string literals rather than

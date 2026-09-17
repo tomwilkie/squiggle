@@ -9,7 +9,7 @@ export const MIN_WORD_LENGTH = 4;
 export const MAX_REVEAL_LENGTH = 6;
 /**
  * How long a match holds its board back when it starts and when a pause lifts,
- * so both players are looking at the screen before either can play (R49).
+ * so both players are looking at the screen before either can play (PLAY-22).
  */
 export const COUNTDOWN_MS = 5000;
 export const COUNTDOWN_SECONDS = COUNTDOWN_MS / 1000;
@@ -21,7 +21,7 @@ export type SubmitOutcome =
   | 'bonus'
   /** A word, and on the grid, but too rare for the list. */
   | 'notListed'
-  /** In a match: right, but the other player reached it first (R30). */
+  /** In a match: right, but the other player reached it first (PLAY-16). */
   | 'taken'
   | 'duplicate'
   | 'tooShort'
@@ -44,7 +44,7 @@ export interface GameState {
   readonly given: ReadonlySet<string>;
   /**
    * Words found while the list was already showing how each remaining word
-   * opens, which is worth half (R46). Stamped as each find lands, because by
+   * opens, which is worth half (PLAY-21). Stamped as each find lands, because by
    * the time a grid is scored the openings are showing for every word and
    * there is nothing left to read the answer off.
    */
@@ -59,7 +59,7 @@ export interface GameState {
   /** When the clock was last started, or null if it is stopped. */
   readonly runningSince: number | null;
   /**
-   * When the match was paused, or null when play is running (R40). The clock
+   * When the match was paused, or null when play is running (PLAY-19). The clock
    * reads to this moment rather than to now, so paused time counts against
    * neither player, and nothing that changes the game is accepted while it is
    * set.
@@ -67,7 +67,7 @@ export interface GameState {
   readonly pausedSince: number | null;
   /**
    * When the countdown a match opens behind runs out, or null when there is
-   * none (R49). Those seconds are nobody's either: the clock reads to this
+   * none (PLAY-22). Those seconds are nobody's either: the clock reads to this
    * moment rather than to now while it lasts, the way a pause reads to its
    * start, and the clock begins here rather than where the board was dealt.
    */
@@ -86,7 +86,7 @@ export type GameAction =
   /**
    * A find the relay has confirmed, which is the only way a word lands in a
    * match: a submission is sent and nothing commits until the one order says
-   * whose it is, so a word is never taken back off the screen (R30).
+   * whose it is, so a word is never taken back off the screen (PLAY-16).
    */
   | {
       readonly type: 'claimed';
@@ -102,10 +102,10 @@ export type GameAction =
   /**
    * Whether the clock should be running. A match's board is hidden until the
    * second player arrives, and a clock that ran while nobody could see the
-   * letters would be wrong for both of them (R41). Idempotent on purpose, so
+   * letters would be wrong for both of them (PLAY-20). Idempotent on purpose, so
    * the caller can say what it wants rather than track what it last said.
    *
-   * `countdown` says whether a board that is starting opens behind one (R49):
+   * `countdown` says whether a board that is starting opens behind one (PLAY-22):
    * a match does, and a solo grid has nobody to be fair to and starts at once.
    */
   | {
@@ -116,7 +116,7 @@ export type GameAction =
     }
   /**
    * The relay's word on a pause, which is the only thing that starts or ends
-   * one: both screens hide and come back on the same message (R40). `now` is
+   * one: both screens hide and come back on the same message (PLAY-19). `now` is
    * when the pause began *by this device's clock* — a player who rejoins
    * mid-pause is told how long it has run and counts back from that.
    */
@@ -261,14 +261,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         cells: action.cells ?? [],
       };
       // Both players' finds go into the one set, because every selector on a
-      // shared board asks what is *left* on it (R30).
+      // shared board asks what is *left* on it (PLAY-16).
       if (listed) {
         const given =
           action.mine && action.aid.asked === 'given'
             ? new Set(state.given).add(action.word)
             : state.given;
         // The relay's stamp is the authority on whether the openings were
-        // showing, so both boards record the same find the same way (R46).
+        // showing, so both boards record the same find the same way (PLAY-21).
         return settle(
           {
             ...state,
@@ -303,7 +303,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (action.running) {
         if (state.runningSince !== null) return state;
         /* A match's board arrives behind a countdown, and the clock starts
-           when that runs out rather than when the board is dealt (R49). */
+           when that runs out rather than when the board is dealt (PLAY-22). */
         const until = action.countdown ? action.now + COUNTDOWN_MS : null;
         return { ...state, runningSince: until ?? action.now, countdownUntil: until };
       }
@@ -334,7 +334,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (state.status !== 'playing' || state.pausedSince !== null) return state;
       /* A pause called mid-countdown cancels it: the board comes back behind
          a fresh one when the pause lifts, not behind the remains of this one
-         (R49). */
+         (PLAY-22). */
       return { ...state, pausedSince: action.now, countdownUntil: null };
     }
 
@@ -342,7 +342,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (state.pausedSince === null) return state;
       /* The clock picks up where it stopped: the start is pushed forward by
          however long the pause lasted and by the countdown the board comes
-         back behind, so the seconds in between are nobody's (R49).
+         back behind, so the seconds in between are nobody's (PLAY-22).
          Never past the end of that countdown, which is what a player rejoining
          mid-pause needs — their clock started after the pause did, so the
          shift would otherwise land further in the future and stall them for
@@ -391,9 +391,9 @@ export function foundCount(state: GameState): number {
 export function elapsedSeconds(state: GameState, now: number): number {
   if (state.runningSince === null) return state.elapsed;
   // A pause freezes the face where it stood: the reading is taken at the
-  // moment the pause began, so the wait costs neither player (R40). A
+  // moment the pause began, so the wait costs neither player (PLAY-19). A
   // countdown freezes it the same way, at the moment it runs out — which is
-  // where the clock starts from, so the face holds still through it (R49).
+  // where the clock starts from, so the face holds still through it (PLAY-22).
   const at =
     state.pausedSince ??
     (state.countdownUntil !== null && now < state.countdownUntil ? state.countdownUntil : now);
@@ -405,7 +405,7 @@ export function elapsedSeconds(state: GameState, now: number): number {
 
 /**
  * Seconds still to run on the countdown, or 0 when the board is there to play
- * (R49).
+ * (PLAY-22).
  *
  * The ceiling is what makes it read 5 the instant it starts and 1 through the
  * last second of it; the cap keeps a device whose clock jumps backwards from

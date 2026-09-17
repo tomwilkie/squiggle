@@ -1,9 +1,9 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
 
-  // The match relay, on a Worker of its own (R30). It is separate from the
+  // The match relay, on a Worker of its own (PLAY-16). It is separate from the
   // site for one reason: Cloudflare does not generate preview URLs for a
-  // Worker that implements a Durable Object, and the site needs them (R24).
+  // Worker that implements a Durable Object, and the site needs them (WF-1).
   // Being separate also means the site deploys on every merge while this
   // deploys only when it changes.
   "name": "squiggle-relay",

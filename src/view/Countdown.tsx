@@ -6,7 +6,7 @@ interface Props {
 }
 
 /**
- * What stands where the board goes while a match counts itself in (R49).
+ * What stands where the board goes while a match counts itself in (PLAY-22).
  *
  * Like the waiting screen and the pause panel, this is rendered *instead of*
  * the board rather than over it: there are no letters in the page to read out

@@ -13,7 +13,7 @@ const COUNTDOWN_TICK_MS = 200;
 
 /**
  * Seconds left of the countdown a match opens behind, or 0 when there is none
- * (R49).
+ * (PLAY-22).
  *
  * The countdown is the model's — `countdownUntil` is a moment in the game
  * state, so a reload or a pause lands wherever that says. This is only the
