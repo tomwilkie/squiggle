@@ -46,7 +46,7 @@ describe('saved progress', () => {
   });
 
   /**
-   * Hints were taken out (PLAY-23), and a player mid-grid when that shipped has
+   * Hints were taken out (PLAY-24), and a player mid-grid when that shipped has
    * a snapshot on disk carrying `hints` and `hinted`. The fields are ignored
    * rather than rejected: the board comes back with the words that were found
    * on it, which is what the player left.

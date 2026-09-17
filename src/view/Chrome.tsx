@@ -308,6 +308,9 @@ export function Readout({ word, note, tone }: ReadoutProps) {
 
 interface ActionsProps {
   readonly canReveal: boolean;
+  /** True when this grid's one reveal has been used, so the button can say so
+      rather than read as broken (PLAY-23). */
+  readonly revealSpent: boolean;
   readonly over: boolean;
   /** In a match there is a Pause; on your own there is nothing to pause (PLAY-19). */
   readonly canPause: boolean;
@@ -319,6 +322,7 @@ interface ActionsProps {
 
 export function Actions({
   canReveal,
+  revealSpent,
   over,
   canPause,
   onTurn,
@@ -347,7 +351,11 @@ export function Actions({
         id="reveal-button"
         className="btn"
         disabled={!canReveal}
-        title="Trace out one word you have not found, six letters or fewer"
+        title={
+          revealSpent
+            ? 'You have had your one reveal on this grid'
+            : 'Trace out one word you have not found, six letters or fewer — one to a grid'
+        }
         onClick={onReveal}
       >
         Reveal a word

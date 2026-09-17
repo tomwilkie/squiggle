@@ -197,7 +197,7 @@ describe('nothing counts twice (F20)', () => {
 });
 
 /**
- * Hints are gone (PLAY-23), so nothing on this side stamps a find `hinted` any
+ * Hints are gone (PLAY-24), so nothing on this side stamps a find `hinted` any
  * more. A claim already in a room when the removal shipped still can, so the
  * rule it was scored under has to keep working — read off the stamp the claim
  * carries rather than off any state.

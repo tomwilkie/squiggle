@@ -23,7 +23,9 @@
 
   --font-ui:
     'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  /* The wordmark's alone: the only serif on the screen (UX-20). */
   --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  /* The word chips and the grid code, where the dotted masks have to line up. */
   --font-slot: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 
   --shadow: 0 1px 2px rgb(20 30 35 / 8%), 0 6px 16px rgb(20 30 35 / 5%);

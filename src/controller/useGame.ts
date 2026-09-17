@@ -7,6 +7,7 @@ import {
   gameReducer,
   help,
   restoreGame,
+  revealSpent,
   revealableWords,
   toSnapshot,
   type GameAction,
@@ -270,6 +271,12 @@ export function useGame(
     if (!state) return null;
     // Nothing is revealed into a pause either (PLAY-19).
     if (state.pausedSince !== null) return null;
+    // A grid gives one word away, and the button says so once it is gone
+    // (PLAY-23).
+    if (revealSpent(state)) {
+      announceRef.current('You have had your one reveal on this grid');
+      return null;
+    }
     const pool = revealableWords(state);
     if (!pool.length) {
       announceRef.current('No short words left to reveal');

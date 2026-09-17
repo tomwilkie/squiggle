@@ -12,7 +12,7 @@ export type WordKind = 'listed' | 'bonus';
 
 /**
  * Help a player asked for: a reveal voids a word. `hinted`, which halved one,
- * outlives the mechanic it named (PLAY-23) — a claim sent by a build that still
+ * outlives the mechanic it named (PLAY-24) — a claim sent by a build that still
  * had hints has to stay readable, or a match in flight across a deploy drops
  * the other player's finds on the floor.
  */

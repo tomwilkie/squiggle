@@ -32,6 +32,7 @@ how the numbering works.
 | UX-17 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
 | UX-18 | One _New game_ control: a menu of every difficulty, with the one being played ticked, replacing the separate selector | F32    |
 | UX-19 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
+| UX-20 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                   | F37    |
 
 ## Input
 
@@ -78,12 +79,30 @@ within a degree of upright while the stage passes 45°.
 
 ## Presentation
 
-Newsreader for the wordmark over an Archivo UI on cool newsprint. Navy is for anything you
+Newsreader for the wordmark over an Archivo UI on cool newsprint (UX-20). Navy is for anything you
 operate, so the other hues stay meaningful: green found, violet bonus, amber both the live
 trace and a word that does not count, red a word you got wrong. The other player's word
 playing itself out across the board is grey and dashed rather than a hue of their own (UX-15) —
 see _Their word playing itself out_. Both themes are defined token-first, covering all three
 viewer states (explicit light, explicit dark, and the unstamped system default).
+
+**The serif dresses the wordmark and nothing else (UX-20).** It had spread to the status head of
+a finished board, the countdown, the waiting screen, the paused board and the help dialog's
+heading, so the screen carried two voices where it wanted one and the serif had stopped saying
+anything by being everywhere. Each of those takes `--font-ui` now, and `--font-display` is left
+defining one rule, with a comment beside the token saying which. **The word chips and the grid
+code keep the monospace `--font-slot`, and that is a decision rather than a leftover**: a slot
+prints a word still to be found as a dotted mask, and the dots line up under a fixed-width face
+alone. The web font request asks for the weights the styles use and no others — Newsreader at 600
+for the wordmark, Archivo at 400, 600 and 700.
+
+Two browser specs hold it there. One sweeps every style rule the document carries and requires
+each selector naming `--font-display` to be one the wordmark itself matches, which covers the
+countdown, the waiting screen and the paused board without driving a match to put them on screen.
+The other reads the resolved `font-family` off the help dialog's heading, a finished board's
+announcement and a word chip, asserting the stack rather than the face, because `loadWebFonts`
+attaches the stylesheet after first paint. Both were run against the rules before they changed,
+and the sweep named every one of them.
 
 **Amber is for a word that does not count; red is for a word you got wrong (UX-16).** Every
 outcome that did not score flashed the tiles red, which put a word you had already found, a

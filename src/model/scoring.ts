@@ -66,7 +66,7 @@ export function aidNow(state: GameState, word: string): Aid {
   return { asked: askedFor(state, word), opened: help(state).opens };
 }
 
-/* Nothing here stamps a find `hinted` any more (PLAY-23). The value survives in
+/* Nothing here stamps a find `hinted` any more (PLAY-24). The value survives in
    the protocol, and `findValue` still halves for it, so a claim already in a
    room when the removal shipped keeps the score it was sent with. */
 function askedFor(state: GameState, word: string): AskedHelp {
@@ -85,7 +85,7 @@ export function findValue(kind: ScoredWord['kind'], word: string, aid: Aid): num
   // a penalty, not a forfeit. A four-letter word is too cheap to halve and
   // comes out unscathed either way. The two stack, so a word stamped `hinted`
   // by a build that still had hints and found after the openings showed is
-  // worth a quarter (PLAY-21, PLAY-23).
+  // worth a quarter (PLAY-21, PLAY-24).
   if (aid.opened) points = Math.ceil(points / 2);
   if (aid.asked === 'hinted') points = Math.ceil(points / 2);
   return points;
