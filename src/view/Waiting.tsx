@@ -9,13 +9,7 @@ interface Props {
   readonly onLeave: () => void;
 }
 
-/**
- * What the player who started a match sees until the other one arrives (R36).
- *
- * The board is not rendered behind this — there is nothing to cover, and
- * nothing to read out of the DOM. What there is instead is the link, because
- * waiting for somebody is exactly the moment you need to send it to them.
- */
+/** All four cases are "you cannot play yet"; the difference is one line of copy. */
 const COPY: Record<MatchStatus, { readonly heading: string; readonly note: string }> = {
   joining: {
     heading: 'Connecting…',
@@ -35,6 +29,13 @@ const COPY: Record<MatchStatus, { readonly heading: string; readonly note: strin
   },
 };
 
+/**
+ * What the player who started a match sees until the other one arrives (R36).
+ *
+ * The board is not rendered behind this — there is nothing to cover, and
+ * nothing to read out of the DOM. What there is instead is the link, because
+ * waiting for somebody is exactly the moment you need to send it to them.
+ */
 export function Waiting({ status, url, onCopy, onLeave }: Props) {
   const { heading, note } = COPY[status];
 

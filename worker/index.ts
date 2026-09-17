@@ -108,16 +108,17 @@ export class Room implements DurableObject {
     const since = Number(url.searchParams.get('since') ?? '0');
     const from = Number.isFinite(since) && since > 0 ? since : 0;
 
-    const pair = new WebSocketPair();
-    this.ctx.acceptWebSocket(pair[1], [player]);
+    // The client end goes back in the 101; the server end stays here.
+    const { 0: client, 1: server } = new WebSocketPair();
+    this.ctx.acceptWebSocket(server, [player]);
 
     // One player, one socket: a reconnect replaces the old one rather than
     // leaving it to be written to for ever.
     for (const old of this.ctx.getWebSockets(player)) {
-      if (old !== pair[1]) old.close(1000, 'replaced by a newer connection');
+      if (old !== server) old.close(1000, 'replaced by a newer connection');
     }
 
-    send(pair[1], {
+    send(server, {
       type: 'welcome',
       you: player,
       players: this.players,
@@ -126,9 +127,9 @@ export class Room implements DurableObject {
       // the same pause: whose it is, and how long it has run (R36).
       pause: this.pauseState(Date.now()),
     });
-    this.broadcast({ type: 'players', players: this.players }, pair[1]);
+    this.broadcast({ type: 'players', players: this.players }, server);
 
-    return new Response(null, { status: 101, webSocket: pair[0] });
+    return new Response(null, { status: 101, webSocket: client });
   }
 
   async webSocketMessage(ws: WebSocket, raw: ArrayBuffer | string): Promise<void> {

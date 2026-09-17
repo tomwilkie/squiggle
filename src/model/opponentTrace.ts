@@ -95,8 +95,8 @@ export function takeEvents(
  */
 function coalesce(held: readonly OpponentPlay[], lit: number): readonly OpponentPlay[] {
   if (held.length <= MAX_HELD) return held;
-  if (lit === 0) return held.slice(held.length - MAX_HELD);
-  return [held[0], ...held.slice(held.length - (MAX_HELD - 1))];
+  if (lit === 0) return held.slice(-MAX_HELD);
+  return [held[0], ...held.slice(-(MAX_HELD - 1))];
 }
 
 /**
