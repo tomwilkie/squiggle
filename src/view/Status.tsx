@@ -37,7 +37,7 @@ export function Status({
   const { found, total, shares } = progress;
   const note = matchStatus ? SOCKET_NOTES[matchStatus] : undefined;
   /* A cleared match ends on the scores, so it ends on a verdict rather than a
-     note (UX-20). Giving up is not one: it stops your own board and leaves the
+     note (UX-21). Giving up is not one: it stops your own board and leaves the
      other player on theirs, so there is nobody to declare. */
   const result = outcome === 'cleared' ? standing(progress) : null;
 
@@ -185,13 +185,13 @@ function Tally({
 }
 
 /**
- * Who won a match, in the place the figures already are (UX-20).
+ * Who won a match, in the place the figures already are (UX-21).
  *
  * The line that said it was set in the same 13px as the socket note above it,
  * and two players who had just raced each other had to read it to find out how
  * it went. It is the one thing either of them wants at that moment, so it takes
- * the display face and the width of the panel, and the winner is the first
- * thing in it. `data-result` is what the colour is drawn from, and what an e2e
+ * the width of the panel and the largest type in it, and the winner is the
+ * first thing in it. `data-result` is what the colour is drawn from, and what an e2e
  * test holds, since the class names are hashed.
  *
  * The words carry the result on their own: the colour agrees with them and
@@ -248,7 +248,7 @@ function detail(
 /**
  * What a finished board says, now that the end-of-game card has gone with the
  * rest of the repetition: what the board cost you. A cleared match answers a
- * different question — who won — and `Winner` takes that one (UX-20).
+ * different question — who won — and `Winner` takes that one (UX-21).
  */
 function finishNote(
   reading: Progress,

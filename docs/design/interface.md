@@ -32,7 +32,8 @@ how the numbering works.
 | UX-17 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
 | UX-18 | One _New game_ control: a menu of every difficulty, with the one being played ticked, replacing the separate selector | F32    |
 | UX-19 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
-| UX-20 | When a match finishes, make it clear who won                                                                          | F37    |
+| UX-20 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                   | F37    |
+| UX-21 | When a match finishes, make it clear who won                                                                          | F37    |
 
 ## Input
 
@@ -79,12 +80,30 @@ within a degree of upright while the stage passes 45°.
 
 ## Presentation
 
-Newsreader for the wordmark over an Archivo UI on cool newsprint. Navy is for anything you
+Newsreader for the wordmark over an Archivo UI on cool newsprint (UX-20). Navy is for anything you
 operate, so the other hues stay meaningful: green found, violet bonus, amber both the live
 trace and a word that does not count, red a word you got wrong. The other player's word
 playing itself out across the board is grey and dashed rather than a hue of their own (UX-15) —
 see _Their word playing itself out_. Both themes are defined token-first, covering all three
 viewer states (explicit light, explicit dark, and the unstamped system default).
+
+**The serif dresses the wordmark and nothing else (UX-20).** It had spread to the status head of
+a finished board, the countdown, the waiting screen, the paused board and the help dialog's
+heading, so the screen carried two voices where it wanted one and the serif had stopped saying
+anything by being everywhere. Each of those takes `--font-ui` now, and `--font-display` is left
+defining one rule, with a comment beside the token saying which. **The word chips and the grid
+code keep the monospace `--font-slot`, and that is a decision rather than a leftover**: a slot
+prints a word still to be found as a dotted mask, and the dots line up under a fixed-width face
+alone. The web font request asks for the weights the styles use and no others — Newsreader at 600
+for the wordmark, Archivo at 400, 600 and 700.
+
+Two browser specs hold it there. One sweeps every style rule the document carries and requires
+each selector naming `--font-display` to be one the wordmark itself matches, which covers the
+countdown, the waiting screen and the paused board without driving a match to put them on screen.
+The other reads the resolved `font-family` off the help dialog's heading, a finished board's
+announcement and a word chip, asserting the stack rather than the face, because `loadWebFonts`
+attaches the stylesheet after first paint. Both were run against the rules before they changed,
+and the sweep named every one of them.
 
 **Amber is for a word that does not count; red is for a word you got wrong (UX-16).** Every
 outcome that did not score flashed the tiles red, which put a word you had already found, a
@@ -251,7 +270,7 @@ cleared_ or _Grid revealed_, in the display face, and a line under the tiles say
 cost: on your own, every word and the time it took, with any hints and revealed words and
 bonus words named. Giving up says how many you had and points at the list, which is where the
 rest of the words are. A match ends on the scores instead, so it ends on a banner naming the
-winner rather than a line — see _Who won_ (UX-20).
+winner rather than a line — see _Who won_ (UX-21).
 
 **The relay's own news has moved here too.** _Connecting_, a room that already has two players
 and a dropped socket were the scoreboard's lines. The waiting screen still carries all four
@@ -457,13 +476,21 @@ names are hashed and the browser specs need something stable to hold — the sam
 tiles carry their state as `data-` attributes. The countdown itself, what it is for and what it
 hides while it runs, is _Counting a match in_ in [gameplay.md](gameplay.md).
 
-### Who won (UX-20)
+### Who won (UX-21)
 
 A cleared match ended in the same 13px as the socket note above it: `You win, 12 points to 9,
 in 04:31.` Everything either player wanted was in that sentence, and both of them had to go
-looking for it. So the standing takes the panel's full width and the display face the finished
-heading is set in, with the winner as the first thing in it — **You win**, **They win** or
-**A draw** — and the two scores and the time in the small line under it.
+looking for it. So the standing takes the panel's full width, with the winner as the first
+thing in it — **You win**, **They win** or **A draw** — and the two scores and the time in the
+small line under it.
+
+**Size, weight and colour make it, not a second face.** The verdict was drafted in the serif,
+which the wordmark has since been given sole use of (UX-20); that reversal took away the
+sharpest thing marking the banner off from the panel around it, and the other three are what
+put the prominence back. It is 28px against the status head's 22px — a point more than the
+serif it replaced — in the heaviest weight the page loads, tracked in at -0.015em the way the
+wordmark is. On a 320px screen it gives up three of those points and is still the largest type
+in the panel, which is the whole of what the banner was for.
 
 **The words carry the result and the colour repeats them.** Green for a win and red for a loss
 are what found and wrong mean everywhere else on the screen, and a draw takes the grey that

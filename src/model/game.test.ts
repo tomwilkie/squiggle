@@ -4,6 +4,7 @@ import {
   COUNTDOWN_SECONDS,
   bonusSlots,
   canHint,
+  canReveal,
   countdownLeft,
   createGame,
   elapsedSeconds,
@@ -12,6 +13,7 @@ import {
   help,
   restoreGame,
   revealableWords,
+  revealSpent,
   slotFor,
   slotGroups,
   tileInfo,
@@ -213,6 +215,26 @@ describe('help you ask for', () => {
     expect(slotFor(next, word).kind).toBe('given');
   });
 
+  it('hands over one word a grid, and refuses a second (PLAY-23)', () => {
+    const first = revealableWords(state)[0];
+    const once = gameReducer(state, { type: 'reveal', word: first, now: T0 });
+    expect(revealSpent(once)).toBe(true);
+    const second = revealableWords(once)[0];
+    expect(second).toBeTruthy();
+    const twice = gameReducer(once, { type: 'reveal', word: second, now: T0 + 1000 });
+    expect(twice).toBe(once);
+    expect([...twice.given]).toEqual([first]);
+    expect(foundCount(twice)).toBe(1);
+  });
+
+  it('offers a reveal until one is used, and not after (PLAY-23)', () => {
+    expect(revealSpent(state)).toBe(false);
+    expect(canReveal(state)).toBe(true);
+    const word = revealableWords(state)[0];
+    expect(canReveal(gameReducer(state, { type: 'reveal', word, now: T0 }))).toBe(false);
+    expect(canReveal(gameReducer(state, { type: 'giveUp', now: T0 }))).toBe(false);
+  });
+
   it('offers a hint while there is a word left, and not once the grid is over', () => {
     expect(canHint(state)).toBe(true);
     expect(canHint(gameReducer(state, { type: 'giveUp', now: T0 }))).toBe(false);
@@ -354,6 +376,8 @@ describe('snapshots', () => {
     const restored = restoreGame(puzzle, toSnapshot(revealed, T0), T0);
     expect([...restored.given]).toEqual([word]);
     expect(slotFor(restored, word).kind).toBe('given');
+    // A reload does not hand back the one reveal a grid gets (PLAY-23).
+    expect(canReveal(restored)).toBe(false);
   });
 
   it('remember that a grid was given up on', () => {

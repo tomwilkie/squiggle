@@ -368,7 +368,7 @@ test('counts the board back in when a pause is lifted', async ({ browser }) => {
 });
 
 /* A cleared match says who won where the figures already are, in type nobody
-   can miss and in words rather than colour alone (UX-20). The last word lands
+   can miss and in words rather than colour alone (UX-21). The last word lands
    through the relay, so both boards finish on the same claim and each reads its
    own side of the one result. */
 test('names the winner on both screens when the grid is cleared', async ({ browser }) => {
