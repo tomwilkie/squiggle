@@ -119,10 +119,6 @@ export function Controls({ difficulty, theme, onChoose, onNewGrid, onHelp }: Con
 }
 
 interface StatBarProps {
-  readonly found: number;
-  readonly total: number;
-  readonly bonus: number;
-  readonly clock: string;
   readonly code: string;
   readonly inMatch: boolean;
   /** Whether this browser has a share sheet, so the menu can say so (R45). */
@@ -132,11 +128,15 @@ interface StatBarProps {
   readonly onLeaveMatch: () => void;
 }
 
+/**
+ * The board's code, and nothing else.
+ *
+ * The found, bonus and time tiles that stood beside it were three of the four
+ * places the screen was counting the same board, so they went into the status
+ * panel with the rest (R48). The code stays where it has always been: it is
+ * the way into sharing a board and into a match, and it is looked for here.
+ */
 export function StatBar({
-  found,
-  total,
-  bonus,
-  clock,
   code,
   inMatch,
   sharing,
@@ -147,20 +147,6 @@ export function StatBar({
   const label = `${code.slice(0, 1).toUpperCase()}-${code.split('-')[1]}`;
   return (
     <div className={styles.stats}>
-      <div className={styles.stat}>
-        <b id="stat-found">
-          {found}/{total}
-        </b>
-        <small>found</small>
-      </div>
-      <div className={`${styles.stat} ${styles.bonusStat}`}>
-        <b id="stat-bonus">{bonus}</b>
-        <small>bonus</small>
-      </div>
-      <div className={styles.stat}>
-        <b id="stat-time">{clock}</b>
-        <small>time</small>
-      </div>
       <ShareMenu
         label={label}
         inMatch={inMatch}

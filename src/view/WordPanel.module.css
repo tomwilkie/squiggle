@@ -3,39 +3,10 @@
   gap: 16px;
 }
 
-.progressHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-
-.progressHead h2 {
+.listHead {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-}
-
-.progressHead span {
-  font-size: 13px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.bar {
-  height: 8px;
-  border-radius: 99px;
-  background: var(--sunk);
-  overflow: hidden;
-}
-
-.bar i {
-  display: block;
-  height: 100%;
-  background: var(--good);
-  border-radius: 99px;
-  transition: width 0.25s ease;
 }
 
 .ladder {
@@ -201,38 +172,4 @@
 
 .dismiss:hover {
   color: var(--ink);
-}
-
-.endcard {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--good);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  box-shadow: var(--shadow);
-}
-
-.endcard h2 {
-  margin: 0 0 4px;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 22px;
-}
-
-.endcard p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-/* Two classes, so this out-specifies the `.endcard p` margin above. */
-.endcard .score {
-  margin-top: 8px;
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
-}
-
-.score b {
-  color: var(--ink);
-  font-size: 16px;
 }

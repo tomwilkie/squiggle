@@ -156,10 +156,6 @@
   letter-spacing: 0.07em;
 }
 
-.bonusStat b {
-  color: var(--bonus);
-}
-
 .shareStat {
   color: var(--ink);
   cursor: pointer;
