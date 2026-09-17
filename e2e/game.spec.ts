@@ -392,29 +392,110 @@ test.describe('help', () => {
   });
 });
 
+/** A word on this grid that WordNet has a gloss for: not every word has one. */
+async function definedWord(puzzle: { required: readonly string[] }): Promise<string> {
+  const { define } = await import('../src/model/definitions');
+  const word = puzzle.required.find((candidate) => define(candidate) !== null);
+  expect(word, 'a defined word on this grid').toBeTruthy();
+  return word ?? '';
+}
+
+/** Does the dialog sit over any square of the grid it has just traced on? */
+function coversTheBoard(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const dialog = document.querySelector('#definition');
+    if (!dialog) return false;
+    const over = dialog.getBoundingClientRect();
+    return [...document.querySelectorAll('[data-cell]')].some((tile) => {
+      const square = tile.getBoundingClientRect();
+      return (
+        square.left < over.right &&
+        square.right > over.left &&
+        square.top < over.bottom &&
+        square.bottom > over.top
+      );
+    });
+  });
+}
+
 test.describe('definitions', () => {
-  test('a word you have found says what it means, and where it was', async ({ page }) => {
+  test('a word you have found says what it means, in a dialog clear of the board', async ({
+    page,
+  }) => {
     const game = new GamePage(page);
     const puzzle = await game.open('easy', 7);
-
-    // Not every word is in WordNet, so take one that is.
-    const { define } = await import('../src/model/definitions');
-    const word = puzzle.required.find((candidate) => define(candidate) !== null);
-    expect(word, 'a defined word on this grid').toBeTruthy();
+    const word = await definedWord(puzzle);
     if (!word) return;
+    const { define } = await import('../src/model/definitions');
     const meaning = define(word);
 
     await game.type(word);
     await page.locator('[data-slot="found"]').first().click();
 
-    const card = page.locator('#definition');
-    await expect(card).toContainText(word);
-    await expect(card).toContainText(meaning?.text.replace(/…$/, '') ?? '');
-    await expect(card).toContainText(meaning?.partOfSpeech ?? '');
+    const dialog = page.getByRole('dialog', { name: `What ${word} means` });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(word);
+    await expect(dialog).toContainText(meaning?.text.replace(/…$/, '') ?? '');
+    await expect(dialog).toContainText(meaning?.partOfSpeech ?? '');
     expect(await game.lit()).toBeGreaterThan(0); // traced on the board as well
 
+    /* The click that opens it draws the word across the grid, so the dialog
+       must leave the grid alone (UX-23). */
+    await page.locator('[data-cell]').first().scrollIntoViewIfNeeded();
+    expect(await coversTheBoard(page)).toBe(false);
+
     await page.click('#definition button');
-    await expect(card).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('the dismiss, Escape and a click elsewhere all put it away', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('easy', 7);
+    const word = await definedWord(puzzle);
+    if (!word) return;
+
+    await game.type(word);
+    const slot = page.locator('[data-slot="found"]').first();
+    const dialog = page.getByRole('dialog', { name: `What ${word} means` });
+
+    await slot.click();
+    await expect(dialog).toBeVisible();
+    await page.locator('h1').click();
+    await expect(dialog).toHaveCount(0);
+
+    await slot.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('typing stays live, and Escape does one thing at a time', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('easy', 7);
+    const word = await definedWord(puzzle);
+    if (!word) return;
+
+    await game.type(word);
+    await page.locator('[data-slot="found"]').first().click();
+    const dialog = page.getByRole('dialog', { name: `What ${word} means` });
+    await expect(dialog).toBeVisible();
+
+    // Wait out the trace the click drew, so the readout is the typing's own.
+    await expect.poll(() => game.lit(), { timeout: 5000 }).toBe(0);
+    await page.keyboard.press('q');
+    await expect(game.word).toHaveText('Q');
+    await expect(dialog).toBeVisible();
+
+    // The first Escape is the dialog's; the word being typed survives it.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(game.word).toHaveText('Q');
+
+    /* With the dialog gone, Escape is the board's again. The readout falls
+       back to the last verdict rather than going blank, so what says the
+       typing was cleared is that the Q has gone. */
+    await page.keyboard.press('Escape');
+    await expect(game.word).not.toHaveText('Q');
   });
 });
 

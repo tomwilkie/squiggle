@@ -1,6 +1,6 @@
 import { bonusSlots, help, slotGroups, type GameState, type Slot } from '../model/game';
-import type { Definition } from '../model/definitions';
 import type { DefinitionController } from '../controller/useDefinition';
+import { DefinitionDialog } from './DefinitionDialog';
 import styles from './WordPanel.module.css';
 
 interface Props {
@@ -29,8 +29,6 @@ export function WordPanel({ state, owners, me, definition, onShowWord }: Props) 
           </p>
         )}
       </div>
-
-      {definition.entry && <DefinitionCard definition={definition} />}
 
       <div className={styles.groups} id="groups">
         {slotGroups(state).map((group) => (
@@ -79,6 +77,10 @@ export function WordPanel({ state, owners, me, definition, onShowWord }: Props) 
           </ul>
         </div>
       )}
+
+      {/* Out of the flow of the panel: it is placed against the viewport, so
+          where it sits in the markup is only where it reads (UX-23). */}
+      <DefinitionDialog definition={definition} />
     </aside>
   );
 }
@@ -128,40 +130,5 @@ function SlotChip({
         {slot.text}
       </button>
     </li>
-  );
-}
-
-/**
- * The gloss, or why there is not one: null is a word WordNet does not have,
- * undefined is the lazy import of the glosses still on its way.
- */
-function glossOf(found: Definition | null | undefined): string {
-  if (found) return found.text;
-  if (found === null) return 'No definition to hand for that one.';
-  return 'Looking it up…';
-}
-
-function DefinitionCard({ definition }: { readonly definition: DefinitionController }) {
-  const entry = definition.entry;
-  if (!entry) return null;
-  const found = entry.definition;
-  return (
-    <div className={styles.definition} id="definition">
-      <div className={styles.definitionBody}>
-        <span className={styles.definitionWord}>{entry.word}</span>
-        {found && <span className={styles.partOfSpeech}>{found.partOfSpeech}</span>}
-        <p className={`${styles.definitionText} ${found ? '' : styles.missing}`}>
-          {glossOf(found)}
-        </p>
-      </div>
-      <button
-        type="button"
-        className={styles.dismiss}
-        aria-label="Close the definition"
-        onClick={definition.dismiss}
-      >
-        ×
-      </button>
-    </div>
   );
 }
