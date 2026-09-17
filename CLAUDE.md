@@ -7,7 +7,7 @@ is [DESIGN.md](DESIGN.md) and the four documents it indexes**, in
 not obvious from the code. Read the one your change belongs to before changing behaviour, and
 follow the requirement tags back to what was actually asked for.
 
-How the prose itself should read — voice, headings, the word list, and where this repo departs
+How the prose itself reads — voice, headings, the word list, and where this repo departs
 from Google's style guide — is the `docs-style` skill in
 [`.claude/skills/docs-style/`](.claude/skills/docs-style/SKILL.md). This file says what goes
 where; that one says how the sentences read.
@@ -48,7 +48,7 @@ map does, which is rarely. In particular:
 Tune the README too when what a player sees changes. It describes the same game in the same
 voice, one level up.
 
-Audit the whole of the document you are in, not just the paragraph you remember writing,
+Audit the whole of the document you are in, not only the paragraph you remember writing,
 whenever a run of changes has gone in — per-turn edits drift, and several sections had gone
 stale that way before.
 
@@ -62,15 +62,15 @@ is what fixes that; these rules are what keep it fixed.
 - **Do not reflow paragraphs you are not changing.** Prettier owns the wrapping, so a rewrapped
   paragraph is a whole-paragraph conflict for whoever else is in that file. Change the sentence,
   not the shape of the text around it.
-- **Never write a figure the next pull request will move.** No counts of tests, specs,
+- **Never write a figure that the next pull request moves.** No counts of tests, specs,
   requirements, hooks, files or lines: "241 unit tests", "the twelve controller modules" and
   "three details worth naming" were all stale or wrong by the time they were split up, and each
   one is a conflict between two branches that each add one of the thing being counted. Say what
   is covered and let the code be the count.
 - Figures that record a **measurement or a decision** stay, and are worth re-measuring: the
   difficulty bands, the dictionary sizes, animation timings, bundle sizes, the coverage numbers
-  and the date they were taken. Those move when behaviour moves, which is when somebody should
-  be reading them anyway.
+  and the date they were taken. Those move when behaviour moves, which is when somebody reads
+  them anyway.
 - **`R` numbers are a shared registry.** If two branches in flight take the same one, whichever
   lands second moves to the next free number and updates its own citations.
 - **Append where appending reads as well as inserting.** Two branches adding to the end of a
@@ -91,12 +91,14 @@ Two habits to keep:
 
 - **Derive state, never synchronise it.** No hook copies model state into its own and reconciles
   it in an effect; external sources (the wall clock, `prefers-color-scheme`) come through
-  `useSyncExternalStore`. The react-hooks lint rules are on and will tell you.
+  `useSyncExternalStore`. The react-hooks lint rules are on, and they say so.
 - **Tiles carry `data-` attributes** for state (`data-lit`, `data-flash`, `data-spent`,
   `data-starts`, `data-uses`). CSS module class names are hashed, so e2e tests need something
   stable to hold, and the counts must be attributes anyway to be drawn by `::before`/`::after`.
 
 ## Before committing
+
+Run the checks CI runs, in this order:
 
 ```sh
 npm run lint && npm run format:check && npm run typecheck && npm test
@@ -108,15 +110,16 @@ CI runs exactly these. Prettier owns formatting of everything, Markdown included
 `npm run format` after editing a doc.
 
 Tests are not optional for a bug fix: **write the check, run it against the broken code to
-confirm it fails, then fix.** The doc claims this has been done for every fixed bug, and that
-claim should stay true. Model-level rules (the hit-testing geometry, the generation invariants)
+confirm it fails, then fix.** The documents claim this has been done for every fixed bug, and
+that claim must stay true. Model-level rules (the hit-testing geometry, the generation invariants)
 get unit tests rather than only browser tests.
 
 ## Every change lands through a pull request
 
 **Nothing goes onto `main` directly.** Work on a branch, push it, and open a PR — a one-line
-fix and a doc edit as much as a feature. `.github/workflows/ci.yml` runs the checks above on
-every PR, and a diff nobody can read before it merges is the thing this rule exists to stop.
+fix and a doc edit as much as a feature. `.github/workflows/ci.yml` runs the checks in _Before
+committing_ on every PR, and a diff nobody can read before it merges is the thing this rule
+exists to stop.
 
 **Opening it is part of finishing the work, not a separate decision.** Push the branch and
 open the PR without being asked, and without stopping to check whether one is wanted — a
@@ -137,7 +140,8 @@ pushed branch nobody has been shown is an unfinished change.
   this. Assert the match count in any scripted edit.
 - **`String.replace` interprets `$&`** in the replacement — `scripts/inline.mjs` uses
   function-form replacements and asserts no leftover references survive.
-- **TypeScript is pinned to `~6.0.3`** because typescript-eslint's peer range stops below 6.1.
+- **TypeScript is pinned to `~6.0.3`** because typescript-eslint's peer range stops earlier
+  than 6.1.
 - **Playwright is pinned to 1.56.1** to match the Chromium in the dev environment; browsers are
   at `/opt/pw-browsers`, so never run `playwright install` here.
 - **The e2e web server must bind explicitly.** `vite preview` with no `--host` binds whatever
@@ -145,7 +149,7 @@ pushed branch nobody has been shown is an unfinished change.
   polls `127.0.0.1` — a silent 180-second timeout with no test ever running. The webServer command
   passes `--host 127.0.0.1`, and pipes stdout/stderr so a server that fails to start says why.
 - **`manualChunks` is order-sensitive:** definitions must be matched before `src/data/`, or the
-  3MB gloss table gets swept into the eagerly loaded dictionary chunk.
+  3 MB gloss table gets swept into the eagerly loaded dictionary chunk.
 - **The generated data modules are TypeScript, not JSON**, and are string literals rather than
   objects. Rebuild them with `scripts/build_wordlists.py` / `scripts/build_definitions.py`; the
   two must stay in step, and `src/model/definitions.ts` throws if they drift.

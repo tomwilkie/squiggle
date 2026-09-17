@@ -39,8 +39,8 @@ free number and updates its own citations.
 
 That has happened once, and the scar is worth keeping: `R36` was taken by two branches in
 flight, and the prose went on citing it for the fatter trace line, the turning letters and the
-pause long after the table had settled it on coverage. **The table is the authority**, and
-those citations now read `R37`, `R38` and `R40`.
+pause long after the table had settled it on coverage. **The table is the authority**, and the
+citations read `R37`, `R38` and `R40`.
 
 [CLAUDE.md](CLAUDE.md) has the rules for keeping all of this true, and for keeping it out of
 the way of concurrent work.

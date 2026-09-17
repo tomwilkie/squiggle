@@ -12,15 +12,15 @@ and out of the way of concurrent work, which matters more than any sentence.
 The base is [Google's developer documentation style guide](https://developers.google.com/style).
 It is a guide for exactly this kind of writing, it is opinionated in useful places, and
 disagreeing with it is cheaper than inventing a style from nothing. **This repo writes British
-English**, so some of it is inverted below, and the inversions are marked as such rather than
-quietly dropped.
+English**, so some of it is inverted in _Where this repo departs from Google_, and the
+inversions are marked as such rather than quietly dropped.
 
 ## Provenance, and how much to trust it
 
 `developers.google.com` is blocked by this environment's egress proxy, so this was not built by
 reading the guide. It was built from [`errata-ai/Google`](https://github.com/errata-ai/Google),
 the Vale ruleset that encodes the guide rule by rule and links each one back to the page it comes
-from, corroborated against model knowledge of the guide. The rules below are well attested; exact
+from, corroborated against model knowledge of the guide. The rules here are well attested; exact
 wording of Google's own examples is not guaranteed. **If you can reach the guide, check it rather
 than this file**, and correct anything here that turns out to be wrong.
 
@@ -44,7 +44,8 @@ Apply these to every document, every time.
   be reading. Say how many steps it takes instead.
 - **Write so it stays true.** No `currently`, `now`, `soon`, `latest`, `new`, `at present`. If
   newness is the point, anchor it: "since the move to Workers", "measured on 2026-09-17". (This
-  one does **not** apply to commit messages and pull request bodies — see below.)
+  one does **not** apply to commit messages and pull request bodies — see _Commit messages and
+  pull request bodies_.)
 - **Don't claim what you cannot show.** No "best", "fastest", "always", "never", no unqualified
   security claims. This repo's habit of quoting a measured number instead is the right instinct.
 - **One idea per paragraph, and the same term for the same thing every time.** Synonyms read as
@@ -61,8 +62,10 @@ Apply these to every document, every time.
   versions, sizes, percentages, steps and measurements. A space between a number and its unit:
   `10 MB`, not `10MB`.
 - **Code font for code things** — filenames, paths, identifiers, flags, commands, types, literal
-  values. Product and project names stay in ordinary font. **Never inflect a code item**: write
-  "the `paths` map's route", not "`paths`'s route".
+  values. CSS lengths and durations stay closed up, because they are values rather than
+  measurements: `11px` and `130ms`, but `10 MB` of memory. Product and project names stay in
+  ordinary font. **Never inflect a code item**: write "the `paths` map's route", not
+  "`paths`'s route".
 - **Bold for a visible UI label**, matching its capitalisation: "press **Resume**". Don't make a
   verb of it ("**Resume** the match").
 
@@ -137,7 +140,7 @@ The same voice, with one exception and two additions.
 - **Imperative subject line, sentence case, no full stop**: "Split the design record into four
   documents". The git convention and the heading rule agree.
 - **Past tense is right for what was wrong** — "the save ran with the new code and the old game" —
-  and present tense for what the code does now. CLAUDE.md asks for the cause, not just the
+  and present tense for what the code does. CLAUDE.md asks for the cause, not only the
   symptom, and the cause is a past-tense sentence.
 
 ## What to ignore in the guide

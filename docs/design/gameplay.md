@@ -19,22 +19,22 @@ here — see [DESIGN.md](../../DESIGN.md) for the other three tables.
 | R9  | After a number of words are found, each tile shows how many words **start** there                                                                               | F4                                                  |
 | R10 | After a further number, each tile shows how many words it is **included in** — both as small numbers in the tiles                                               | F4                                                  |
 | R11 | At around two thirds found, the list shows what each remaining word begins with: one letter, two for longer words, and a couple at the end for really long ones | F4                                                  |
-| R12 | Letters fade out once they are used up — in no remaining unfound word                                                                                           | F5                                                  |
+| R12 | Letters fade out after they are used up — in no remaining unfound word                                                                                          | F5                                                  |
 | R14 | Easy is a 3×3 grid                                                                                                                                              | F7                                                  |
 | R15 | Bonus words are things outside an English dictionary — slang, proper nouns, American spellings — not dictionary words the generator chose to leave off the list | F7                                                  |
 | R18 | Clicking a word in the list brings up its definition                                                                                                            | F9                                                  |
 | R19 | Words nobody would call English — daks, daws, knar — must not be required                                                                                       | F10                                                 |
 | R20 | Fewer words on a board                                                                                                                                          | F11                                                 |
-| R21 | Hard and Expert boards should hold longer words                                                                                                                 | F11                                                 |
+| R21 | Hard and Expert boards hold longer words                                                                                                                        | F11                                                 |
 | R30 | Two players race the same board live, each on their own device, the first to find a word taking it                                                              | F17                                                 |
 | R31 | Words score by length, and a hint halves a word while a reveal voids it — but no word counts twice, whatever its length                                         | F17, F20                                            |
-| R35 | The start counts on the tiles should sum to the number of words left to find, not more                                                                          | F22                                                 |
+| R35 | The start counts on the tiles sum to the number of words left to find, not more                                                                                 | F22                                                 |
 | R40 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 | F25                                                 |
 | R41 | Starting a match deals a new grid, hidden from both players until the second one joins, so neither gets a head start                                            | F26                                                 |
 
-Requirements met along the way, not asked for explicitly, but needed to make the above work:
-bonus words (R2 makes a large dictionary available, and finding a word outside it should not
-be punished), a per-letter hint, give up, a timer, saved progress, and a
+Requirements met along the way, not asked for explicitly, but needed to make those work:
+bonus words (R2 makes a large dictionary available, and a word found outside it is not
+punished), a per-letter hint, give up, a timer, saved progress, and a
 way to play a board code that arrives without a working link (R6 cannot rely on the fragment
 surviving every context — see _Sharing and persistence_ in [architecture.md](architecture.md)).
 
@@ -86,19 +86,19 @@ Two levers, pulled together (R20, R21). **Blanked-out squares** cut the word cou
 without shortening anything: a 6×6 goes from about 130 words to about 46 as the blanks go from
 6 to 12, while the longest word on it stays at eleven. **The anchor's length** then sets how
 long the longest word is, because the grid is laid out around it — so a harder board is not
-simply a bigger pile of four-letter words. Typical results: 12, 26, 42 and 61 words, with
+a bigger pile of four-letter words. Typical results: 12, 26, 42 and 61 words, with
 longest words of 7, 9, 11 and 13 letters. The commonness level keeps that anchor familiar:
 _unforgettable_ and _denominators_, not the twelve-letter words nobody knows.
 
 ## Dictionary (R2)
 
 Generated from [SCOWL](http://wordlist.sourceforge.net/) into `src/data/words.ts` by
-`scripts/build_wordlists.py`. 122,235 words, in the three kinds above — 60,777 on the list,
-49,363 British but too rare to ask for, and 12,095 bonuses.
+`scripts/build_wordlists.py`. 122,235 words, in the three kinds _The game_ describes — 60,777
+on the list, 49,363 British but too rare to ask for, and 12,095 bonuses.
 
 - **The list:** `english-words` and `british-words`, up to SCOWL level 50 (`LIST_CEILING`).
-  Above that the dictionary is into the archaic and the specialist, which a grid should accept
-  but never require (R19). The words a grid is _built around_ stop earlier still, at level 35
+  Above that the dictionary is into the archaic and the specialist, which a grid accepts
+  but never requires (R19). The words a grid is _built around_ stop earlier still, at level 35
   (`ANCHOR_CEILING`), and Easy at level 20, so the long word holding a board together is one
   anybody would know.
 - **The bonuses (R15):** `american-words` and SCOWL's plain `variant_*` lists (American
@@ -106,13 +106,16 @@ Generated from [SCOWL](http://wordlist.sourceforge.net/) into `src/data/words.ts
   the `-ize` (`british_z`) spellings, and the `british_variant_*` alternates — each
   lower-cased, and dropped again if it turns out to be a British word after all. Names and
   initialisms stop at the middle SCOWL levels, where they are still recognisable.
-- SCOWL's size levels (10, 20, 35, 50, 70) double as a commonness ranking. It no longer
-  decides whether a word counts, only which words a grid is built around.
+- SCOWL's size levels (10, 20, 35, 50, 70) double as a commonness ranking. In the first version
+  the level decided whether a word counted at all; in this one it decides only which words a
+  grid is built around.
 - The dictionary answers two questions, and the difference matters: `isBritish` decides
   whether a word belongs on a list, `has` whether the game knows the word at all — which is
   what tells "not a word" from "a word, but not on this grid".
 
 ## Help that arrives on its own (R9–R12, R35)
+
+Three tiers open as the list empties, each tied to how much of it has been found:
 
 | Found      | What appears                                                       |
 | ---------- | ------------------------------------------------------------------ |
@@ -155,7 +158,7 @@ boundary. That covers 97,926 of the 122,235 words; the rest say so plainly.
 
 The glosses are stored once and referenced by id from lists running parallel to the word
 lists, so the dozen words sharing a definition cost a few bytes each rather than a line
-apiece. At about 3MB it is more than twice the rest of the game, so it is loaded on the first
+apiece. At about 3 MB it is more than twice the rest of the game, so it is loaded on the first
 lookup rather than at startup — its own chunk in the normal build, deferred inside the
 single-file one.
 
@@ -170,7 +173,7 @@ single-file one.
   same way; any input cuts a trace short.
 - **Give up** — ends the grid and lists everything, each word clickable to see where it hid.
 
-## Playing against someone (R30, R31)
+## Two players, one board (R30, R31)
 
 Two people, two devices, one board. Half of that is already free: a grid code is difficulty
 plus seed, generation is deterministic, and a test asserts the same seed rebuilds the same
@@ -180,7 +183,7 @@ characters, with nothing crossing the wire (see _Sharing and persistence_ in
 
 ### Scoring (R31)
 
-Length is the whole point — the house rule this was built for was simply "longest word wins"
+Length is the whole point — the house rule this was built for was "longest word wins"
 — so the curve is superlinear, each extra letter worth more than the one before it:
 
 | Letters | 4   | 5   | 6   | 7   | 8   | 9   | 10  | 11  | 12  | 13  |
@@ -205,14 +208,14 @@ Bonus words sit outside all of this and score a flat 2 apiece: worth finding, ne
 rivalling the list, because they are off the dictionary by definition (R15).
 
 **There was a crown, and it has been taken out again (F20).** The first cut of the scoring
-carried the house rule twice over: the curve above, _and_ a bonus that scored the longest
+carried the house rule twice over: the length curve, _and_ a bonus that scored the longest
 word found cold a second time. Playing a match with it made the reason it had to go plain —
 an eight-letter word took a score from 36 to 47, so the scoreboard stopped reading as a
 count of what each player had found and the second helping needed a line of copy on the
 screen to explain itself. The curve already says what the crown was there to say: a nine is
 worth eight fours, which is the house rule in the only place it needs to live. So a find is
-worth what it is worth, once, and the arithmetic is now something a player can do in their
-head from the word list alone.
+worth what it is worth, once, and the arithmetic is something a player can do in their head
+from the word list alone.
 
 The model already held everything the scorer needs. `given` (revealed) and `hinted` (per
 word) have been tracked separately from `found` since long before there was a score, so
@@ -220,12 +223,12 @@ word) have been tracked separately from `found` since long before there was a sc
 
 ### The match (R30)
 
-The decisions below were recorded before any of it existed, because they cost more to
-re-derive than to write down. All of it is now built to them.
+The decisions in this section were recorded before any of it existed, because they cost more to
+re-derive than to write down. All of it is built to them.
 
-- **The first to find a word takes it**, and the other player sees the word itself, not just
-  a closed slot. Those two go together: once a word is gone from the list, seeing _which_ word
-  it was is information you need in order to stop hunting it, not a spoiler. The pairing would
+- **The first to find a word takes it**, and the other player sees the word itself, not only
+  a closed slot. Those two go together: after a word is gone from the list, seeing _which_ word
+  it was is information you need to stop hunting it, not a spoiler. The pairing would
   not hold if both players scored a contested word.
 - **A round runs until the board is cleared**, which gives the game two halves. The scramble
   for the obvious words is competitive; what is left afterwards is the hard remainder with all
@@ -252,14 +255,14 @@ re-derive than to write down. All of it is now built to them.
   number instead of losing the match — the likeliest failure in a living room is not the
   network.
 - **A word is confirmed before it commits**, rather than applied locally and rolled back if
-  the other player got there first. On a home connection that costs perhaps 20–40ms per
+  the other player got there first. On a home connection that costs perhaps 20–40 ms per
   submission, which nobody can feel; taking a word back off the screen after it has landed is
   the thing that would be felt.
 - **A match deals its own grid, and hides it until both players are there (R41).** Added after
   the fact, and the reason is the one thing the first cut got wrong: starting a match kept the
   board already on screen, which the player who started it may have been staring at for ten
   minutes, and then let them carry on staring at it while the invite was in the post. Both
-  halves of that are a head start. So _Start a match_ now mints a fresh grid down the same
+  halves of that are a head start. So _Start a match_ mints a fresh grid down the same
   path the _New grid_ button takes, hangs the room on that, and shows the waiting screen
   instead of the board until the room has two players.
 - **This narrows R1.** "No network at runtime" cannot hold for a mode whose entire point is
@@ -284,7 +287,7 @@ slots carry lengths and opening letters and would otherwise be a free minute's p
 if the player who paused never comes back, or a match is held hostage for ever. The rule is
 purely the length of the pause: after `PAUSE_GRACE_MS` either player may lift it, the relay
 enforces it, and every `Pause` on the wire carries the grace so both screens light the Resume
-button at the same moment. The alternative considered and rejected was "once the pauser's
+button at the same moment. The alternative considered and rejected was "after the pauser's
 socket has been gone a while", which is truer to the case being guarded against but which the
 _other_ client cannot predict — it does not know who is connected, so its button would have to
 be a guess the relay refused, and a button that silently does nothing is worse than a rule that
@@ -295,14 +298,14 @@ The relay is what enforces all of that rather than either screen, and what trave
 them is a duration rather than a time — see _The match relay_ in
 [architecture.md](architecture.md).
 
-### Waiting for the other player (R41)
+### The wait for the other player (R41)
 
 Starting a match deals a new grid and keeps it out of sight until there are two of you. The
 grid that is dealt, what is drawn while the wait lasts, and the clock that is not yet running
 are all one rule: nobody sees the letters before both players can.
 
 **The hiding is real, and it is worth being plain about what it is not.** While a match is
-waiting the board, the readout, the actions and the word list are simply not rendered: there
+waiting the board, the readout, the actions and the word list are not rendered at all: there
 are no letters in the DOM to read out of devtools, no tiles to trace, and `useEntry` is
 disabled so typing reaches nothing. What it cannot do is keep the puzzle secret from a
 determined player at their own screen — the grid code is in their address bar, generation is
@@ -319,7 +322,7 @@ it, is in _The match relay_ in [architecture.md](architecture.md).
 ## Not built
 
 No daily puzzle, no accounts or leaderboards. The live two-player match (R30) is built — relay,
-rules and screen — and recorded under _Playing against someone_, along with the scoring (R31)
+rules and screen — and recorded under _Two players, one board_, along with the scoring (R31)
 it shares with a solo game. What is not built around it: no lobby beyond a room code on the end
 of the link and the waiting screen it opens on (R41), no names (the scoreboard says _You_ and
 _Them_), no more than two players, no rematch button, and no spectating.

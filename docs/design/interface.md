@@ -14,15 +14,15 @@ interface live here — see [DESIGN.md](../../DESIGN.md) for the other three tab
 | --- | --------------------------------------------------------------------------------------------------------------------- | ------ |
 | R5  | Tracing diagonals on a touchscreen must not grab the horizontally or vertically adjacent letter first                 | F1     |
 | R7  | Controls to rotate the board                                                                                          | F2     |
-| R16 | The counts on the tiles should be bigger                                                                              | F8     |
+| R16 | Bigger counts on the tiles                                                                                            | F8     |
 | R17 | A light / dark toggle                                                                                                 | F8     |
 | R22 | On a phone the board must not swallow every swipe: smaller tiles, wider gaps, and a margin either side to scroll from | F12    |
 | R26 | The page carries the usual diagonal GitHub banner in its top right                                                    | F16    |
 | R27 | Where the page mentions Squaredle, it links to it                                                                     | F16    |
 | R29 | The README shows a screenshot of a board part-way through                                                             | F16    |
 | R32 | Starting a match is reachable from the board itself, not out of the help dialog                                       | F18    |
-| R37 | The line joining the letters as you trace them out should be visibly fatter                                           | F23    |
-| R38 | The letters must turn in step with the squares, rather than snapping upright once the squares have stopped            | F24    |
+| R37 | A visibly fatter line joining the letters as you trace them out                                                       | F23    |
+| R38 | The letters must turn in step with the squares, rather than snapping upright after the squares have stopped           | F24    |
 | R39 | One turn button, turning clockwise, with shift-click for the other way                                                | F24    |
 | R42 | A word the other player finds plays itself out across your board, almost as if you had swiped it in yourself          | F27    |
 
@@ -60,7 +60,7 @@ is not: the board appeared to settle while every letter was still lying on its s
 letters then flipped upright in a single frame as the tiles were relaid. That flip was the
 whole of the complaint, and it was not a timing bug — the transform reset and the relay are
 one React render, and sampling every frame put them at most one frame apart even under 6×
-CPU throttling. So each `.tile` now runs a mirrored keyframe animation that unwinds the
+CPU throttling. So each `.tile` runs a mirrored keyframe animation that unwinds the
 stage's rotation about the tile's own centre. The keyframe offsets and the timing function
 match `.stage` exactly, so the two rotations cancel at every instant: tiles are carried round
 the arc without spinning, letters and the corner counts stay readable the whole way, and the
@@ -87,7 +87,7 @@ any other external source. The counts in the corners of the tiles are sized from
 
 **The line joining the letters is drawn off the tile it runs between (R37).** It was a flat
 11px at every size, which is a wire strung between two 91px tiles on a 3×3 and more than the
-gap between two 34px ones on a 6×6 phone. It is now 0.3 of the tile width, floored at the old
+gap between two 34px ones on a 6×6 phone. It is 0.3 of the tile width, floored at the old
 11px and capped at 20px: the cap is the width of the diagonal channel the tiles' 10px rounded
 corners leave at the 8px desktop gap — 8·√2 + 2·10·(√2−1) ≈ 19.6px — and past it a diagonal
 stops bridging between the tiles and starts eating the straight edges of the ones it passes.
@@ -107,7 +107,7 @@ rule along with everything else. It is positioned against the initial containing
 than the centred column — a diagonal that stops short of the corner it is meant to fill looks
 like a mistake — which also means it scrolls away with the header instead of sitting over the
 word list on a phone, where it comes down to 54px. The footer's "A Squaredle-style word hunt"
-now links to [Squaredle](https://squaredle.app) itself (R27); the credits either side of it
+links to [Squaredle](https://squaredle.app) itself (R27); the credits either side of it
 already linked to SCOWL and WordNet, and the one thing the game is openly modelled on was the
 odd one out.
 
@@ -127,17 +127,16 @@ with the page's own 16px is a thumb's width of ordinary page to swipe on. The ti
 little and the gaps went up to 10px in the same change, which also helps the diagonal rule:
 more space between the tiles means more room between their hit circles. A test asserts the
 gutters are there at phone width, and that the letters did not shrink to nothing in the
-process. The layout is two columns above
-900px and one below, with the board capped per grid size; no horizontal overflow at 390px,
-including halfway through a turn. All motion is skipped under `prefers-reduced-motion`.
+process. The layout is two columns from 900px up and one column narrower than that, with the
+board capped per grid size; no horizontal overflow at 390px, including halfway through a turn. All motion is skipped under `prefers-reduced-motion`.
 
 ## A match on the screen (R32, R42)
 
-The rules a match plays by are in _Playing against someone_ in [gameplay.md](gameplay.md),
+The rules a match plays by are in _Two players, one board_ in [gameplay.md](gameplay.md),
 and what carries them between two devices is in _The match relay_ in
 [architecture.md](architecture.md). What follows is what a player sees of it.
 
-### Starting one, and what each player sees
+### The way in, and what each player sees
 
 **The room rides on the fragment** — `medium-c28w2/7k3qz` — so the link that shares a board is
 the link that joins the game on it, and no second sharing mechanism was needed. No room means
@@ -146,19 +145,20 @@ untouched.
 
 **Starting one is a menu on the board's code** (R32), which is where somebody looks when they
 want to play the board with another person. It began buried in the help dialog, behind a
-paragraph — which is to say it was as good as unfindable, and the first thing asked for once
-the game worked was a way in that was not. The code now opens on _Copy link_ and _Start a
+paragraph — which is to say it was as good as unfindable, and the first thing asked for after
+the game worked was a way in that was not. The code opens on _Copy link_ and _Start a
 match_, and in a match on _Copy the invite link_ and _Leave the match_. Starting one copies the
 invite link in the same gesture, because sending it is the next thing anybody wants.
 
 The URL is the controller's business, so the room lives in `useRoom` rather than in the view
-(R13). The view asking for a match should not know where that gets written, and the lint rule
+(R13). The view asking for a match must not know where that gets written, and the lint rule
 that objected to a component reaching for `window.location` was right about it.
 
 That put one trap in the way, and it is worth knowing about because it looked like the match
 was broken rather than the URL. `useGame` keeps the address bar on the grid being played, and
 it used to do that by comparing the whole fragment — so the moment a board finished building
-it rewrote `code/room` back to `code` and threw the room away. It compares the grid code now.
+it rewrote `code/room` back to `code` and threw the room away. It compares the grid code
+instead.
 
 **A submission commits nowhere until the relay answers.** `classify` says what a word would be
 without submitting it; a word that would count is sent rather than applied, and lands only when
@@ -175,7 +175,7 @@ a slot that had already gone.
 ### Their word playing itself out (R42)
 
 A word of theirs used to appear as a slot quietly filling in at the side of the screen, which
-is the least you can do with it. It now **walks the grid**: the tiles light one after another
+is the least you can do with it. Instead it **walks the grid**: the tiles light one after another
 along the route the word takes, with the joining line drawn between them, and then the board
 takes it back and the word is theirs on the list. It is the same motion as a revealed word
 (R8) and the same timings — 130ms a letter after a 120ms beat, then 700ms of it sitting
@@ -231,7 +231,7 @@ the scoreboard and the word list consult, and nothing else.
 ### The waiting screen (R41)
 
 A match keeps its grid out of sight until the second player joins, and there is nothing of the
-board to draw while it does (see _Waiting for the other player_ in [gameplay.md](gameplay.md)).
+board to draw while it does (see _The wait for the other player_ in [gameplay.md](gameplay.md)).
 **What the waiting player gets instead** is the invite link, big and selectable, with the copy
 button beside it — that screen is exactly where somebody needs it, since sending it is the only
 thing that ends the wait. Under it is the way out: _Play this board on your own_ drops the room

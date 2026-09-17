@@ -21,6 +21,8 @@ and systems live here — see [DESIGN.md](../../DESIGN.md) for the other three t
 
 ## Structure (R13)
 
+Where everything lives:
+
 ```
 src/model/               the game itself: plain TypeScript, no React and no DOM
 src/controller/          React hooks binding the model to the browser
@@ -101,7 +103,7 @@ Given a difficulty and a seed:
    6–7 letters on Easy up to 12–14 on Expert (R21) — so every grid has something long running
    through it, and how long is the lever rather than a function of the grid's size. Candidates
    outside that range are passed over, up to 120 draws. The walk itself is bounded (20,000
-   steps) because a word that will not fit sends the search exponential.
+   steps) because a word that does not fit sends the search exponential.
 3. **Fill** the rest from the letter frequencies of common words.
 4. **Solve**: index the dictionary by which letters each word needs, keep only the words this
    grid could possibly spell, and walk that trie over the board, collecting every traceable
@@ -124,13 +126,13 @@ never overlap; no listed word is above the ceiling, so nothing a player is asked
 the rare ones (R19); the longest listed word is as long as the difficulty promised (R21); the
 word count is inside the band (R20); and the same seed rebuilds the same grid.
 
-Cost: around 3ms for a 3×3, 8ms for a 4×4, 22ms for a 5×5 and 70ms for a 6×6. Building the
+Cost: around 3 ms for a 3×3, 8 ms for a 4×4, 22 ms for a 5×5 and 70 ms for a 6×6. Building the
 trie dominates, so tries are cached by letter-set — a repair usually does not change which
 letters are on the board.
 
 Generation runs on the main thread behind a "building a grid" state, not in a worker. A worker
 would need its own copy of the dictionary — the main thread has to keep one anyway to tell
-"not a word" from "not on this grid" — and a megabyte twice over costs more than the 150ms it
+"not a word" from "not on this grid" — and a megabyte twice over costs more than the 150 ms it
 would save on the hardest grid.
 
 ## Sharing and persistence (R6)
@@ -160,7 +162,7 @@ when a link was opened in a tab already playing. The clock itself was never at f
 
 ## The match relay (R30)
 
-The rules a match plays by are in _Playing against someone_ in [gameplay.md](gameplay.md); what
+The rules a match plays by are in _Two players, one board_ in [gameplay.md](gameplay.md); what
 follows is how they are carried between two devices.
 
 ### How it is built
@@ -198,7 +200,7 @@ agree.
 Getting the Durable Object cleanly also meant moving the host off Cloudflare Pages, since a
 Durable Object class cannot be defined inside Pages Functions and staying would have meant two
 deploys for one app. That move is **done** — it went in on its own, with no behaviour in it,
-and _Deploying_ in [workflow.md](workflow.md) describes where the site lives now.
+and _Deploying_ in [workflow.md](workflow.md) describes where the site lives.
 
 ### The pause, and how it travels (R40)
 
@@ -239,10 +241,10 @@ The grace an abandoned pause lapses after is the one thing the relay takes from 
 (`PAUSE_GRACE_MS`), because a test suite cannot wait two minutes out; nothing else reads it and
 the deployed Worker does not set it.
 
-### Keeping the board hidden until both are there (R41)
+### The hidden board, and the held clock (R41)
 
 **The new grid comes off the existing path.** `useGame.newGrid` is what the _New grid_ button
-already calls; it now returns the code it moved to, so `startMatch` can hang the room on that
+already calls; it returns the code it moved to, so `startMatch` can hang the room on that
 board in the same gesture — `rooms.start(game.newGrid())`. Minting a seed a second way in
 `useRoom` would have been the obvious mistake, and would have put half of _Sharing and
 persistence_ in two places.
@@ -254,7 +256,7 @@ locked phone and a reload: every later `welcome` still names both players, and n
 back to the waiting screen mid-match. The event log is the second way in, for the case where
 the roster is not to hand but words have plainly been claimed on this board. `useMatch` derives
 `waiting` from it, and the App derives everything else from `waiting`: no hook holds a "have
-they arrived yet" flag of its own. What this costs is a beat: a page that has just been
+they arrived yet" flag of its own. What this costs is a beat: a page that has been
 reloaded knows nothing about the roster until the relay's `welcome` lands, so it shows
 _Connecting…_ on the waiting screen for that round trip before the board comes back. Guessing
 otherwise would mean showing the letters to somebody the relay has not yet said is in a match,

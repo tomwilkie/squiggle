@@ -17,7 +17,7 @@ workflow live here — see [DESIGN.md](../../DESIGN.md) for the other three tabl
 | R28 | The site answers on a domain of its own, `squiggle.cmp.mov`, and the README sends a reader there                 | F16    |
 | R33 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                      | F19    |
 | R36 | Test coverage is measured, and a check stops it slipping                                                         | F23    |
-| R43 | The prose has a house style of its own, written down where it will be read                                       | F28    |
+| R43 | The prose has a house style of its own, written down where it is read                                            | F28    |
 
 ## Building
 
@@ -50,7 +50,7 @@ its old crown still in to confirm they fail. The deploy helpers are tested becau
 nowhere but CI, where a mistake is a red pull request rather than a failed assertion:
 that a branch name comes out as a legal preview alias whatever is in it, that the alias plus
 the Worker's name still fits a DNS label, and that the preview URLs are read back from what
-wrangler recorded. Each of those checks, and each of the newer ones above, was run against a
+wrangler recorded. Each of those checks, and each of the others in this section, was run against a
 deliberately broken scorer, parser, guard or helper to confirm it fails. The run is measured as
 it goes, and the thresholds it is measured against are the CI check (R36) — see _Coverage_.
 
@@ -62,7 +62,7 @@ model level, where they live: that one player in the room is not enough and two 
 roster in either order still counts, that a log with claims in it opens the board whatever the
 roster says, and — over the reducer — that a held clock stays at zero however long the wait,
 starts from zero when it is released, banks rather than loses what has already run, is
-idempotent so the caller can simply say what it wants, and leaves a finished grid alone.
+idempotent so the caller can say what it wants, and leaves a finished grid alone.
 
 Their word playing itself out (R42) gets two suites, because it is two things. The choosing is
 tested over the log: that their finds are queued and mine are not, that a `welcome` backlog is
@@ -127,7 +127,7 @@ The wait (R41) has specs of its own: that starting a
 match deals a board other than the one being studied and shows no letters at all — the tiles
 are not in the DOM and the grid's longest word is nowhere in the page's HTML — that typing
 reaches nothing and the clock is still at zero two and a half seconds later, that both players
-see the same letters once the second one joins and the clock then starts from zero, and that a
+see the same letters after the second one joins and the clock then starts from zero, and that a
 player nobody turns up for can drop the room and play the board on their own. The first match
 spec also reloads a player mid-round, because a seat that is kept is only useful if a reload
 comes back to the board rather than to the wait. Where a check exists for
@@ -153,10 +153,10 @@ point of pinning them at a measured number rather than an aspirational one.
 
 **What is not measured, and why.** The generated word and definition modules (`src/data/**`),
 the type-only module, the test fixtures and the one line that mounts the app are excluded
-because there is nothing there to execute. The whole of `src/view/**` is excluded, and so are
+because there is nothing there to run. The whole of `src/view/**` is excluded, and so are
 the controller modules whose bodies only run against a real DOM, socket or clipboard —
 `useGame`, `useEntry`, `useMatch`, `useRoom`, `useHash`, `useFlash`, `useToast`,
-`useDefinition`, `useOpponentTrace`, `matchSocket`, `storage` and `clipboard`. **Those are covered, just not from
+`useDefinition`, `useOpponentTrace`, `matchSocket`, `storage` and `clipboard`. **Those are covered, but not from
 here**: the Playwright suite is what drives them, and Vitest's instrumentation cannot see a
 browser run, so measuring them would report 0% for code that is exercised end to end every CI
 run. The controller ones are named one at a time rather than swept up by a wildcard, so a new
@@ -195,8 +195,8 @@ branch's aliased preview URL — one link that follows the branch, plus the immu
 per-version one beside it — rather than leaving a stack of dead links.
 
 This replaced **Cloudflare Pages**, which is where it started and ran happily for some time.
-Two things moved it. Cloudflare's own guidance now sends new projects to Workers and says
-plainly that Pages is no longer where the work is going; and a Durable Object class cannot be
+Two things moved it. Cloudflare's own guidance sends new projects to Workers and says plainly
+that Pages is not where the work is going; and a Durable Object class cannot be
 defined inside Pages Functions, so the multiplayer relay (R30) would have meant a second
 deploy of a second artefact alongside the first. The migration is recorded here because it is
 the sort of thing that looks arbitrary a year later.
@@ -211,7 +211,7 @@ The Worker is named `squiggle`, deliberately **not** `squiggle-gb` after the Pag
 replaced. The two have to run side by side while the domain is moved across, which a shared
 name would not allow, and it makes a rollback the whole of moving the domain back.
 
-Branch names need sanitising now, which Pages did silently and Workers does not. A preview
+Branch names need sanitising here, which Pages did silently and Workers does not. A preview
 alias takes lowercase letters, numbers and dashes, has to begin with a letter, and together
 with the Worker's name and a joining dash has to fit inside a 63-character DNS label — so
 `scripts/previewAlias.mjs` reduces a branch name to something that satisfies all three, and
@@ -252,11 +252,11 @@ _Edit_ permission, that token and the account ID as the `CLOUDFLARE_API_TOKEN` a
 `RELAY_URL` as a repository **variable** pointing at the relay
 (`wss://squiggle-relay.<subdomain>.workers.dev`). Neither Worker needs creating — the first
 `wrangler deploy` of each makes it. Pull requests from
-forks skip the job, as do Dependabot's: neither can see the secrets, and neither should be
-able to deploy anyway.
+forks skip the job, as do Dependabot's: neither can see the secrets, and neither may deploy
+anyway.
 
 `npm run deploy:check` is `wrangler deploy --dry-run`, and the `check` job runs it after the
-build: a Worker config that will not load is then a red pull request rather than a red `main`.
+build: a Worker config that does not load is then a red pull request rather than a red `main`.
 It does not catch everything, and one gap is worth knowing about.
 
 Two things about previews are worth knowing, and the second **narrows R24**.
@@ -265,7 +265,7 @@ Two things about previews are worth knowing, and the second **narrows R24**.
 are applied by `wrangler deploy` and refused by `wrangler versions upload` — _"This Worker has
 a pending Durable Object migration, which cannot be applied by `wrangler versions upload`"_ —
 until the migration has landed in production, which happens on merge. The dry run does not see
-it, because nothing is wrong with the configuration; the migration is simply not applied yet.
+it, because nothing is wrong with the configuration; the migration is not applied yet.
 That one is once per new Durable Object class, and it is the same shape as the bootstrap before
 it: a preview is a new version of something already there, so anything that has to exist first
 belongs to a deploy.
@@ -279,11 +279,11 @@ for a Worker that implements a Durable Object:
 The relay is a Durable Object, so for one change the site had none — R24's second half went
 with it, and the pull request comment carried a line explaining itself rather than a link.
 That was recorded here as a narrowing and then undone, because a preview on every pull request
-turned out to be worth more than one Worker was: `wrangler.jsonc` is now the site, files and
+turned out to be worth more than one Worker was: `wrangler.jsonc` is the site, files and
 nothing else, and `worker/wrangler.jsonc` is `squiggle-relay`, code and nothing else. The site
 has no Durable Object, so it has its previews back.
 
-What it costs is that the page can no longer assume the relay is wherever it came from.
+What it costs is that the page cannot assume the relay is wherever it came from.
 `VITE_RELAY_URL` tells the build where the relay answers, and CI passes it from a repository
 variable rather than a literal, because the hostname is account-specific and nothing else here
 knows one. Unset, it falls back to the page's own origin, which is what a deployment serving
@@ -310,7 +310,7 @@ pull request — which is how 24 arrived, the types and the three `node-version`
 — rather than a bump to take by itself. Typing against a Node the workflow does not run would
 let `scripts/` and the Vite config compile against APIs that are not there.
 
-The runtime is the LTS, not the newest release, and that is now a rule rather than a
+The runtime is the LTS, not the newest release, and that is a rule rather than a
 preference. Dependabot proposed `@types/node` 26 and the matching move to Node 26 got as far
 as CI, where `npx playwright install --with-deps chromium` hung twice in the same place: the
 173.9MB Chromium zip downloaded in a second, and then nothing at all until the job was
@@ -323,19 +323,19 @@ released with `vitest` and its peer range is that exact major, so the two go up 
 neither does — which is what Dependabot's grouped dev-dependency pull request is for.
 
 Two dependencies are held back deliberately, and the config says so where someone changing it
-will look: TypeScript stays below 6.1 while typescript-eslint's peer range does, and
+looks: TypeScript stays earlier than 6.1 while typescript-eslint's peer range does, and
 `@playwright/test` matches the Chromium in the dev environment, so moving it means installing
 a browser to match rather than editing a number.
 
-## Asking Claude in an issue (R33)
+## Claude in an issue (R33)
 
 `.github/workflows/claude.yml` runs `anthropics/claude-code-action` when a comment, issue or
 review mentions `@claude`, and `.github/workflows/claude-code-review.yml` runs the same action
 over every pull request. Only the first of the two does any work on the repository, and it
 needs two things the action's starter template does not give it.
 
-**The job's `permissions:` block is where the runner's token comes from**, and nothing above it
-can widen the result. It was left on `contents: read`, so `git push` came back `403: Write
+**The job's `permissions:` block is where the runner's token comes from**, and no setting
+elsewhere can widen the result. It was left on `contents: read`, so `git push` came back `403: Write
 access to repository not granted` — twice, once with the repository and App settings checked in
 between, because the message points at the wrong layer. Pushing a branch needs `contents:
 write`, opening the pull request needs `pull-requests: write`, and writing back to the issue
@@ -344,7 +344,7 @@ that asked needs `issues: write`.
 **The action allows file edits, read-only git and the GitHub tools, and nothing else.** Every
 command in _Before committing_ in [CLAUDE.md](../../CLAUDE.md) — `npm run lint`, `format:check`,
 `typecheck`, `test`, `build` — came back "requires approval" in a run with nobody there to approve
-it, so the change that was asked for was reasoned about but never executed. `claude_args` adds
+it, so the change that was asked for was reasoned about but never run. `claude_args` adds
 `npm`, `npx`, `node` and `git` to that base. The runner also has to be prepared like any other:
 `actions/setup-node` and `npm ci` run before the action, on the same Node 24 as `check` in
 `ci.yml`, because there is no `node_modules` to lint against otherwise. Playwright's browser is
@@ -354,7 +354,7 @@ answer a question.
 
 ## House style (R43)
 
-The documents have a voice, and until now it lived only in the documents. It is written down in
+The documents have a voice, and it lived only in the documents until this skill. It is written down in
 the `docs-style` skill (`.claude/skills/docs-style/SKILL.md`), where an agent picks it up without
 being told and a person can argue with it in review.
 
@@ -372,11 +372,25 @@ document a change belongs in, the skill says how the sentences read, and where t
 CLAUDE.md wins. And it does not carry the guide's API-reference conventions, because there is no
 reference documentation here to apply them to.
 
+**The documents were brought into line with it**, which is where the rules met the prose that
+already existed. The pass swapped the word list (`in order to`, `e.g.`, `once` where it meant
+after), replaced directional references with the name of the section they meant, took `should`
+out of anything that was a rule, dropped `simply` and `just`, anchored or deleted the timeless
+words, and renamed the five headings that opened on a gerund — which is why _Two players, one
+board_ was once _Playing against someone_. One rule bent in the process: CSS lengths and
+durations (`11px`, `130ms`) are values rather than measurements, so they keep no space, and the
+skill says so rather than leaving 20 measurements looking like mistakes.
+
+It changed no claim, no measurement and no identifier, and that is checked rather than asserted:
+the requirement tags, every number, every URL and every code span come out of the restyled
+documents as the same multiset they went in as. A style pass over a record whose worth is that
+it is true has to be able to show that.
+
 The skill was written from [`errata-ai/Google`](https://github.com/errata-ai/Google), the Vale
 ruleset that encodes the guide rule by rule with a link back to each source page, because
 `developers.google.com` is blocked by the egress proxy of the environment these agents run in and
-the primary source could not be read. The skill says so where a reader will see it. Anybody who
-can reach the guide should check it and correct what is wrong.
+the primary source could not be read. The skill says so where a reader sees it. Check it
+against the guide if you can reach it, and correct what is wrong.
 
 ## Not built
 
@@ -385,7 +399,7 @@ was 100% and a check to hold it there; what is built is the check, pinned at the
 and ratcheting up (R36, see _Coverage_). The view layer and the browser-bound hooks are covered
 by Playwright, which Vitest cannot see, so a 100% figure could only be bought by excluding them
 — which is hiding the gap, not closing it — or by writing tests to the metric rather than to
-the behaviour, which would make the suite worth less than it is now. The gate stops coverage
+the behaviour, which would make the suite worth less than it is. The gate stops coverage
 falling, which was the half of the ask that has teeth.
 
 R24 holds in both halves again, at the cost of a second Worker and a build that has to be told
