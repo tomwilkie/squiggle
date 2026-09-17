@@ -13,6 +13,7 @@ interface live here — see [DESIGN.md](../../DESIGN.md) for the other three tab
 | #   | Requirement                                                                                                           | Source |
 | --- | --------------------------------------------------------------------------------------------------------------------- | ------ |
 | R5  | Tracing diagonals on a touchscreen must not grab the horizontally or vertically adjacent letter first                 | F1     |
+| R6  | Clicking the board's code copies a link to that exact board                                                           | F1     |
 | R7  | Controls to rotate the board                                                                                          | F2     |
 | R16 | Bigger counts on the tiles                                                                                            | F8     |
 | R17 | A light / dark toggle                                                                                                 | F8     |
@@ -21,6 +22,7 @@ interface live here — see [DESIGN.md](../../DESIGN.md) for the other three tab
 | R27 | Where the page mentions Squaredle, it links to it                                                                     | F16    |
 | R29 | The README shows a screenshot of a board part-way through                                                             | F16    |
 | R32 | Starting a match is reachable from the board itself, not out of the help dialog                                       | F18    |
+| R34 | A new grid's clock must never show a negative time, even for the first second                                         | F21    |
 | R37 | A visibly fatter line joining the letters as you trace them out                                                       | F23    |
 | R38 | The letters must turn in step with the squares, rather than snapping upright after the squares have stopped           | F24    |
 | R39 | One turn button, turning clockwise, with shift-click for the other way                                                | F24    |
@@ -119,6 +121,12 @@ is finished off and the empty slots stay in shot. It was retaken for R36 — the
 thing the change is about — by playing those same sixteen words and stopping the clock shot at
 the same 0:17.
 
+**The clock never counts backwards** (R34). It is a readout of whole seconds over a start time
+kept in milliseconds, so the first second of a grid can be arithmetically negative and once read
+`-1:-1` on a board a player had only just been dealt. Two clamps stop it, one in the model and
+one in the formatting, and _Structure_ in [architecture.md](architecture.md) says why both are
+there.
+
 **The board never spans the full width** (R22). It takes every gesture that starts on it —
 `touch-action: none`, because a trace can go in any direction and the browser must not steal a
 downward one for scrolling — so on a phone a board that reached both edges left nowhere to
@@ -129,6 +137,22 @@ more space between the tiles means more room between their hit circles. A test a
 gutters are there at phone width, and that the letters did not shrink to nothing in the
 process. The layout is two columns from 900px up and one column narrower than that, with the
 board capped per grid size; no horizontal overflow at 390px, including halfway through a turn. All motion is skipped under `prefers-reduced-motion`.
+
+## Sharing a board (R6)
+
+The board's code — `medium-c28w2`, sitting with the board — is a control rather than a label.
+Clicking it copies a link that rebuilds that exact grid, which is the whole of sharing a puzzle:
+there is no share sheet and no second mechanism, because the code already names the board
+completely.
+
+Where the clipboard is refused, as it is in a sandboxed frame, the copy falls back rather than
+failing silently, ending at a selectable field in the help dialog. The same dialog takes a bare
+code typed in, because a link cannot always carry a fragment into an embedded context. What the
+code is made of, and how a grid is saved under it, are in _Sharing and persistence_ in
+[architecture.md](architecture.md).
+
+In a match the same control carries the invite and the way out (R32), which is the section that
+follows.
 
 ## A match on the screen (R32, R42)
 

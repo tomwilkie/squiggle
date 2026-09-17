@@ -14,10 +14,7 @@ and systems live here — see [DESIGN.md](../../DESIGN.md) for the other three t
 | #   | Requirement                                                                                                            | Source |
 | --- | ---------------------------------------------------------------------------------------------------------------------- | ------ |
 | R1  | One self-contained page that can be opened straight from disk                                                          | Brief  |
-| R6  | Clicking the board's code copies a link to that exact board                                                            | F1     |
 | R13 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout | F6     |
-| R23 | A new grid starts clean: the clock back to zero, and nothing carried over from the grid before it                      | F13    |
-| R34 | A new grid's clock must never show a negative time, even for the first second                                          | F21    |
 
 ## Structure (R13)
 
@@ -135,7 +132,12 @@ would need its own copy of the dictionary — the main thread has to keep one an
 "not a word" from "not on this grid" — and a megabyte twice over costs more than the 150 ms it
 would save on the hardest grid.
 
-## Sharing and persistence (R6)
+## Sharing and persistence
+
+This is the machinery under three rules that are stated elsewhere: sharing a board (R6, see
+_Sharing a board_ in [interface.md](interface.md)), a new grid starting clean (R23, see _A new
+grid starts clean_ in [gameplay.md](gameplay.md)), and a clock that never reads backwards (R34,
+see _Presentation_ in [interface.md](interface.md)).
 
 Every grid has a code — `medium-c28w2` — that is difficulty plus seed in base 36. Clicking it
 copies a link (`…#medium-c28w2`); where the clipboard is blocked, as it is in a sandboxed

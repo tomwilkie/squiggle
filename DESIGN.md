@@ -37,6 +37,10 @@ messages, pull requests and the issues they came from. A new requirement takes t
 number; if two branches in flight take the same one, the second to land moves to the next
 free number and updates its own citations.
 
+**A test holds the registry to this.** `scripts/requirements.test.ts` reads the four tables and
+fails if a tag appears in two of them, if the numbering has a gap, or if prose cites a tag no
+table defines. It was run against each of those three defects to watch it fail.
+
 That has happened once, and the scar is worth keeping: `R36` was taken by two branches in
 flight, and the prose went on citing it for the fatter trace line, the turning letters and the
 pause long after the table had settled it on coverage. **The table is the authority**, and the

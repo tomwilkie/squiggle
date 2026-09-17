@@ -26,6 +26,7 @@ here — see [DESIGN.md](../../DESIGN.md) for the other three tables.
 | R19 | Words nobody would call English — daks, daws, knar — must not be required                                                                                       | F10                                                 |
 | R20 | Fewer words on a board                                                                                                                                          | F11                                                 |
 | R21 | Hard and Expert boards hold longer words                                                                                                                        | F11                                                 |
+| R23 | A new grid starts clean: the clock back to zero, and nothing carried over from the grid before it                                                               | F13                                                 |
 | R30 | Two players race the same board live, each on their own device, the first to find a word taking it                                                              | F17                                                 |
 | R31 | Words score by length, and a hint halves a word while a reveal voids it — but no word counts twice, whatever its length                                         | F17, F20                                            |
 | R35 | The start counts on the tiles sum to the number of words left to find, not more                                                                                 | F22                                                 |
@@ -66,6 +67,19 @@ Every letter in a grid belongs to at least one listed word (see _Generation_ in
 [architecture.md](architecture.md)), so the board holds no dead weight. As the list empties,
 letters that no remaining word runs through fade out (R12), and a cleared grid has faded away
 entirely. A faded letter still works — a bonus word may want it.
+
+## A new grid starts clean (R23)
+
+_New grid_ deals a grid with nothing of the last one on it: the clock back to zero, no hints
+spent, no _gave up_, no endcard, and none of the words you found on the board you have left.
+Picking a difficulty is the one exception, and it is deliberate — that resumes the last
+unfinished grid at that difficulty, because a difficulty is where you left off rather than a
+request for something new.
+
+What this rules out is subtler than it sounds, and it was got wrong once: a grid can carry the
+previous grid's progress in without anybody asking it to, and the clock is only the part of that
+a player notices. _Sharing and persistence_ in [architecture.md](architecture.md) has what went
+wrong and the shape that fixed it.
 
 ## Difficulty (R3)
 

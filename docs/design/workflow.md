@@ -54,6 +54,12 @@ wrangler recorded. Each of those checks, and each of the others in this section,
 deliberately broken scorer, parser, guard or helper to confirm it fails. The run is measured as
 it goes, and the thresholds it is measured against are the CI check (R36) — see _Coverage_.
 
+The requirement tags get a test of their own, because they are the one thing in these documents
+that two branches can silently break for each other: `scripts/requirements.test.ts` fails if a
+tag has rows in two tables, if the numbering has a gap, or if prose cites a tag no table
+defines. It was run against each of those three defects to confirm it fails, and it is what
+would have caught `R36` being taken twice.
+
 The match rules (R30) get their own suite over the event log: that a word goes to whoever
 claimed it first, that a replayed tail changes nothing, that a gap stops the fold rather than
 leaving a hole, and that a scoreboard total is the sum of that player's finds and agrees with
