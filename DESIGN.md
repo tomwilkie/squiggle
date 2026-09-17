@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F22** for the rounds of feedback that followed.
+**F1**–**F23** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -49,6 +49,8 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R33 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                                                     | F19                                                 |
 | R34 | A new grid's clock must never show a negative time, even for the first second                                                                                   | F21                                                 |
 | R35 | The start counts on the tiles should sum to the number of words left to find, not more                                                                          | F22                                                 |
+| R36 | The letters must turn in step with the squares, rather than snapping upright once the squares have stopped                                                      | F23                                                 |
+| R37 | One turn button, turning clockwise, with shift-click for the other way                                                                                          | F23                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -240,12 +242,33 @@ dropping the ones it jumped.
 Enter submits, Escape clears. The verdicts are distinct: not a word; a word, but not on this
 grid; a word, but too rare for this list; already found; bonus; found.
 
-**Turning (R7).** ↺ and ↻, or `[` and `]`. A turn is a view change only: it re-lays the tiles
-through a display-position-to-square mapping, so **letters stay upright** — the point being
-that words you kept missing downwards start reading across. Everything downstream keeps
-working in the same coordinates. The animation turns board and path overlay together, dipping
-to 0.7 scale at the halfway point, because a square sweeps out a box up to 1.41× its width as
-it goes round and would otherwise barge past the edge of a phone screen.
+**Turning (R7, R37).** One ↻ button turns the board clockwise; shift-clicking it, or `[`,
+turns it back. A pair of buttons was the first shape, and it was two targets to aim at for a
+move almost always wanted in one direction — so the second went and the way back became a
+modifier, named in the button's `title` and `aria-label` so it can be found at all. The
+keyboard keeps both keys, since a keypress has no modifier left to give up.
+
+A turn is a view change only: it re-lays the tiles through a display-position-to-square
+mapping, so **letters stay upright** — the point being that words you kept missing downwards
+start reading across. Everything downstream keeps working in the same coordinates. The
+animation turns board and path overlay together, dipping to 0.7 scale at the halfway point,
+because a square sweeps out a box up to 1.41× its width as it goes round and would otherwise
+barge past the edge of a phone screen.
+
+**The letters ride the turn upright (R36).** Turning the `.stage` alone carried the glyphs
+through the full 90° with it, and a square is indistinguishable at 0° and 90° while a letter
+is not: the board appeared to settle while every letter was still lying on its side, and the
+letters then flipped upright in a single frame as the tiles were relaid. That flip was the
+whole of the complaint, and it was not a timing bug — the transform reset and the relay are
+one React render, and sampling every frame put them at most one frame apart even under 6×
+CPU throttling. So each `.tile` now runs a mirrored keyframe animation that unwinds the
+stage's rotation about the tile's own centre. The keyframe offsets and the timing function
+match `.stage` exactly, so the two rotations cancel at every instant: tiles are carried round
+the arc without spinning, letters and the corner counts stay readable the whole way, and the
+last frame of the animation is already the settled board — held at 319 ms it is pixel-identical
+to the board after the relay (maximum channel delta 2, against 230 and 1.1% of pixels before).
+A Playwright test samples the composed angle of a tile every frame and requires it to stay
+within a degree of upright while the stage passes 45°.
 
 ## Sharing and persistence (R6)
 
