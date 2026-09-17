@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { DIFFICULTIES } from '../model/difficulties';
 import type { Difficulty, DifficultyId } from '../model/types';
 import { useMenu } from '../controller/useMenu';
 import type { ThemeController } from '../controller/useTheme';
+import { GIVE_UP_NOTES } from './messages';
 import styles from './Chrome.module.css';
 
 const REPO_URL = 'https://github.com/tomwilkie/squiggle';
@@ -319,6 +320,12 @@ interface ActionsProps {
   readonly over: boolean;
   /** In a match there is a Pause; on your own there is nothing to pause (PLAY-19). */
   readonly canPause: boolean;
+  /**
+   * Whether giving up concedes a match, which is what it does with somebody
+   * else on the board (PLAY-26). It costs the match, so the button says so and
+   * asks twice.
+   */
+  readonly concedes: boolean;
   readonly onTurn: (direction: 1 | -1) => void;
   readonly onReveal: () => void;
   readonly onGiveUp: () => void;
@@ -330,11 +337,21 @@ export function Actions({
   revealSpent,
   over,
   canPause,
+  concedes,
   onTurn,
   onReveal,
   onGiveUp,
   onPause,
 }: ActionsProps) {
+  /* Giving up on your own is a button; giving up in a match hands the win to
+     the other player, so the first press arms it and the second takes it
+     (PLAY-26). It is held here rather than in the App because a pause and a
+     countdown take this component off the screen, which is where an armed
+     button should not survive; the end of the board disarms it in the reading
+     below, since a board that has finished has nothing left to concede. */
+  const [arming, setArming] = useState(false);
+  const armed = concedes && arming && !over;
+
   return (
     <div className={styles.actions}>
       {/* One button, not a pair: turning back is rare enough to be worth a
@@ -365,8 +382,24 @@ export function Actions({
       >
         Reveal a word
       </button>
-      <button type="button" id="giveup-button" className="btn" disabled={over} onClick={onGiveUp}>
-        Give up
+      <button
+        type="button"
+        id="giveup-button"
+        className="btn"
+        disabled={over}
+        data-arming={armed ? 'yes' : 'no'}
+        title={
+          concedes ? (armed ? GIVE_UP_NOTES.confirm : GIVE_UP_NOTES.match) : GIVE_UP_NOTES.solo
+        }
+        onClick={() => {
+          if (concedes && !armed) {
+            setArming(true);
+            return;
+          }
+          onGiveUp();
+        }}
+      >
+        {armed ? 'Concede the match?' : 'Give up'}
       </button>
       {canPause && (
         <button

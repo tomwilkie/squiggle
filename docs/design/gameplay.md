@@ -36,6 +36,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-23 | **Reveal a word** hands over one word a grid and no more                                                                                                        |
 | PLAY-24 | Get rid of the hint: the tiers (PLAY-5–PLAY-7) and _Reveal a word_ (PLAY-4) are the whole of the help                                                           |
 | PLAY-25 | Count and shade one way of making each word, so a word the grid spells twice leaves no letter lit that nothing on the list needs — any route still takes it     |
+| PLAY-26 | Giving up in a match concedes it: play ends for both players and the win goes to the other one                                                                  |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -453,6 +454,56 @@ The edge cases and what each does:
 
 What it looks like, and the timing of the beat, are in _Counting a match in_ in
 [interface.md](interface.md).
+
+### Giving up in a match (PLAY-26)
+
+**Give up** stands in the actions in a match as it does on your own, and in a match it
+concedes: play ends for both players and the match goes to the other one, whatever the scores
+stood at. A player who had found more words and gives up has still lost it.
+
+Giving up was purely local until this, which was a bug rather than a rule. The board of
+whoever pressed it ended and revealed the list, and the other player was told nothing — so
+they carried on hunting a board their opponent had abandoned and had already read the answers
+off. Three other answers were on the table, and each was turned down:
+
+- **End the match where it stood**, scored on what each of them had taken. It makes giving up
+  a way to bank a lead: press it while ahead and the hard remainder, which is the half of a
+  round either of you might still have cleared, never gets played.
+- **Drop out** — your board ends, theirs carries on, and they are told. That leaves a race
+  against nobody: the board is effectively co-operative by then (see _The match_), so what the
+  other player is handed is a solo grid they did not ask for.
+- **Not offered at all** while a match is live. Somebody has to be able to stop, and a match
+  with no way out of it is a match you leave by closing the tab.
+
+A concession needs no arithmetic and no second thought about what the rest of the board was
+worth, which is what recommends it over the other three.
+
+**Both boards end, and both lists open.** The conceding player's board ends the way a grid
+given up on your own ends: the clock stops, and every word they did not find is in the list to
+click for its definition and its place on the grid. The other player's board ends the same way
+rather than merely stopping, because the match is over — there is nothing left to hunt, and the
+words are what either of them wants at that point. What tells the two screens apart is the
+verdict: theirs reads **You win**, with _They gave up_ under it (see _Who won_ in
+[interface.md](interface.md)).
+
+**The button says what it costs, and asks twice.** On your own, **Give up** ends a grid and
+nothing else, so one press takes it. In a match the first press arms it and the label becomes
+**Concede the match?**; the second press concedes. Conceding by mis-tapping a button is the
+thing worth guarding against here. An armed button never outlives the moment it was pressed
+in: a pause and a count take the actions off the screen with the board, and a board that has
+ended disarms it, since there is no match left to give away.
+
+**A match that has ended stays ended.** A player who reloads, or whose phone locked before
+they heard, comes back to a conceded match rather than to a live one, the same way they come
+back paused (PLAY-19): the relay holds the concession and hands it to whoever joins. How it
+travels between the two of them is _The concession, and how it travels_ in
+[architecture.md](architecture.md).
+
+**The winner banner used to decline a give-up, and now it does not** (UX-22). A banner was for a
+cleared board only, on the reading that a give-up declared no standing: it stopped one board,
+sent nothing over the relay, and left the other player playing. That was a holding position
+pending this decision rather than a rule of its own, and the decision goes the other way — a
+conceded match has a winner, so it gets the banner every other finished match gets.
 
 ## Not built
 

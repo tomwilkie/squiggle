@@ -4,7 +4,7 @@ import { join as joinPath } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { unstable_dev, type Unstable_DevWorker } from 'wrangler';
 import { UNAIDED } from '../src/model/wire';
-import type { MatchEvent, Pause, ServerMessage } from '../src/model/wire';
+import type { Concession, MatchEvent, Pause, ServerMessage } from '../src/model/wire';
 
 /* Two minutes is the grace a pause really gets before either player may lift
    it (PLAY-19); a suite cannot wait that out, so the relay takes it from the
@@ -51,7 +51,7 @@ interface Client {
   /** Resolves once one more message has arrived than it holds now. */
   oneMore(): Promise<ServerMessage[]>;
   claim(index: number, kind?: 'listed' | 'bonus'): void;
-  say(type: 'pause' | 'resume'): void;
+  say(type: 'pause' | 'resume' | 'concede'): void;
 }
 
 async function join(room: string, player: string, since = 0): Promise<Client> {
@@ -118,6 +118,16 @@ const pauseIn = (inbox: readonly ServerMessage[]): Pause | null | undefined => {
   return last;
 };
 
+/** The last thing the relay said about a concession, whatever else it said. */
+const concessionIn = (inbox: readonly ServerMessage[]): Concession | null | undefined => {
+  let last: Concession | null | undefined;
+  for (const message of inbox) {
+    if (message.type === 'conceded') last = message.conceded;
+    if (message.type === 'welcome') last = message.conceded;
+  }
+  return last;
+};
+
 const eventsIn = (inbox: readonly ServerMessage[]): MatchEvent[] =>
   inbox.flatMap((message) =>
     message.type === 'events' || message.type === 'welcome' ? [...message.events] : [],
@@ -133,6 +143,7 @@ describe('joining a room', () => {
       players: ['tom'],
       events: [],
       pause: null,
+      conceded: null,
     });
 
     const beth = await join(room, 'beth');
@@ -419,5 +430,90 @@ describe('pausing (PLAY-19)', () => {
     beth.say('resume');
     await beth.oneMore();
     expect(pauseIn(beth.inbox)).toBe(null);
+  });
+});
+
+/* Giving up in a match concedes it, and the relay is what tells the other
+   player (PLAY-26). It is room state like a pause rather than an event: the log
+   is who found what, and a concession comes once and stays. */
+describe('conceding a match (PLAY-26)', () => {
+  it('tells both players who gave up', async () => {
+    const { tom, beth } = await joinBoth();
+
+    tom.say('concede');
+    await tom.settle(2);
+    await beth.settle(2);
+
+    expect(concessionIn(tom.inbox)).toMatchObject({ by: 'tom' });
+    expect(concessionIn(beth.inbox)).toMatchObject({ by: 'tom' });
+  });
+
+  it('refuses a word claimed after the match is over', async () => {
+    const { tom } = await joinOne();
+    await tom.settle(1);
+
+    tom.say('concede');
+    await tom.settle(2);
+    tom.claim(4);
+    await tom.settle(3);
+
+    expect(eventsIn(tom.inbox)).toEqual([]);
+    // And the claimer is told why rather than left waiting on an answer.
+    expect(concessionIn(tom.inbox)).toMatchObject({ by: 'tom' });
+  });
+
+  it('settles two concessions inside a round trip on the first one in', async () => {
+    const { tom, beth } = await joinBoth();
+
+    tom.say('concede');
+    beth.say('concede');
+    await tom.settle(3);
+    await beth.settle(2);
+
+    const whose = concessionIn(tom.inbox)?.by;
+    expect(whose).toBeDefined();
+    // Both screens agree who conceded, which is the point of the relay.
+    expect(concessionIn(beth.inbox)?.by).toBe(whose);
+  });
+
+  it('takes no pause once the match has been conceded', async () => {
+    const { tom, beth } = await joinBoth();
+
+    beth.say('concede');
+    await tom.settle(2);
+
+    tom.say('pause');
+    await tom.oneMore();
+    expect(pauseIn(tom.inbox)).toBe(null);
+    expect(concessionIn(tom.inbox)).toMatchObject({ by: 'beth' });
+  });
+
+  it('brings a player who dropped back to a conceded match', async () => {
+    const { room, tom, beth } = await joinBoth();
+
+    tom.say('concede');
+    await beth.settle(2);
+    beth.socket.close();
+    await wait(50);
+
+    const again = await join(room, 'beth');
+    await again.settle(1);
+    expect(again.inbox[0]).toMatchObject({ type: 'welcome', conceded: { by: 'tom' } });
+    // How long ago it was conceded, never when: the three clocks disagree.
+    expect(concessionIn(again.inbox)?.forMs).toBeGreaterThan(0);
+  });
+
+  it('keeps the concession when every socket has gone', async () => {
+    const { room, tom, beth } = await joinBoth();
+
+    beth.say('concede');
+    await beth.settle(2);
+    tom.socket.close();
+    beth.socket.close();
+    await wait(100);
+
+    const again = await join(room, 'tom');
+    await again.settle(1);
+    expect(again.inbox[0]).toMatchObject({ type: 'welcome', conceded: { by: 'beth' } });
   });
 });

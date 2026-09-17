@@ -1,6 +1,7 @@
 import type { GameStatus } from '../model/game';
-import { standing, type Progress, type Share } from '../model/progress';
+import { standing, type Progress, type Share, type Standing } from '../model/progress';
 import type { MatchStatus } from '../controller/matchSocket';
+import { CONCEDED_NOTES } from './messages';
 import styles from './Status.module.css';
 
 interface Props {
@@ -27,10 +28,11 @@ interface Props {
 export function Status({ progress, clock, outcome, revealed, halfPoints, matchStatus }: Props) {
   const { found, total, shares } = progress;
   const note = matchStatus ? SOCKET_NOTES[matchStatus] : undefined;
-  /* A cleared match ends on the scores, so it ends on a verdict rather than a
-     note (UX-22). Giving up is not one: it stops your own board and leaves the
-     other player on theirs, so there is nobody to declare. */
-  const result = outcome === 'cleared' ? standing(progress) : null;
+  /* A finished match ends on a verdict rather than a note (UX-22), whether the
+     board was cleared or one of them gave up — giving up concedes the match,
+     so there is a winner to declare either way (PLAY-26). The model decides
+     which; a solo board has nobody to declare and gets the line instead. */
+  const result = standing(progress, outcome);
 
   return (
     <section
@@ -93,7 +95,7 @@ export function Status({ progress, clock, outcome, revealed, halfPoints, matchSt
       )}
       {outcome !== 'playing' &&
         (result ? (
-          <Winner result={result} reading={progress} clock={clock} />
+          <Winner standing={result} reading={progress} clock={clock} />
         ) : (
           <p className={styles.finish} id="finish">
             {finishNote(progress, outcome, clock, revealed)}
@@ -107,6 +109,9 @@ const TITLES: Record<GameStatus, string> = {
   playing: 'Words found',
   cleared: 'Grid cleared',
   gaveUp: 'Grid revealed',
+  /* The other player gave up, so this board is over and its list is open too
+     (PLAY-26): the same heading, and the banner under it says who won. */
+  conceded: 'Grid revealed',
 };
 
 /**
@@ -188,11 +193,11 @@ function Tally({
  * (UX-19).
  */
 function Winner({
-  result,
+  standing: { how, result },
   reading,
   clock,
 }: {
-  readonly result: 'won' | 'lost' | 'drawn';
+  readonly standing: Standing;
   readonly reading: Progress;
   readonly clock: string;
 }) {
@@ -201,12 +206,17 @@ function Winner({
   const low = Math.min(mine.score, theirs.score);
 
   return (
-    <p className={styles.winner} id="finish" data-result={result}>
+    <p className={styles.winner} id="finish" data-result={result} data-how={how}>
       <b>{HEADLINES[result]}</b>
       <small>
-        {result === 'drawn'
-          ? `${String(mine.score)} points each, in ${clock}.`
-          : `${String(high)} points to ${String(low)}, in ${clock}.`}
+        {/* A conceded match says how it ended rather than by how much: the
+            win does not turn on the scores, and the tiles carry both of them
+            already (PLAY-26). */}
+        {how === 'conceded'
+          ? `${CONCEDED_NOTES[result]}, in ${clock}.`
+          : result === 'drawn'
+            ? `${String(mine.score)} points each, in ${clock}.`
+            : `${String(high)} points to ${String(low)}, in ${clock}.`}
       </small>
     </p>
   );
@@ -245,7 +255,7 @@ function finishNote(
 ): string {
   const [mine] = reading.shares;
 
-  if (outcome === 'gaveUp') {
+  if (outcome !== 'cleared') {
     return `You had ${String(mine.words)} of ${String(reading.total)} words. The rest are in the list — click any one to see where it hides.`;
   }
 

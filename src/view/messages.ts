@@ -19,6 +19,28 @@ export const OUTCOME_NOTES: Record<SubmitOutcome, string> = {
 export const IDLE_NOTE = 'Trace or type a word of four letters or more.';
 
 /**
+ * What the winner banner says under the verdict when a match ended because
+ * somebody gave up rather than because the board was cleared (PLAY-26, UX-22).
+ * The verdict itself says who won; this says how, since a conceded match can
+ * be won by the player with fewer points and the tiles beside it show both
+ * scores.
+ */
+export const CONCEDED_NOTES: Record<'won' | 'lost', string> = {
+  won: 'They gave up — the match is yours',
+  lost: 'You gave up — the match is theirs',
+};
+
+/**
+ * What **Give up** offers. In a match it costs the match, so the button says
+ * so and asks a second time before it takes it (PLAY-26).
+ */
+export const GIVE_UP_NOTES = {
+  solo: 'End the grid and show every word',
+  match: 'Concede the match: the other player wins it, and both boards end',
+  confirm: 'Press again to concede the match',
+} as const;
+
+/**
  * What a shared link says about itself beside the URL (UX-17). A bare link in a
  * message says nothing about where it goes, and an invite to a match and a
  * board to play on your own are different invitations.

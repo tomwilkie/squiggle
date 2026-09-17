@@ -66,10 +66,29 @@ export interface Pause {
   readonly graceMs: number;
 }
 
+/**
+ * A concession, as the relay tells it (PLAY-26).
+ *
+ * Giving up in a match ends it for both players and hands the win to the other
+ * one, so it has to travel. Like a `Pause` it is the game's own state relayed
+ * rather than an event in the log, and like a `Pause` it carries a *duration*:
+ * "this was conceded 4200ms ago" is something every side can turn into its own
+ * local time, and is what stops a player who rejoins to a finished match
+ * banking the seconds they were away for.
+ */
+export interface Concession {
+  /** Who gave up. The match goes to the other player. */
+  readonly by: PlayerId;
+  /** How long ago it was conceded when this message was sent. */
+  readonly forMs: number;
+}
+
 export type ClientMessage =
   | { readonly type: 'claim'; readonly claim: Claim }
   | { readonly type: 'pause' }
-  | { readonly type: 'resume' };
+  | { readonly type: 'resume' }
+  /** Giving up, which in a match concedes it (PLAY-26). */
+  | { readonly type: 'concede' };
 
 export type ServerMessage =
   | {
@@ -79,11 +98,15 @@ export type ServerMessage =
       readonly events: readonly MatchEvent[];
       /** So a player who drops mid-pause comes back paused (PLAY-19). */
       readonly pause: Pause | null;
+      /** And a player who drops comes back to a conceded match (PLAY-26). */
+      readonly conceded: Concession | null;
     }
   | { readonly type: 'events'; readonly events: readonly MatchEvent[] }
   | { readonly type: 'players'; readonly players: readonly PlayerId[] }
   /** Null is play running again: pause state, not an event, so it replaces. */
-  | { readonly type: 'pause'; readonly pause: Pause | null };
+  | { readonly type: 'pause'; readonly pause: Pause | null }
+  /** The match is over and whose fault it is. A concession never lifts (PLAY-26). */
+  | { readonly type: 'conceded'; readonly conceded: Concession };
 
 /** Two players, which is the game this was built for. */
 export const MAX_PLAYERS = 2;
@@ -138,7 +161,9 @@ export function isClaim(value: unknown): value is Claim {
 export function isClientMessage(value: unknown): value is ClientMessage {
   if (typeof value !== 'object' || value === null) return false;
   const message = value as Record<string, unknown>;
-  if (message.type === 'pause' || message.type === 'resume') return true;
+  if (message.type === 'pause' || message.type === 'resume' || message.type === 'concede') {
+    return true;
+  }
   return message.type === 'claim' && isClaim(message.claim);
 }
 

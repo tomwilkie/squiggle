@@ -12,6 +12,7 @@
 import {
   MAX_PLAYER_ID,
   type Claim,
+  type Concession,
   type MatchEvent,
   type Pause,
   type PlayerId,
@@ -41,6 +42,19 @@ export interface PauseSnapshot {
   readonly graceMs: number;
 }
 
+/**
+ * A concession, in this device's terms (PLAY-26).
+ *
+ * The same translation a pause gets, and for the same reason: the relay says
+ * how long ago the match was given up on, and this side turns that into a
+ * local moment so the game clock stops where play actually stopped.
+ */
+export interface ConcessionSnapshot {
+  readonly by: PlayerId;
+  /** When the match was conceded, by this device's clock. */
+  readonly since: number;
+}
+
 export interface MatchSnapshot {
   readonly status: MatchStatus;
   readonly players: readonly PlayerId[];
@@ -57,6 +71,9 @@ export interface MatchSnapshot {
 
   /** Null when play is running, which is the ordinary case. */
   readonly pause: PauseSnapshot | null;
+
+  /** Null until somebody gives up, which ends the match (PLAY-26). */
+  readonly conceded: ConcessionSnapshot | null;
 }
 
 const EMPTY: MatchSnapshot = {
@@ -65,6 +82,7 @@ const EMPTY: MatchSnapshot = {
   events: [],
   history: 0,
   pause: null,
+  conceded: null,
 };
 
 /** Backing off rather than hammering a relay that is down. */
@@ -114,6 +132,20 @@ export class MatchSocket {
 
   resume(): void {
     this.socket?.send(JSON.stringify({ type: 'resume' }));
+  }
+
+  /**
+   * Giving up, which in a match concedes it to the other player (PLAY-26).
+   *
+   * Unlike a claim and a pause this is not waited on: the player's own board
+   * ends as it always has, and this is what carries the news to the other
+   * screen. A forfeit is the one thing the relay cannot refuse, and a build
+   * talking to a relay that has never heard of a concession — every preview of
+   * this site talks to the deployed one — must still be able to stop playing
+   * (ARCH-5).
+   */
+  concede(): void {
+    this.socket?.send(JSON.stringify({ type: 'concede' }));
   }
 
   close(): void {
@@ -193,12 +225,16 @@ export class MatchSocket {
       // back paused — and one who dropped and missed the resume comes back
       // playing (PLAY-19).
       const pause = welcome ? local(body.pause) : this.snapshot.pause;
+      // A welcome carries the concession too, so a player who dropped before
+      // one comes back to a match that is over (PLAY-26).
+      const conceded = welcome ? given(body.conceded) : this.snapshot.conceded;
       this.update({
         status: 'live',
         players,
         events: merge(this.snapshot.events, arriving),
         history,
         pause,
+        conceded,
       });
       return;
     }
@@ -208,6 +244,10 @@ export class MatchSocket {
     }
     if (body.type === 'pause') {
       this.update({ pause: local(body.pause) });
+      return;
+    }
+    if (body.type === 'conceded') {
+      this.update({ conceded: given(body.conceded) });
     }
   }
 
@@ -218,7 +258,8 @@ export class MatchSocket {
       next.players === this.snapshot.players &&
       next.events === this.snapshot.events &&
       next.history === this.snapshot.history &&
-      samePause(next.pause, this.snapshot.pause)
+      samePause(next.pause, this.snapshot.pause) &&
+      sameConcession(next.conceded, this.snapshot.conceded)
     ) {
       return;
     }
@@ -235,6 +276,24 @@ function local(pause: unknown): PauseSnapshot | null {
     return null;
   }
   return { by, since: Date.now() - Math.max(0, forMs), graceMs };
+}
+
+/** A relay concession in local terms, or null for a match still being played. */
+function given(conceded: unknown): ConcessionSnapshot | null {
+  if (typeof conceded !== 'object' || conceded === null) return null;
+  const { by, forMs } = conceded as Partial<Concession>;
+  if (typeof by !== 'string' || typeof forMs !== 'number') return null;
+  return { by, since: Date.now() - Math.max(0, forMs) };
+}
+
+/**
+ * The same concession, told twice. The relay repeats it on purpose — anything
+ * sent into a match that is over comes back as the concession — and re-dating
+ * it would move the moment the game clock stopped at.
+ */
+function sameConcession(a: ConcessionSnapshot | null, b: ConcessionSnapshot | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.by === b.by && Math.abs(a.since - b.since) < 1000;
 }
 
 /**

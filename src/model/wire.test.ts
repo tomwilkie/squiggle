@@ -77,11 +77,16 @@ describe('a claim', () => {
 });
 
 describe('a message from a client', () => {
-  it('is a claim and nothing else', () => {
+  it('is a claim, a pause, a resume or a concession, and nothing else', () => {
     expect(isClientMessage({ type: 'claim', claim })).toBe(true);
+    expect(isClientMessage({ type: 'pause' })).toBe(true);
+    expect(isClientMessage({ type: 'resume' })).toBe(true);
+    // Giving up in a match concedes it, so it has to travel (PLAY-26).
+    expect(isClientMessage({ type: 'concede' })).toBe(true);
     expect(isClientMessage({ type: 'events', claim })).toBe(false);
     expect(isClientMessage({ type: 'claim' })).toBe(false);
     expect(isClientMessage({ type: 'claim', claim: { ...claim, index: -1 } })).toBe(false);
+    expect(isClientMessage({ type: 'resign' })).toBe(false);
     expect(isClientMessage(null)).toBe(false);
     expect(isClientMessage('claim')).toBe(false);
   });

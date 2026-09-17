@@ -272,6 +272,7 @@ export function App() {
                   revealSpent={revealSpent(state)}
                   over={state.status !== 'playing'}
                   canPause={match.active}
+                  concedes={match.active}
                   onTurn={game.turn}
                   onReveal={onReveal}
                   onGiveUp={game.giveUp}

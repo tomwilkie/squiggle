@@ -98,6 +98,11 @@ paused can start it again; if they leave it paused for two minutes, the other pl
 it again too, so a match cannot be held hostage. There is no Pause on a board you are playing
 on your own: there is nobody to hide it from.
 
+**Give up** in a match concedes it: both boards end, both word lists open, and the other
+player wins the match whatever the scores were at the time. The button says so and asks twice
+before it takes it, so a mis-tap does not hand the game away. On a board you are playing on
+your own it does what it always did — ends the grid and shows you where every word was.
+
 A dropped connection is not a lost game: your phone locking, or a reload, comes back into the
 same match with the same words — and comes back paused, if that is how you left it. Playing on your own needs no network at all — a match is the
 one part that does.

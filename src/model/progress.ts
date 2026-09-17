@@ -11,7 +11,7 @@
  * Bonus words are counted and deliberately kept off the bar: the bar is the
  * race for the list, and a board with every listed word taken must read full.
  */
-import { foundCount, type GameState } from './game';
+import { foundCount, type GameState, type GameStatus } from './game';
 import { scoreboard, type MatchState } from './match';
 import { scoreGame } from './scoring';
 import type { PlayerId } from './wire';
@@ -78,14 +78,34 @@ export function progress(state: GameState, match: MatchProgress | null): Progres
   return { found: shares.reduce((sum, share) => sum + share.words, 0), total, shares };
 }
 
-/** How a match stands at the moment it is asked, or null on your own. */
-export function standing(reading: Progress): 'won' | 'lost' | 'drawn' | null {
+/**
+ * How a finished match came out, from this screen's side of it, or null when
+ * there is no result to declare.
+ *
+ * A concession is never a draw and never turns on the scores, which is what the
+ * two shapes say: a cleared board is settled by the points, and a match
+ * somebody gave up on goes to the other player however the points stood
+ * (PLAY-26).
+ */
+export type Standing =
+  | { readonly how: 'cleared'; readonly result: 'won' | 'lost' | 'drawn' }
+  | { readonly how: 'conceded'; readonly result: 'won' | 'lost' };
+
+/** How a match stands now it is over, or null while it is not, or on your own. */
+export function standing(reading: Progress, outcome: GameStatus): Standing | null {
   // One share is a solo board, or a match whose second player has not
-  // arrived: either way there is nobody to be ahead of.
-  if (reading.shares.length < 2) return null;
+  // arrived: either way there is nobody to be ahead of. A board still being
+  // played has nothing to declare yet.
+  if (reading.shares.length < 2 || outcome === 'playing') return null;
+  /* Giving up in a match concedes it, so the win goes to whoever did not:
+     this screen reads `gaveUp` for the player who pressed it and `conceded`
+     for the one who was told (PLAY-26). */
+  if (outcome === 'gaveUp') return { how: 'conceded', result: 'lost' };
+  if (outcome === 'conceded') return { how: 'conceded', result: 'won' };
+
   const [mine, theirs] = reading.shares;
-  if (mine.score === theirs.score) return 'drawn';
-  return mine.score > theirs.score ? 'won' : 'lost';
+  if (mine.score === theirs.score) return { how: 'cleared', result: 'drawn' };
+  return { how: 'cleared', result: mine.score > theirs.score ? 'won' : 'lost' };
 }
 
 /* Rounded to three places: a list of 37 words otherwise writes a recurring

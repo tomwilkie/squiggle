@@ -70,6 +70,7 @@ export interface GameController {
   /** Picks a word to give away and returns it, so the view can trace it out. */
   reveal: () => string | null;
   turn: (direction: 1 | -1) => void;
+  /** Ends this board, and in a match concedes it to the other player (PLAY-26). */
   giveUp: () => void;
   /**
    * Whether there is a step back to take (ARCH-3). It is false in a match: the
@@ -265,6 +266,18 @@ export function useGame(
     else if (!relayPause && paused !== null) dispatch({ type: 'resume', now: Date.now() });
   }, [loaded, relayPause, paused]);
 
+  /* A concession ends both boards, and it arrives here the way a pause does:
+     the relay says the match is over and the game applies it, rather than
+     either screen deciding for itself (PLAY-26). `conceded.since` is when it was
+     given up on by this device's clock, counted back from how long ago the
+     relay said it was, so the clock stops where play stopped rather than where
+     a rejoining player happened to hear about it. */
+  const conceded = match.active ? match.conceded : null;
+  useEffect(() => {
+    if (!loaded || !conceded) return;
+    dispatch({ type: 'conceded', mine: conceded.by === match.me, now: conceded.since });
+  }, [loaded, conceded, match.me]);
+
   /** In a match nothing commits locally: it is sent, and the relay decides. */
   const submit = useCallback(
     (word: string, cells: readonly Cell[]) => {
@@ -327,8 +340,15 @@ export function useGame(
     dispatch({ type: 'turn', direction });
   }, []);
   const giveUp = useCallback(() => {
+    /* In a match, giving up concedes it: the relay is told, and that is what
+       ends the other player's board and hands them the win (PLAY-26). This board
+       ends here and now all the same, rather than waiting on an answer the way
+       a claim and a pause do — a forfeit is the one thing the relay cannot
+       refuse, and a build talking to a relay that has never heard of a
+       concession must still be able to stop playing (ARCH-5). */
+    if (match.active) match.concede();
     dispatch({ type: 'giveUp', now: Date.now() });
-  }, []);
+  }, [match]);
   const stepBack = useCallback(() => {
     dispatch({ type: 'undo' });
   }, []);

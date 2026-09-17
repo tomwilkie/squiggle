@@ -16,6 +16,7 @@ Only the requirements about structure and systems live here, numbered `ARCH-1` u
 | ARCH-2 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout                    |
 | ARCH-3 | A hidden developer menu that steps the game back a turn, so a bug can be screenshotted rather than described                              |
 | ARCH-4 | A way into that menu on a device with no keyboard, since a bug on a phone is the one worth screenshotting                                 |
+| ARCH-5 | A message added to the wire leaves a client that has never heard of it playable, so a match in flight across a deploy survives one        |
 
 **ARCH-1 was narrowed when the match arrived (PLAY-16), and the row says so.** The opening ask was a
 page with no network and no backend, and the game on your own is still that page: the dictionary,
@@ -197,9 +198,10 @@ follows is how they are carried between two devices.
 ### How it is built
 
 `src/model/wire.ts` is what travels, and it **imports nothing**. That is the rule that keeps the
-relay small: it holds the claim, event and pause shapes, the guards that check a message before it
-is believed, and the bounds. A client may say `claim`, `pause` or `resume`; the relay answers with
-`welcome`, `events`, `players` or `pause` (PLAY-19). Pulling the dictionary in to talk to the relay
+relay small: it holds the claim, event, pause and concession shapes, the guards that check a
+message before it is believed, and the bounds. A client may say `claim`, `pause`, `resume` or
+`concede`; the relay answers with `welcome`, `events`, `players`, `pause` (PLAY-19) or `conceded`
+(PLAY-26). Pulling the dictionary in to talk to the relay
 would have put a megabyte of word list in the Worker, so `Aid` is defined here and `scoring.ts`
 takes it from here rather than the other way round. Nothing else goes in it either, so the deployed
 Worker stays a few kilobytes.
@@ -299,6 +301,49 @@ than tracking what it last said, and pausing banks what has run instead of losin
 finished grid's clock is left alone, because that is the time it took. This is the same
 `elapsed`/`runningSince` pair UX-11 clamps, and the clamp is what keeps a clock started
 mid-second from reading `-1:-1` (see _Structure_).
+
+### The concession, and how it travels (PLAY-26)
+
+What giving up in a match means, and what each player is left looking at, is _Giving up in a
+match_ in [gameplay.md](gameplay.md). This is how the two screens and the relay come to agree
+on it.
+
+**A concession is room state, not an event**, for the reason a pause is not one either: the log
+is an append-only record of who found what, replayed to work out the score, and a concession is
+a fact about the match rather than a find. It is stored under its own key beside `players` and
+the pause, and rebuilt in the same `blockConcurrencyWhile` on every wake, so a room that dozed
+off conceded wakes up conceded. Every `welcome` carries it, which is what brings a player who
+dropped back to a match that is over rather than to a board nobody else is playing.
+
+**What crosses the wire is how long ago, never when.** A `Concession` carries `forMs` the way a
+`Pause` does, and each side counts back from its own `Date.now()`. That is not bookkeeping: the
+clock stops where play stopped, so a player who rejoins ten minutes after a concession reads
+the time the match took rather than ten minutes more than it.
+
+**The relay answers everything sent after one.** A conceded match is over, so a claim, a pause
+and a second concession all come back as the concession itself rather than being appended or
+dropped — the treatment a claim sent into a pause gets, and for the same reason: a client told
+nothing cannot tell a message that was refused from one that was lost.
+
+**A concession is the one client message that does not wait for the relay's answer** (ARCH-5). A
+claim and a pause are sent and nothing changes until the relay decides, because two players
+inside one round trip can disagree about either. A forfeit cannot be refused — it is your own
+board and your own match to give away — and a client that needed the relay's leave to stop
+playing would be the worse thing to ship: a preview build of this site talks to the _deployed_
+relay (see _Deploying_ in [workflow.md](workflow.md)), so a page that knows the message and a
+relay that does not is the ordinary case on a pull request rather than an exotic one. Pressing
+**Give up** therefore ends that board at once and sends the concession, and the answer that
+comes back is a no-op on the sender's own screen.
+
+**A client that has never heard of the message is not broken by it** (ARCH-5). `conceded` is a
+new `ServerMessage` and a new field on `welcome`, so a page built before this shipped ignores
+both and plays on as it did — which is the bug this fixes rather than a new one, and lasts as
+long as that tab stays open. Dressing a concession up as something an older client does
+understand, a pause it is not allowed to lift, was considered and turned down: it would put a
+lie in the protocol for one release's worth of tabs, and a player held behind a pause nobody
+pressed is no better off than one hunting a board that has ended. What the relay must not do is
+take the message and say nothing, and it does not — the guard in `wire.ts` knows `concede`, and
+a room that has been conceded answers whatever arrives.
 
 ## Stepping a turn back (ARCH-3)
 
