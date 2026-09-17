@@ -185,6 +185,62 @@
   color: var(--bad);
 }
 
+/* Who won a match, where the note used to be (UX-20). It takes the width of the
+   panel and the display face the finished heading is set in, because two
+   players who have just raced each other are asking one question and the
+   13px line the standing used to sit in made them look for the answer. */
+.winner {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 11px 14px;
+  text-align: center;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.winner b {
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.winner small {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The colour repeats what the words already say, so neither is carrying it
+   alone; green and red are found and wrong everywhere else on the screen, and
+   a draw takes the grey that belongs to nobody in particular. */
+.winner[data-result='won'] {
+  border-color: var(--good);
+}
+
+.winner[data-result='won'] b {
+  color: var(--good);
+}
+
+.winner[data-result='lost'] {
+  border-color: var(--bad);
+}
+
+.winner[data-result='lost'] b {
+  color: var(--bad);
+}
+
+.winner[data-result='drawn'] {
+  border-color: var(--muted);
+}
+
+.winner[data-result='drawn'] b {
+  color: var(--ink);
+}
+
 @media (max-width: 420px) {
   .tile {
     padding: 5px 7px;
@@ -212,5 +268,10 @@
 
   .tile em {
     font-size: 11px;
+  }
+
+  /* Still the biggest thing in the panel on a 320px screen (UX-20). */
+  .winner b {
+    font-size: 24px;
   }
 }

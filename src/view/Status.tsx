@@ -36,6 +36,10 @@ export function Status({
 }: Props) {
   const { found, total, shares } = progress;
   const note = matchStatus ? SOCKET_NOTES[matchStatus] : undefined;
+  /* A cleared match ends on the scores, so it ends on a verdict rather than a
+     note (UX-20). Giving up is not one: it stops your own board and leaves the
+     other player on theirs, so there is nobody to declare. */
+  const result = outcome === 'cleared' ? standing(progress) : null;
 
   return (
     <section
@@ -96,11 +100,14 @@ export function Status({
           {note}
         </p>
       )}
-      {outcome !== 'playing' && (
-        <p className={styles.finish} id="finish">
-          {finishNote(progress, outcome, clock, hints, revealed)}
-        </p>
-      )}
+      {outcome !== 'playing' &&
+        (result ? (
+          <Winner result={result} reading={progress} clock={clock} />
+        ) : (
+          <p className={styles.finish} id="finish">
+            {finishNote(progress, outcome, clock, hints, revealed)}
+          </p>
+        ))}
     </section>
   );
 }
@@ -177,6 +184,52 @@ function Tally({
   );
 }
 
+/**
+ * Who won a match, in the place the figures already are (UX-20).
+ *
+ * The line that said it was set in the same 13px as the socket note above it,
+ * and two players who had just raced each other had to read it to find out how
+ * it went. It is the one thing either of them wants at that moment, so it takes
+ * the display face and the width of the panel, and the winner is the first
+ * thing in it. `data-result` is what the colour is drawn from, and what an e2e
+ * test holds, since the class names are hashed.
+ *
+ * The words carry the result on their own: the colour agrees with them and
+ * repeats them, which is the same rule the segments and the tiles follow
+ * (UX-19).
+ */
+function Winner({
+  result,
+  reading,
+  clock,
+}: {
+  readonly result: 'won' | 'lost' | 'drawn';
+  readonly reading: Progress;
+  readonly clock: string;
+}) {
+  const [mine, theirs] = reading.shares;
+  const high = Math.max(mine.score, theirs.score);
+  const low = Math.min(mine.score, theirs.score);
+
+  return (
+    <p className={styles.winner} id="finish" data-result={result}>
+      <b>{HEADLINES[result]}</b>
+      <small>
+        {result === 'drawn'
+          ? `${String(mine.score)} points each, in ${clock}.`
+          : `${String(high)} points to ${String(low)}, in ${clock}.`}
+      </small>
+    </p>
+  );
+}
+
+/** The winner first, in the words the tiles use for the two players (UX-19). */
+const HEADLINES: Record<'won' | 'lost' | 'drawn', string> = {
+  won: 'You win',
+  lost: 'They win',
+  drawn: 'A draw',
+};
+
 function detail(
   found: number,
   total: number,
@@ -194,8 +247,8 @@ function detail(
 
 /**
  * What a finished board says, now that the end-of-game card has gone with the
- * rest of the repetition. A match ends on the scores, so it is the standing
- * that is worth a sentence; on your own it is what the board cost you.
+ * rest of the repetition: what the board cost you. A cleared match answers a
+ * different question — who won — and `Winner` takes that one (UX-20).
  */
 function finishNote(
   reading: Progress,
@@ -204,18 +257,10 @@ function finishNote(
   hints: number,
   revealed: number,
 ): string {
-  const [mine, theirs] = reading.shares;
+  const [mine] = reading.shares;
 
   if (outcome === 'gaveUp') {
     return `You had ${String(mine.words)} of ${String(reading.total)} words. The rest are in the list — click any one to see where it hides.`;
-  }
-
-  const result = standing(reading);
-  if (result) {
-    const scores = `${String(Math.max(mine.score, theirs.score))} points to ${String(Math.min(mine.score, theirs.score))}`;
-    if (result === 'won') return `You win, ${scores}, in ${clock}.`;
-    if (result === 'lost') return `They win, ${scores}, in ${clock}.`;
-    return `A draw at ${String(mine.score)} points each, in ${clock}.`;
   }
 
   const help: string[] = [];
