@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F23** for the rounds of feedback that followed.
+**F1**–**F25** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -53,6 +53,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R37 | The line joining the letters as you trace them out should be visibly fatter                                                                                     | F23                                                 |
 | R38 | The letters must turn in step with the squares, rather than snapping upright once the squares have stopped                                                      | F24                                                 |
 | R39 | One turn button, turning clockwise, with shift-click for the other way                                                                                          | F24                                                 |
+| R40 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 | F25                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -395,8 +396,9 @@ and _Deploying_ describes where the site lives now.
 #### How it is built
 
 `src/model/wire.ts` is what travels, and it **imports nothing**. That is the rule that keeps
-the relay small: it holds the claim and event shapes, the guards that check a message before
-it is believed, and the bounds. Pulling the dictionary in to talk to the relay would have put
+the relay small: it holds the claim, event and pause shapes, the guards that check a message
+before it is believed, and the bounds. A client may say `claim`, `pause` or `resume`; the relay
+answers with `welcome`, `events`, `players` or `pause` (R36). Pulling the dictionary in to talk to the relay would have put
 a megabyte of word list in the Worker, so `Aid` is defined here and `scoring.ts` takes it from
 here rather than the other way round. The deployed Worker is **4.65KB**.
 
@@ -460,6 +462,64 @@ Both players' finds go into the one `found` set, which is what leaves every exis
 right as it stands: the tile counts, the fade, the help tiers and the progress bar all ask what
 is _left_ on the board, and on a shared board that is the union. Ownership is the parallel map
 the scoreboard and the word list consult, and nothing else.
+
+#### Pausing (R36)
+
+Somebody has to answer the door. **Pause** is in the actions under the board in a match and
+nowhere else — on your own there is nobody to hide the board from, and the clock is yours to
+lose.
+
+**Hiding is real, not a curtain.** The board and the word list are not rendered while a pause
+is on: `App` puts a panel where the `Board` was, so there are no letters in the page for the
+player who paused to read out of devtools while the other one is away from the screen. That is
+the whole point of the feature — a pause that only dimmed the grid would be a way to buy
+reading time, which is the opposite of what was asked for. The word list goes too, because its
+slots carry lengths and opening letters and would otherwise be a free minute's planning.
+
+**The relay decides, not the screen.** A press sends `pause` and hides nothing until the relay
+answers, the same rule as a claim and for the same reason: two players pressing inside a round
+trip is the same problem as two claiming one word, and the Durable Object is the one thing that
+can settle it. The first press in wins; the second is a no-op on a room already paused, and its
+sender is told whose pause it is. **Claims are refused while paused**, by the relay rather than
+by the screen — a client that kept sending would otherwise bank words behind a pause it called
+itself.
+
+**The pause is room state, not an event.** It is stored under its own key rather than appended
+to the log: the log is an append-only record of who found what, replayed to work out the score,
+while a pause comes and goes, and putting it in there would mean a rejoining player replayed
+every pause of the match to discover whether one is on. It is persisted beside `players`, and
+rebuilt in the same `blockConcurrencyWhile` on every wake — sockets hibernate, and a room that
+dozed off paused has to wake up paused. A player who drops mid-pause comes back paused, from
+their `welcome`, and is still barred from resuming if it was not theirs.
+
+**What crosses the wire is a duration, never a timestamp.** Three clocks are involved — two
+players and the relay — and none of them agree. A `Pause` carries `forMs`, how long it has run
+at the moment of sending, which each side turns into a local time by counting back from its own
+`Date.now()`. A timestamp would have been wrong on arrival by whatever the two clocks differ
+by, which on a phone left un-synced is minutes.
+
+**The clock stops where it stood.** `GameState` gains `pausedSince`, and `elapsedSeconds` reads
+to that moment rather than to now, so the wait costs neither player. Resuming pushes
+`runningSince` forward by exactly the length of the pause rather than banking whole seconds, so
+ten pauses do not shave ten seconds off; and never past `now`, which is what a player rejoining
+mid-pause needs, since the pause began before their own clock did and the shift would otherwise
+land in the future and stall them. R34 still holds: the delta is clamped at zero.
+`useElapsed` stops ticking altogether while paused — there is nothing to tick for.
+
+**An abandoned pause lapses after two minutes.** Somebody has to be able to get the board back
+if the player who paused never comes back, or a match is held hostage for ever. The rule is
+purely the length of the pause: after `PAUSE_GRACE_MS` either player may lift it, the relay
+enforces it, and every `Pause` on the wire carries the grace so both screens light the Resume
+button at the same moment. The alternative considered and rejected was "once the pauser's
+socket has been gone a while", which is truer to the case being guarded against but which the
+_other_ client cannot predict — it does not know who is connected, so its button would have to
+be a guess the relay refused, and a button that silently does nothing is worse than a rule that
+is occasionally impatient. Two minutes is long enough for a door and short enough that nobody
+sits waiting on a player who has gone.
+
+The grace is the one thing the relay takes from its environment (`PAUSE_GRACE_MS`), because a
+test suite cannot wait two minutes out; nothing else reads it and the deployed Worker does not
+set it.
 
 ## Presentation
 
@@ -548,7 +608,8 @@ is why all of it is unit-testable in milliseconds without a browser.
 
 **Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which grid
 is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typing, the
-reveal animation), `useFlash`, `useElapsed`, `useToast`, `useTheme` (R17) and `useDefinition`
+reveal animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what keeps the lapse of a pause
+current, R36), `useToast`, `useTheme` (R17) and `useDefinition`
 (R18, which is where the lazy import of the glosses lives), `useMatch`, `useHash` and `useRoom`
 (R30, R32), plus plain modules for storage, the clipboard and `matchSocket` — a plain class, so
 reconnecting and asking only for what was missed are testable without a browser. The pointer maths in `hitTest.ts` is pure and separately tested — the rule that
@@ -570,7 +631,9 @@ Three details worth naming:
   `data-starts`, `data-uses`), and the svg the joining line is drawn in carries `data-trace`.
   CSS module class names are hashed, so tests need something
   stable to hold, and the counts have to be attributes anyway to be drawn by `::before` and
-  `::after` without landing in the tile's text content.
+  `::after` without landing in the tile's text content. The same reasoning puts `data-status` on
+  the scoreboard, and `data-paused` on the play area with `data-paused-by` and `data-can-resume`
+  on the pause panel (R36) — a paused board has no tiles to hold on to.
 - **The word data is a generated TypeScript module**, not JSON. Every toolchain in the project
   imports it without a loader, and the words arrive as four string literals rather than as
   122,235 object keys.
@@ -771,7 +834,7 @@ change behaviour, and a 174MB download is not worth paying on the ones that answ
 
 ## Testing
 
-195 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
+Unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
 helpers: the generation invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
@@ -799,20 +862,34 @@ claimed it first, that a replayed tail changes nothing, that a gap stops the fol
 leaving a hole, and that a scoreboard total is the sum of that player's finds and agrees with
 the solo scorer on every one of them.
 
-14 relay tests (`npm run test:worker`) run against a real Worker under `wrangler dev`, two
+The paused clock (R36) is model arithmetic, so it is unit-tested rather than only clicked at:
+that the clock stops where it stood however long the pause runs, that the paused seconds come
+back to neither player, that several pauses add up, that the sub-second remainder survives so
+pausing ten times shaves nothing, that a pause which began before this device joined it stalls
+nobody afterwards, that nothing — word, hint or reveal — is taken while paused, and that the
+snapshot saves the frozen time. Those were run against an `elapsedSeconds` that ignored the
+pause, and five of them fail.
+
+21 relay tests (`npm run test:worker`) run against a real Worker under `wrangler dev`, two
 WebSocket clients at a time, because the property the whole design rests on — that one of two
 simultaneous claims wins and the other is told who beat them — cannot be asserted about a pure
 function. They cover joining, a third player being turned away, a dropped player taking their
 own seat back, a contested word, gapless numbering, a rejoin replaying only the unseen tail,
-and rubbish from a client being dropped without reaching the log. Each was run against a
-relay broken in the matching way to confirm it fails.
+and rubbish from a client being dropped without reaching the log. Pause (R36) is the same kind
+of property and tested the same way: both screens told, claims refused while it is on, two
+pauses inside a round trip settling on the first, only the pauser lifting it, a player who
+dropped mid-pause coming back paused and still not the pauser, the pause outliving every socket
+in the room, and a lapsed pause being liftable by the other player. That last one needs the
+grace to be short, which is why the relay takes it from `PAUSE_GRACE_MS` and this suite is the
+only thing that sets it. Each was run against a relay broken in the matching way to confirm it
+fails.
 
 That suite needs a state directory of its own, and finding out why cost an hour: a Durable
 Object keeps its storage on disk between runs, so the first run passed and every run after it
 failed identically, on rooms that were already full and already played. It is worth knowing
 that a green relay suite proves nothing if it has been run twice.
 
-65 end-to-end tests (Playwright) run against a production build, over three projects — a
+End-to-end tests (Playwright) run against a production build, over three projects — a
 desktop and a phone viewport, plus a **match** project for the two-player specs — so the phone-specific rules are checked where they apply rather than
 asserted about a resized desktop: typing, dragging, the diagonal and fast-drag cases, the
 width of the line joining the letters against the size of the tiles it runs between (R36,
@@ -829,7 +906,9 @@ The match project exists because `vite preview` has no relay in it: it answers 2
 WebSocket path and the game sits reconnecting for ever, which is exactly what it looked like
 the first time. Those specs run against the real Worker under `wrangler dev` instead, two
 browser contexts at once, and check that a word one player finds arrives on the other's screen
-marked as theirs and counted on both boards. Where a check exists for
+marked as theirs and counted on both boards, and that a pause takes the tiles out of _both_
+pages — counted, not merely looked at — with only the pauser's Resume button live and no Pause
+button at all on a solo board (R36). Where a check exists for
 a bug that was fixed, it has been run against the broken code to confirm it fails.
 
 ### Coverage (R36)

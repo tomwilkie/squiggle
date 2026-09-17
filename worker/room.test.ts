@@ -3,7 +3,12 @@ import { tmpdir } from 'node:os';
 import { join as joinPath } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { unstable_dev, type Unstable_DevWorker } from 'wrangler';
-import type { MatchEvent, ServerMessage } from '../src/model/wire';
+import type { MatchEvent, Pause, ServerMessage } from '../src/model/wire';
+
+/* Two minutes is the grace a pause really gets before either player may lift
+   it (R36); a suite cannot wait that out, so the relay takes it from the
+   environment and this is the only place that sets it. */
+const GRACE_MS = 1500;
 
 let worker: Unstable_DevWorker;
 let state: string;
@@ -18,6 +23,7 @@ beforeAll(async () => {
     config: 'worker/wrangler.jsonc',
     local: true,
     persistTo: state,
+    vars: { PAUSE_GRACE_MS: String(GRACE_MS) },
     experimental: { disableExperimentalWarning: true },
   });
 }, 120_000);
@@ -39,6 +45,7 @@ interface Client {
   /** Resolves once at least `count` messages have arrived. */
   settle(count: number): Promise<ServerMessage[]>;
   claim(index: number, kind?: 'listed' | 'bonus'): void;
+  say(type: 'pause' | 'resume'): void;
 }
 
 async function join(room: string, player: string, since = 0): Promise<Client> {
@@ -73,8 +80,20 @@ async function join(room: string, player: string, since = 0): Promise<Client> {
     claim(index, kind = 'listed') {
       socket.send(JSON.stringify({ type: 'claim', claim: { kind, index, aid: 'none' } }));
     },
+    say(type) {
+      socket.send(JSON.stringify({ type }));
+    },
   };
 }
+
+/** The last thing the relay said about the pause, whatever else it has said. */
+const pauseIn = (inbox: readonly ServerMessage[]): Pause | null | undefined => {
+  let last: Pause | null | undefined;
+  for (const message of inbox) {
+    if (message.type === 'pause' || message.type === 'welcome') last = message.pause;
+  }
+  return last;
+};
 
 const eventsIn = (inbox: readonly ServerMessage[]): MatchEvent[] =>
   inbox.flatMap((message) =>
@@ -86,7 +105,13 @@ describe('joining a room', () => {
     const room = nextRoom();
     const tom = await join(room, 'tom');
     await tom.settle(1);
-    expect(tom.inbox[0]).toEqual({ type: 'welcome', you: 'tom', players: ['tom'], events: [] });
+    expect(tom.inbox[0]).toEqual({
+      type: 'welcome',
+      you: 'tom',
+      players: ['tom'],
+      events: [],
+      pause: null,
+    });
 
     const beth = await join(room, 'beth');
     await beth.settle(1);
@@ -261,5 +286,146 @@ describe('the endpoint itself', () => {
   it('serves no files \u2014 the site is a Worker of its own now', async () => {
     const response = await worker.fetch('http://example.com/index.html');
     expect(response.status).toBe(404);
+  });
+});
+
+describe('pausing (R36)', () => {
+  it('hides the board for both of them, and says whose pause it is', async () => {
+    const room = nextRoom();
+    const tom = await join(room, 'tom');
+    const beth = await join(room, 'beth');
+    await beth.settle(1);
+
+    tom.say('pause');
+    await tom.settle(2);
+    await beth.settle(2);
+
+    expect(pauseIn(tom.inbox)).toMatchObject({ by: 'tom', graceMs: GRACE_MS });
+    expect(pauseIn(beth.inbox)).toMatchObject({ by: 'tom', graceMs: GRACE_MS });
+  });
+
+  it('refuses a word claimed while the board is hidden', async () => {
+    const room = nextRoom();
+    const tom = await join(room, 'tom');
+    await tom.settle(1);
+
+    tom.say('pause');
+    await tom.settle(2);
+    tom.claim(4);
+    await tom.settle(3);
+    expect(eventsIn(tom.inbox)).toEqual([]);
+
+    // And takes it once play is running again, at sequence 1: nothing was
+    // appended behind the pause.
+    tom.say('resume');
+    await tom.settle(4);
+    tom.claim(4);
+    await tom.settle(5);
+    expect(eventsIn(tom.inbox)).toEqual([expect.objectContaining({ seq: 1, index: 4 })]);
+  });
+
+  it('lets only the player who paused lift it', async () => {
+    const room = nextRoom();
+    const tom = await join(room, 'tom');
+    const beth = await join(room, 'beth');
+    await beth.settle(1);
+
+    tom.say('pause');
+    await beth.settle(2);
+
+    beth.say('resume');
+    await beth.settle(3);
+    // Still paused, and beth has been told so again rather than left guessing.
+    expect(pauseIn(beth.inbox)).toMatchObject({ by: 'tom' });
+
+    tom.say('resume');
+    await tom.settle(4);
+    await beth.settle(4);
+    expect(pauseIn(tom.inbox)).toBe(null);
+    expect(pauseIn(beth.inbox)).toBe(null);
+  });
+
+  it('settles two pauses inside a round trip on the first one in', async () => {
+    const room = nextRoom();
+    const tom = await join(room, 'tom');
+    const beth = await join(room, 'beth');
+    await beth.settle(1);
+
+    tom.say('pause');
+    beth.say('pause');
+    await tom.settle(3);
+    await beth.settle(2);
+
+    const whose = pauseIn(tom.inbox)?.by;
+    expect(whose).toBeDefined();
+    // Both screens agree on whose it is, which is the point of the relay.
+    expect(pauseIn(beth.inbox)?.by).toBe(whose);
+
+    // And the other player still cannot lift it.
+    const other = whose === 'tom' ? beth : tom;
+    other.say('resume');
+    await other.settle(other.inbox.length + 1);
+    expect(pauseIn(other.inbox)?.by).toBe(whose);
+  });
+
+  it('brings a player who dropped mid-pause back paused, and still not the pauser', async () => {
+    const room = nextRoom();
+    const tom = await join(room, 'tom');
+    const beth = await join(room, 'beth');
+    await beth.settle(1);
+
+    tom.say('pause');
+    await beth.settle(2);
+    beth.socket.close();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const again = await join(room, 'beth');
+    await again.settle(1);
+    const welcome = again.inbox[0];
+    expect(welcome).toMatchObject({ type: 'welcome', pause: { by: 'tom' } });
+    // The pause has been running, and the relay says how long rather than when.
+    expect(pauseIn(again.inbox)?.forMs).toBeGreaterThan(0);
+
+    again.say('resume');
+    await again.settle(again.inbox.length + 1);
+    expect(pauseIn(again.inbox)).toMatchObject({ by: 'tom' });
+  });
+
+  /* The pause is stored beside the players, not held in memory, because
+     sockets hibernate and the room is rebuilt from storage on every wake — a
+     room that dozed off paused has to wake up paused. Nothing here can force
+     an eviction, so what this asserts is the observable half: every socket
+     gone and the room still paused when one comes back. */
+  it('keeps the pause when every socket has gone', async () => {
+    const room = nextRoom();
+    const tom = await join(room, 'tom');
+    const beth = await join(room, 'beth');
+    await beth.settle(1);
+
+    beth.say('pause');
+    await beth.settle(2);
+    tom.socket.close();
+    beth.socket.close();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    const again = await join(room, 'tom');
+    await again.settle(1);
+    expect(again.inbox[0]).toMatchObject({ type: 'welcome', pause: { by: 'beth' } });
+  });
+
+  it('lets the other player lift a pause that has lapsed, so nobody is held', async () => {
+    const room = nextRoom();
+    const tom = await join(room, 'tom');
+    const beth = await join(room, 'beth');
+    await beth.settle(1);
+
+    tom.say('pause');
+    await beth.settle(2);
+    tom.socket.close();
+
+    await new Promise((resolve) => setTimeout(resolve, GRACE_MS + 100));
+    beth.say('resume');
+    await beth.settle(beth.inbox.length + 1);
+    expect(pauseIn(beth.inbox)).toBe(null);
   });
 });

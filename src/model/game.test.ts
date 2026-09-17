@@ -128,6 +128,24 @@ describe('submitting a word', () => {
     expect(bonusSlots(next)).toContain(bonus);
   });
 
+  it('orders the bonus words shortest first, then alphabetically', () => {
+    // Played longest-first, so a list that merely kept insertion order fails.
+    const played = [...puzzle.bonus].sort((a, b) => b.length - a.length || b.localeCompare(a));
+    let next = state;
+    for (const word of played) next = play(next, word);
+
+    const ordered = bonusSlots(next);
+    expect(new Set(ordered)).toEqual(new Set(played));
+    for (let i = 1; i < ordered.length; i += 1) {
+      const before = ordered[i - 1];
+      const after = ordered[i];
+      expect(before.length).toBeLessThanOrEqual(after.length);
+      if (before.length === after.length) {
+        expect(before.localeCompare(after)).toBeLessThan(0);
+      }
+    }
+  });
+
   it('tells a non-word apart from a word that is not on the grid', () => {
     expect(play(state, 'zzzz').feedback?.outcome).toBe('notAWord');
     expect(play(state, 'quiz').feedback?.outcome).toBe('notOnGrid');
@@ -319,5 +337,74 @@ describe('the clock', () => {
     // than `runningSince` for up to a second after it starts.
     const state = createGame(puzzle, T0 + 750);
     expect(elapsedSeconds(state, T0)).toBe(0);
+  });
+});
+
+describe('a paused match (R36)', () => {
+  const pause = (state: GameState, now: number) => gameReducer(state, { type: 'pause', now });
+  const resume = (state: GameState, now: number) => gameReducer(state, { type: 'resume', now });
+
+  it('stops the clock where it stood, however long the pause runs', () => {
+    const state = pause(createGame(puzzle, T0), T0 + 30_000);
+    expect(elapsedSeconds(state, T0 + 30_000)).toBe(30);
+    expect(elapsedSeconds(state, T0 + 600_000)).toBe(30);
+  });
+
+  it('gives the paused seconds back to neither player', () => {
+    const paused = pause(createGame(puzzle, T0), T0 + 30_000);
+    const playing = resume(paused, T0 + 90_000);
+    // A minute of pause, and ten more seconds of play after it.
+    expect(elapsedSeconds(playing, T0 + 100_000)).toBe(40);
+  });
+
+  it('adds up over several pauses rather than only counting the last', () => {
+    let state = createGame(puzzle, T0);
+    state = resume(pause(state, T0 + 10_000), T0 + 70_000); // paused a minute
+    state = resume(pause(state, T0 + 80_000), T0 + 110_000); // and half a minute
+    expect(elapsedSeconds(state, T0 + 120_000)).toBe(30);
+  });
+
+  it('keeps the sub-second remainder, so pausing repeatedly shaves nothing', () => {
+    let state = createGame(puzzle, T0);
+    for (let n = 0; n < 10; n++) {
+      state = resume(pause(state, T0 + 900 + n * 1000), T0 + 1000 + n * 1000);
+    }
+    // Ten pauses of 100ms inside ten seconds of play: nine seconds played.
+    expect(elapsedSeconds(state, T0 + 10_000)).toBe(9);
+  });
+
+  it('stalls nobody when the pause began before this device joined it', () => {
+    /* A player who rejoins mid-pause is told how long it has run and counts
+       back from that, so the pause predates their own clock. Shifting the
+       start by the whole pause would put it in the future. */
+    const state = pause(createGame(puzzle, T0), T0 - 60_000);
+    const playing = resume(state, T0);
+    expect(playing.runningSince).toBe(T0);
+    expect(elapsedSeconds(playing, T0 + 5_000)).toBe(5);
+  });
+
+  it('takes nothing while paused: no word, no hint, no reveal', () => {
+    const word = puzzle.required[0];
+    const state = pause(createGame(puzzle, T0), T0 + 1000);
+    expect(play(state, word, T0 + 2000)).toBe(state);
+    expect(gameReducer(state, { type: 'hint' })).toBe(state);
+    expect(gameReducer(state, { type: 'reveal', word, now: T0 + 2000 })).toBe(state);
+  });
+
+  it('is one pause at a time, and only lifts one that is on', () => {
+    const paused = pause(createGame(puzzle, T0), T0 + 1000);
+    expect(pause(paused, T0 + 2000)).toBe(paused);
+    const playing = resume(paused, T0 + 3000);
+    expect(resume(playing, T0 + 4000)).toBe(playing);
+  });
+
+  it('saves the frozen time, not the time the pause was saved at', () => {
+    const paused = pause(createGame(puzzle, T0), T0 + 20_000);
+    expect(toSnapshot(paused, T0 + 300_000).elapsed).toBe(20);
+  });
+
+  it('does not pause a game that is already over', () => {
+    const over = gameReducer(createGame(puzzle, T0), { type: 'giveUp', now: T0 + 5000 });
+    expect(pause(over, T0 + 6000)).toBe(over);
   });
 });

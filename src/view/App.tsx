@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { copyText, shareUrl } from '../controller/clipboard';
-import { useElapsed, formatClock } from '../controller/useElapsed';
+import { useElapsed, formatClock, useWallSeconds } from '../controller/useElapsed';
 import { useEntry } from '../controller/useEntry';
 import { useFlash } from '../controller/useFlash';
 import { useDefinition } from '../controller/useDefinition';
@@ -15,7 +15,16 @@ import { applyEvents, emptyMatch, scoreboard } from '../model/match';
 import { formatGridCode, formatRoomCode, parseGridCode, type GridRef } from '../model/code';
 import { Scoreboard } from './Scoreboard';
 import { Board } from './Board';
-import { Actions, Controls, Footer, GitHubCorner, Header, Readout, StatBar } from './Chrome';
+import {
+  Actions,
+  Controls,
+  Footer,
+  GitHubCorner,
+  Header,
+  PausePanel,
+  Readout,
+  StatBar,
+} from './Chrome';
 import { HelpDialog } from './HelpDialog';
 import { IDLE_NOTE, OUTCOME_MESSAGES } from './messages';
 import { WordPanel } from './WordPanel';
@@ -41,9 +50,18 @@ export function App() {
   const elapsed = useElapsed(state);
   const flash = useFlash(state?.feedback ?? null);
 
+  /* Paused is the game's own state, not the socket's: the relay says so and
+     the game applies it, which is what stops the clock (R36). */
+  const paused = state?.pausedSince ?? null;
+  const pausedByMe = match.pause?.by === match.me;
+  /* A pause is its pauser's for a while and then anybody's, so this one reading
+     has to keep up with the wall clock while it waits. */
+  const pausedFor = useWallSeconds(paused !== null) * 1000 - (match.pause?.since ?? 0);
+  const lapsed = match.pause !== null && pausedFor >= match.pause.graceMs;
+
   const entry = useEntry({
     puzzle,
-    enabled: !helpOpen && state?.status === 'playing',
+    enabled: !helpOpen && state?.status === 'playing' && paused === null,
     onSubmit: game.submit,
     onTurn: game.turn,
   });
@@ -137,7 +155,7 @@ export function App() {
       />
 
       <div className={styles.game}>
-        <div className={styles.play}>
+        <div className={styles.play} id="play-area" data-paused={paused === null ? 'no' : 'yes'}>
           <StatBar
             found={found}
             total={puzzle?.required.length ?? 0}
@@ -160,36 +178,48 @@ export function App() {
           )}
 
           {puzzle && state ? (
-            <>
-              <Board
-                puzzle={puzzle}
-                turns={state.turns}
-                tiles={tiles}
-                showCounts={{ starts: open.starts, uses: open.uses }}
-                traced={entry.cells}
-                flash={flash}
-                building={game.building}
-                toast={toast.message}
-                registerTile={entry.registerTile}
-                onPointerDown={entry.onPointerDown}
-              />
-              <Readout word={readout.word} note={readout.note} tone={readout.tone} />
-              <Actions
-                canHint={canHint(state)}
-                canReveal={revealableWords(state).length > 0}
-                over={state.status !== 'playing'}
-                onTurn={game.turn}
-                onHint={game.hint}
-                onReveal={onReveal}
-                onGiveUp={game.giveUp}
-              />
-            </>
+            paused !== null ? (
+              /* The board is not covered, it is not rendered: no letters in
+                 the page for whoever paused to read while the other player is
+                 away from the screen (R36). */
+              <PausePanel mine={pausedByMe} lapsed={lapsed} onResume={match.askToResume} />
+            ) : (
+              <>
+                <Board
+                  puzzle={puzzle}
+                  turns={state.turns}
+                  tiles={tiles}
+                  showCounts={{ starts: open.starts, uses: open.uses }}
+                  traced={entry.cells}
+                  flash={flash}
+                  building={game.building}
+                  toast={toast.message}
+                  registerTile={entry.registerTile}
+                  onPointerDown={entry.onPointerDown}
+                />
+                <Readout word={readout.word} note={readout.note} tone={readout.tone} />
+                <Actions
+                  canHint={canHint(state)}
+                  canReveal={revealableWords(state).length > 0}
+                  over={state.status !== 'playing'}
+                  canPause={match.active}
+                  onTurn={game.turn}
+                  onHint={game.hint}
+                  onReveal={onReveal}
+                  onGiveUp={game.giveUp}
+                  onPause={match.askToPause}
+                />
+              </>
+            )
           ) : (
             <p style={{ textAlign: 'center', color: 'var(--muted)' }}>Building a grid…</p>
           )}
         </div>
 
-        {state && (
+        {/* The word list goes with the board (R36): its slots carry lengths and
+            opening letters, and a paused player with the clock stopped could
+            sit and plan from them. Stopping play stops all of it. */}
+        {state && paused === null && (
           <WordPanel
             state={state}
             found={found}
