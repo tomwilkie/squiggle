@@ -28,7 +28,9 @@ export interface MatchController {
   readonly me: PlayerId;
   readonly players: readonly PlayerId[];
   readonly events: readonly MatchEvent[];
-  /** The pause the relay says is on, in local terms, or null (R36). */
+  /** How far through `events` is catch-up rather than live play (R42). */
+  readonly history: number;
+  /** The pause the relay says is on, in local terms, or null (R40). */
   readonly pause: PauseSnapshot | null;
   claim: (claim: Claim) => void;
   /**
@@ -39,7 +41,13 @@ export interface MatchController {
   askToResume: () => void;
 }
 
-const IDLE: MatchSnapshot = { status: 'closed', players: [], events: [], pause: null };
+const IDLE: MatchSnapshot = {
+  status: 'closed',
+  players: [],
+  events: [],
+  history: 0,
+  pause: null,
+};
 
 /**
  * Where the relay lives.
@@ -90,6 +98,7 @@ export function useMatch(code: string, room: string | null): MatchController {
       me,
       players: snapshot.players,
       events: snapshot.events,
+      history: snapshot.history,
       pause: snapshot.pause,
       claim: (claim: Claim) => socket?.claim(claim),
       askToPause: () => socket?.pause(),

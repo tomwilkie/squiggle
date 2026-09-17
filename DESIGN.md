@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F26** for the rounds of feedback that followed.
+**F1**–**F27** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -55,6 +55,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R39 | One turn button, turning clockwise, with shift-click for the other way                                                                                          | F24                                                 |
 | R40 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 | F25                                                 |
 | R41 | Starting a match deals a new grid, hidden from both players until the second one joins, so neither gets a head start                                            | F26                                                 |
+| R42 | A word the other player finds plays itself out across your board, almost as if you had swiped it in yourself                                                    | F27                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -466,6 +467,57 @@ theirs is grey, still carrying the word, so the slot reads as closed rather than
 glance down the list says who has been getting what. Hiding the word would only make you hunt
 a slot that had already gone.
 
+#### Their word playing itself out (R42)
+
+A word of theirs used to appear as a slot quietly filling in at the side of the screen, which
+is the least you can do with it. It now **walks the grid**: the tiles light one after another
+along the route the word takes, with the joining line drawn between them, and then the board
+takes it back and the word is theirs on the list. It is the same motion as a revealed word
+(R8) and the same timings — 130ms a letter after a 120ms beat, then 700ms of it sitting
+there — because the point is that it reads as a word being swiped in, rather than as a
+notification.
+
+It costs nothing on the wire. A find already crosses as an index into a puzzle both sides
+rebuilt from the grid code, so the receiving screen can look the word up and `puzzle.paths`
+already holds a route that spells it — the same route on both machines, since it is whichever
+one the generator's solver reached first. Nothing had to be sent, and nothing had to be chosen
+at random.
+
+The decisions in it:
+
+- **Theirs is grey and dashed; yours is solid amber.** A sixth hue was the alternative, and it
+  would have had to mean something the palette does not already say. Grey is what their finds
+  are already drawn in down the word list, so the trace and the slot it fills agree, and the
+  dashes carry the distinction where colour cannot — a photograph, a colourblind viewer, the
+  corner of your eye. The two lines are drawn separately, and a letter you are holding stays
+  yours: their word passing through it does not repaint it mid-swipe.
+- **It never plays your own words back at you.** You watched yourself swipe those, and the
+  relay hands your own event back to you like any other.
+- **It never plays the backlog.** This is the one that would have hurt. A phone that locks
+  mid-round comes back and is handed everything it missed in one `welcome`, so the naive
+  version replays the whole round as a storm of traces the moment the screen wakes. The socket
+  therefore marks how far through the log is _catch-up_ rather than live play, and the queue
+  plays nothing at or below that mark. Nothing else in the log can tell the two apart: an event
+  looks the same whenever it is heard. There is a unit test for it and a browser test that
+  reloads mid-match, and both were run against the suppression disabled to watch them fail.
+- **Two words that land together queue rather than overlap.** Two traces on one board at once
+  is mush. A word waits for the one in front to finish, and the queue is bounded at four: past
+  that the _stalest waiting_ words are dropped, never the one on screen, because taking a
+  half-drawn trace away mid-stroke looks like a fault. A dropped animation costs nothing — the
+  word is on the list a glance away.
+- **It cannot get in the way of your own trace.** It is a separate line and separate state, it
+  takes no pointer events, and it is not the entry hook: a word of theirs arriving while you
+  are mid-swipe changes nothing about what you are drawing.
+- **`prefers-reduced-motion` gets the whole word at once**, held and cleared on the same
+  timings, rather than no acknowledgement at all.
+
+The queue and the choosing are `model/opponentTrace.ts` — a fold and a two-step state machine,
+unit-tested in milliseconds — and the clock that drives it is `controller/opponentTraces.ts`, a
+plain class the screen takes through `useSyncExternalStore`, for the same reason `matchSocket`
+is one: a timer in a hook is not testable, and an animation in flight is an external source
+rather than model state copied into a component. The tiles carry `data-rival`, like every other
+tile state, so the browser test has something stable to hold.
+
 Both players' finds go into the one `found` set, which is what leaves every existing selector
 right as it stands: the tile counts, the fade, the help tiers and the progress bar all ask what
 is _left_ on the board, and on a shared board that is the union. Ownership is the parallel map
@@ -585,8 +637,10 @@ all four are "you cannot play yet" and the difference is one line of copy.
 
 Newsreader for the wordmark over an Archivo UI on cool newsprint. Navy is for anything you
 operate, so green, orange and violet stay meaningful: green found, violet bonus, amber the
-live trace. Both themes are defined token-first, covering all three viewer states (explicit
-light, explicit dark, and the unstamped system default).
+live trace. The other player's word playing itself out across the board is grey and dashed
+rather than a sixth hue (R42) — see _Playing against someone_. Both themes are defined
+token-first, covering all three viewer states (explicit light, explicit dark, and the unstamped
+system default).
 
 The toggle (R17) cycles through those same three states — follows your device, light, dark —
 rather than flipping between two, so "let the machine decide" stays reachable. It stamps
@@ -661,18 +715,22 @@ docs/screenshot.png      the board mid-game, for the README
 an immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`,
 `slotFor`) for everything the screen needs. `scoring.ts` is another such selector: `scoreGame`
 reads a `GameState` and adds no state of its own (R31). `match.ts` is the same idea over a
-match: a fold from an event log to owners and scores. `wire.ts` is what travels, and imports
+match: a fold from an event log to owners and scores. `opponentTrace.ts` is a third: a fold
+from the same log to the queue of their words waiting to play themselves out, plus the step
+that walks one across the grid (R42). `wire.ts` is what travels, and imports
 nothing at all — see _Playing against someone_ for why that matters. Actions carry their own `now`, so even the clock
 is pure. Nothing here imports React or touches the DOM, and an ESLint rule enforces that, which
 is why all of it is unit-testable in milliseconds without a browser.
 
 **Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which grid
 is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typing, the
-reveal animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what keeps the lapse of a pause
-current, R36), `useToast`, `useTheme` (R17) and `useDefinition`
-(R18, which is where the lazy import of the glosses lives), `useMatch`, `useHash` and `useRoom`
-(R30, R32), plus plain modules for storage, the clipboard and `matchSocket` — a plain class, so
-reconnecting and asking only for what was missed are testable without a browser. The pointer maths in `hitTest.ts` is pure and separately tested — the rule that
+reveal animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what keeps the
+lapse of a pause current, R40), `useToast`, `useTheme` (R17) and `useDefinition`
+(R18, which is where the lazy import of the glosses lives), `useMatch`, `useHash`, `useRoom`
+(R30, R32) and `useOpponentTrace` (R42), plus plain modules for storage, the clipboard,
+`matchSocket` — a plain class, so reconnecting and asking only for what was missed are testable
+without a browser — and `opponentTraces`, the clock behind R42, a plain class for the same
+reason and read through `useSyncExternalStore`. The pointer maths in `hitTest.ts` is pure and separately tested — the rule that
 makes diagonals work (R5) is a unit test, not only a browser test.
 
 **View.** Components that take props and render, with CSS modules and a token file carrying
@@ -688,10 +746,13 @@ Three details worth naming:
   second player is derived the same way, from the relay's own roster rather than from a flag a
   hook sets when somebody arrives (R41). The same rule is why the loaded game and
   the grid it came from are one value rather than two kept in step (see _Sharing and
-  persistence_).
+  persistence_), and why the other player's word playing itself out (R42) lives in a plain
+  class read through `useSyncExternalStore` rather than in a hook's state: an animation in
+  flight is an external source, not model state copied into a component. The react-hooks lint
+  rules said as much about the first cut of it, which did copy.
 - **Tiles carry `data-` attributes for their state** (`data-lit`, `data-flash`, `data-spent`,
-  `data-starts`, `data-uses`), and the svg the joining line is drawn in carries `data-trace`.
-  CSS module class names are hashed, so tests need something
+  `data-starts`, `data-uses`, `data-rival`), and the svg the joining line is drawn in carries
+  `data-trace`, with a `data-line` of `own` or `rival` on each of the two polylines inside it. CSS module class names are hashed, so tests need something
   stable to hold, and the counts have to be attributes anyway to be drawn by `::before` and
   `::after` without landing in the tile's text content. The same reasoning puts `data-status` on
   the scoreboard, and `data-paused` on the play area with `data-paused-by` and `data-can-resume`
@@ -896,7 +957,7 @@ change behaviour, and a 174MB download is not worth paying on the ones that answ
 
 ## Testing
 
-218 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
+241 unit tests (Vitest) cover the model, the pure parts of the controller, and the deploy
 helpers: the generation invariants above across every difficulty, a brute-force check that the start and used-square
 sets allow for every route a word has, the reducer's outcomes and transitions, snapshot round
 trips, the help tiers and opening shapes, the hit-testing rules, the theme cycle, that the
@@ -929,7 +990,16 @@ roster says, and — over the reducer — that a held clock stays at zero howeve
 starts from zero when it is released, banks rather than loses what has already run, is
 idempotent so the caller can simply say what it wants, and leaves a finished grid alone.
 
-The paused clock (R36) is model arithmetic, so it is unit-tested rather than only clicked at:
+Their word playing itself out (R42) gets two suites, because it is two things. The choosing is
+tested over the log: that their finds are queued and mine are not, that a `welcome` backlog is
+skipped whole and the first live find after it still plays, that offering the same log twice
+queues nothing twice, that a gap does not strand the queue, and that a flurry drops the stalest
+waiting words rather than the one on screen. The clock is tested over fake timers: that a word
+lights a tile at a time and then clears, that a second word waits rather than overlapping, that
+`prefers-reduced-motion` lights the lot at once, and that a backlog starts no timer at all.
+Both the backlog checks were run with the suppression disabled to confirm they fail.
+
+The paused clock (R40) is model arithmetic, so it is unit-tested rather than only clicked at:
 that the clock stops where it stood however long the pause runs, that the paused seconds come
 back to neither player, that several pauses add up, that the sub-second remainder survives so
 pausing ten times shaves nothing, that a pause which began before this device joined it stalls
@@ -973,7 +1043,9 @@ The match project exists because `vite preview` has no relay in it: it answers 2
 WebSocket path and the game sits reconnecting for ever, which is exactly what it looked like
 the first time. Those specs run against the real Worker under `wrangler dev` instead, two
 browser contexts at once, and check that a word one player finds arrives on the other's screen
-marked as theirs and counted on both boards, and that a pause takes the tiles out of _both_
+marked as theirs and counted on both boards — and that it gets there by playing itself out
+across their grid, tile by tile, while the player who swiped it sees no such thing, and that a
+reload replays none of it (R42), and and that a pause takes the tiles out of _both_
 pages — counted, not merely looked at — with only the pauser's Resume button live and no Pause
 button at all on a solo board (R40).
 
@@ -994,10 +1066,10 @@ a bug that was fixed, it has been run against the broken code to confirm it fail
 CI needed no new step for it — the `check` job already runs `npm test`, and the thresholds in
 `vite.config.ts` are what fails it.
 
-Measured on 2026-09-17, over everything the unit suite is answerable for: **87.91% of
-statements, 86.32% of branches, 84.44% of functions and 89.49% of lines**. `src/model/**` on its
-own is 97.05 / 92.00 / 99.01 / 99.39. The thresholds are those figures rounded down to whole
-percent — 87 / 86 / 84 / 89 overall, and a floor of its own for the model at 97 / 92 / 99 / 99,
+Measured on 2026-09-17, over everything the unit suite is answerable for: **89.44% of
+statements, 88.60% of branches, 86.53% of functions and 90.60% of lines**. `src/model/**` on its
+own is 97.47 / 93.44 / 100 / 99.44. The thresholds are those figures rounded down to whole
+percent — 89 / 88 / 86 / 90 overall, and a floor of its own for the model at 97 / 93 / 100 / 99,
 because the model is the game and it is plain TypeScript with no excuse for a gap. Both gates
 were run against a threshold raised above the real number to confirm they fail.
 
@@ -1008,13 +1080,17 @@ point of pinning them at a measured number rather than an aspirational one.
 **What is not measured, and why.** The generated word and definition modules (`src/data/**`),
 the type-only module, the test fixtures and the one line that mounts the app are excluded
 because there is nothing there to execute. The whole of `src/view/**` is excluded, and so are
-the eleven controller modules whose bodies only run against a real DOM, socket or clipboard —
+the twelve controller modules whose bodies only run against a real DOM, socket or clipboard —
 `useGame`, `useEntry`, `useMatch`, `useRoom`, `useHash`, `useFlash`, `useToast`,
-`useDefinition`, `matchSocket`, `storage` and `clipboard`. **Those are covered, just not from
+`useDefinition`, `useOpponentTrace`, `matchSocket`, `storage` and `clipboard`. **Those are covered, just not from
 here**: the Playwright suite is what drives them, and Vitest's instrumentation cannot see a
 browser run, so measuring them would report 0% for code that is exercised end to end every CI
 run. The controller ones are named one at a time rather than swept up by a wildcard, so a new
 hook is measured — and drags the number down — until somebody decides otherwise in review.
+`useOpponentTrace` is the first hook that decision has been taken for: it is a
+`useSyncExternalStore` binding over `opponentTraces`, which is itself a plain class and
+unit-tested to the hilt, so what is excluded is the wiring rather than the rule. The rule
+is measured; the four lines that hand it to React are not.
 
 What is in and scores badly is in on purpose. `useElapsed` and `useTheme` sit at 14% and 18%,
 because only their pure helpers can be reached without React; `scripts/inline.mjs` is at 0%,

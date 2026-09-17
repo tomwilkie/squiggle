@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cellAtDisplay } from '../model/grid';
 import type { TileInfo } from '../model/game';
+import type { TraceFrame } from '../model/opponentTrace';
 import type { Cell, Puzzle, Turns } from '../model/types';
 import type { Flash } from '../controller/useFlash';
 import { Toast } from './Chrome';
@@ -34,6 +35,8 @@ interface Props {
   readonly tiles: TileInfo;
   readonly showCounts: { readonly starts: boolean; readonly uses: boolean };
   readonly traced: readonly Cell[];
+  /** The other player's word, playing itself out across the grid (R36). */
+  readonly rival: TraceFrame | null;
   readonly flash: Flash | null;
   readonly building: boolean;
   /** Shown over the board, where the player is already looking. */
@@ -48,6 +51,7 @@ export function Board({
   tiles,
   showCounts,
   traced,
+  rival,
   flash,
   building,
   toast,
@@ -62,6 +66,7 @@ export function Board({
   const boardRef = useRef<HTMLDivElement>(null);
   const cellRefs = useRef(new Map<Cell, HTMLElement>());
   const [points, setPoints] = useState('');
+  const [rivalPoints, setRivalPoints] = useState('');
   const [stroke, setStroke] = useState(TRACE_MAX);
 
   useEffect(() => {
@@ -74,33 +79,40 @@ export function Board({
     };
   }, [turns, shown]);
 
-  /* The path line is drawn in the board's own coordinates, and its width comes
-     off the same measurement: a tile is only as wide as the viewport allows,
-     so the one figure that scales with it is the tile itself. */
+  /* The path lines are drawn in the board's own coordinates, and the width of
+     the stroke comes off the same measurement: a tile is only as wide as the
+     viewport allows, so the one figure that scales with it is the tile itself.
+     Yours and theirs are separate lines, so a word of theirs arriving mid-swipe
+     cannot join itself onto what you are tracing. */
+  const rivalCells = rival?.cells;
   useLayoutEffect(() => {
     const board = boardRef.current;
     if (!board) return;
     let tile = 0;
-    const next = traced
-      .map((cell) => {
-        const element = cellRefs.current.get(cell);
-        if (!element) return null;
-        tile = element.offsetWidth;
-        const x = element.offsetLeft + element.offsetWidth / 2;
-        const y = element.offsetTop + element.offsetHeight / 2;
-        return `${String(x)},${String(y)}`;
-      })
-      .filter((point): point is string => point !== null);
-    setPoints(next.join(' '));
+    const line = (cells: readonly Cell[]): string =>
+      cells
+        .map((cell) => {
+          const element = cellRefs.current.get(cell);
+          if (!element) return null;
+          tile = element.offsetWidth;
+          const x = element.offsetLeft + element.offsetWidth / 2;
+          const y = element.offsetTop + element.offsetHeight / 2;
+          return `${String(x)},${String(y)}`;
+        })
+        .filter((point): point is string => point !== null)
+        .join(' ');
+    setPoints(line(traced));
+    setRivalPoints(line(rivalCells ?? []));
     if (tile > 0) {
       setStroke(Math.min(TRACE_MAX, Math.max(TRACE_MIN, tile * TRACE_OF_TILE)));
     }
-  }, [traced, shown, puzzle]);
+  }, [traced, rivalCells, shown, puzzle]);
 
   const size = puzzle.size;
   const layout = BOARD_SIZES[size] ?? BOARD_SIZES[5];
   const litByFlash = new Set(flash?.cells ?? []);
   const traceSet = new Set(traced);
+  const rivalSet = new Set(rivalCells ?? []);
 
   return (
     <div
@@ -131,6 +143,9 @@ export function Board({
             }
             const classes = [styles.tile];
             if (tiles.spent[cell]) classes.push(styles.spent);
+            /* Theirs first: yours wins the tile if a word of theirs runs
+               through a letter you are holding. */
+            if (rivalSet.has(cell)) classes.push(styles.rival);
             if (traceSet.has(cell)) classes.push(styles.on);
             if (litByFlash.has(cell))
               classes.push(flash?.kind === 'hit' ? styles.hit : styles.miss);
@@ -155,6 +170,7 @@ export function Board({
                    names are hashed, so tests have nothing stable to hold. */
                 data-lit={traceSet.has(cell) ? 'true' : undefined}
                 data-flash={litByFlash.has(cell) ? flash?.kind : undefined}
+                data-rival={rivalSet.has(cell) ? 'true' : undefined}
               >
                 {letter.toUpperCase()}
               </div>
@@ -167,7 +183,8 @@ export function Board({
           data-trace=""
           style={{ ['--trace-width' as string]: `${String(stroke)}px` }}
         >
-          <polyline points={points} />
+          <polyline className={styles.rivalLine} data-line="rival" points={rivalPoints} />
+          <polyline data-line="own" points={points} />
         </svg>
       </div>
       <Toast message={toast} />

@@ -7,6 +7,7 @@ import { useDefinition } from '../controller/useDefinition';
 import { useGame } from '../controller/useGame';
 import { useHash } from '../controller/useHash';
 import { useMatch } from '../controller/useMatch';
+import { useOpponentTrace } from '../controller/useOpponentTrace';
 import { useRoom } from '../controller/useRoom';
 import { useTheme } from '../controller/useTheme';
 import { useToast } from '../controller/useToast';
@@ -50,6 +51,15 @@ export function App() {
   const puzzle = state?.puzzle ?? null;
   const elapsed = useElapsed(state);
   const flash = useFlash(state?.feedback ?? null);
+  /* Their finds play themselves out on your board, the way your own swipe
+     looks — never your own words back at you, and never the backlog a
+     reconnect is handed (R36). */
+  const rival = useOpponentTrace({
+    puzzle,
+    events: match.events,
+    me: match.me,
+    history: match.history,
+  });
 
   /* Hidden, not covered: while a match is waiting for its second player the
      board is not rendered at all, so there are no letters in the DOM to read
@@ -204,6 +214,7 @@ export function App() {
                   tiles={tiles}
                   showCounts={{ starts: open.starts, uses: open.uses }}
                   traced={entry.cells}
+                  rival={rival}
                   flash={flash}
                   building={game.building}
                   toast={toast.message}

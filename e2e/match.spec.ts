@@ -127,18 +127,54 @@ test('lets a player who is stood up play the board on their own', async ({ brows
   await expect(tom.locator('#stat-found')).toHaveText(`1/${String(puzzle.required.length)}`);
 });
 
-test('pausing hides the board for both, and only the pauser can lift it', async ({ browser }) => {
-  const puzzle = GamePage.puzzleFor('easy', 4242);
+test("the other player's word plays itself out on your board", async ({ browser }) => {
   const [a, b] = [await browser.newContext(), await browser.newContext()];
   const [tom, beth] = [await a.newPage(), await b.newPage()];
 
-  await tom.goto(`/#${GamePage.code('easy', 4242)}`);
-  await new GamePage(tom).ready(GamePage.label('easy', 4242));
-  await tom.click('#share-button');
-  await tom.click('#start-match');
-  await expect(tom).toHaveURL(/\/[a-z0-9]+$/);
+  // Starting a match deals a fresh grid (R41), so the board is read back from
+  // the page rather than being the one this spec opened.
+  const url = await startMatch(tom);
+  const puzzle = GamePage.puzzleForHash(url);
 
-  await beth.goto(`/${new URL(tom.url()).hash}`);
+  await beth.goto(`/${url}`);
+  await expect(tom.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
+  await expect(beth.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
+
+  const word = puzzle.required[0];
+  const route = puzzle.paths.get(word);
+  if (!route) throw new Error(`no route for ${word}`);
+
+  await new GamePage(beth).type(word);
+
+  /* It walks across Tom's board the way a swipe does — in their grey rather
+     than the amber of his own trace — and then the board takes it back. */
+  await expect(tom.locator('[data-rival="true"]')).toHaveCount(route.length);
+  await expect(tom.locator('[data-rival="true"]')).toHaveCount(0);
+  await expect(tom.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([word]);
+
+  // Beth swiped it herself, so it is never played back at her.
+  expect(await beth.locator('[data-rival="true"]').count()).toBe(0);
+
+  /* A reload is handed the whole round as history, and animates none of it: a
+     phone coming back from being locked must not replay the match. */
+  await tom.reload();
+  await new GamePage(tom).ready();
+  await expect(tom.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
+  await expect(tom.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([word]);
+  await tom.waitForTimeout(800);
+  expect(await tom.locator('[data-rival="true"]').count()).toBe(0);
+});
+
+test('pausing hides the board for both, and only the pauser can lift it', async ({ browser }) => {
+  const [a, b] = [await browser.newContext(), await browser.newContext()];
+  const [tom, beth] = [await a.newPage(), await b.newPage()];
+
+  // Starting a match deals a fresh grid (R41), so which board this is has to
+  // come from the page afterwards rather than being picked by the spec.
+  const url = await startMatch(tom);
+  const puzzle = GamePage.puzzleForHash(url);
+
+  await beth.goto(`/${url}`);
   await expect(beth.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
   await new GamePage(beth).ready();
 
