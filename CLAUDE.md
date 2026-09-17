@@ -148,6 +148,11 @@ pushed branch nobody has been shown is an unfinished change.
   `localhost` resolves to first, which on an IPv6-first CI image is `::1` alone, while Playwright
   polls `127.0.0.1` — a silent 180-second timeout with no test ever running. The webServer command
   passes `--host 127.0.0.1`, and pipes stdout/stderr so a server that fails to start says why.
+- **`reuseExistingServer` skips the build, not just the server.** Playwright skips the whole
+  webServer command when something already answers on the port, and that command is
+  `npm run build && npm run preview` — so a preview left running means the suite is run against
+  a build it did not make. Across worktrees that is another branch's build, and the run is
+  noise either way it lands. Reuse is off, and each checkout derives its own ports (R50).
 - **`manualChunks` is order-sensitive:** definitions must be matched before `src/data/`, or the
   3 MB gloss table gets swept into the eagerly loaded dictionary chunk.
 - **The generated data modules are TypeScript, not JSON**, and are string literals rather than
