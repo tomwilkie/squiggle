@@ -371,3 +371,51 @@ test('counts the board back in when a pause is lifted', async ({ browser }) => {
     puzzle.required[1],
   ]);
 });
+
+/* A cleared match says who won where the figures already are, in type nobody
+   can miss and in words rather than colour alone (UX-22). The last word lands
+   through the relay, so both boards finish on the same claim and each reads its
+   own side of the one result. */
+test('names the winner on both screens when the grid is cleared', async ({ browser }) => {
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
+
+  const url = await startMatch(tomBoard);
+  const puzzle = GamePage.puzzleForHash(url);
+  await beth.goto(`/${url}`);
+  await tomBoard.ready();
+  await bethBoard.ready();
+
+  // Tom takes all but the last word, so the scores cannot come out level.
+  const words = puzzle.required;
+  for (const word of words.slice(0, -1)) await tomBoard.type(word);
+  await bethBoard.type(words[words.length - 1]);
+
+  for (const page of [tom, beth]) {
+    await expect(page.locator('#status-panel')).toHaveAttribute('data-outcome', 'cleared');
+    await expect(page.locator('#finish')).toBeVisible();
+  }
+
+  const [mine, theirs] = [tom.locator('#finish'), beth.locator('#finish')];
+  await expect(mine).toHaveAttribute('data-result', 'won');
+  await expect(theirs).toHaveAttribute('data-result', 'lost');
+
+  // The words carry it, so the colour is only reinforcement.
+  await expect(mine).toContainText('You win');
+  await expect(theirs).toContainText('They win');
+
+  // Both screens name the same winner and print the same two scores.
+  const won = Number(await tom.locator('#tally-you').getAttribute('data-score'));
+  const lost = Number(await tom.locator('#tally-them').getAttribute('data-score'));
+  expect(won).toBeGreaterThan(lost);
+  for (const banner of [mine, theirs]) {
+    await expect(banner).toContainText(`${String(won)} points to ${String(lost)}`);
+  }
+
+  // Unmissable is the point of it: the verdict is set well clear of the note it
+  // replaced, which was the 13px of the socket line above it.
+  const size = await mine
+    .locator('b')
+    .evaluate((node) => Number.parseFloat(getComputedStyle(node).fontSize));
+  expect(size).toBeGreaterThanOrEqual(24);
+});

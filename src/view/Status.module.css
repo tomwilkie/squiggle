@@ -185,6 +185,68 @@
   color: var(--bad);
 }
 
+/* Who won a match, where the note used to be (UX-22). It takes the width of the
+   panel, because two players who have just raced each other are asking one
+   question and the 13px line the standing used to sit in made them look for
+   the answer. */
+.winner {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 11px 14px;
+  text-align: center;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* The serif is the wordmark's alone (UX-20), so the size, the weight and the
+   colour carry the verdict instead of the face: the heaviest Archivo the page
+   loads, a point larger than the serif it replaced, and tracked in the way a
+   headline is. The banner is still the largest type in the panel, which is all
+   the serif was doing for it. */
+.winner b {
+  font-family: var(--font-ui);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.winner small {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The colour repeats what the words already say, so neither is carrying it
+   alone; green and red are found and wrong everywhere else on the screen, and
+   a draw takes the grey that belongs to nobody in particular. */
+.winner[data-result='won'] {
+  border-color: var(--good);
+}
+
+.winner[data-result='won'] b {
+  color: var(--good);
+}
+
+.winner[data-result='lost'] {
+  border-color: var(--bad);
+}
+
+.winner[data-result='lost'] b {
+  color: var(--bad);
+}
+
+.winner[data-result='drawn'] {
+  border-color: var(--muted);
+}
+
+.winner[data-result='drawn'] b {
+  color: var(--ink);
+}
+
 @media (max-width: 420px) {
   .tile {
     padding: 5px 7px;
@@ -212,5 +274,10 @@
 
   .tile em {
     font-size: 11px;
+  }
+
+  /* Still the biggest thing in the panel on a 320px screen (UX-22). */
+  .winner b {
+    font-size: 25px;
   }
 }
