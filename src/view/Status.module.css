@@ -22,7 +22,7 @@
 /* A finished board announces itself here, since the card that used to do it
    was a fifth copy of the same figures (UX-19). */
 .status:not([data-outcome='playing']) .head b {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-size: 22px;
   font-weight: 600;
 }
