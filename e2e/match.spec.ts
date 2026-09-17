@@ -265,6 +265,14 @@ test('counts a match in, with no board to read while it runs', async ({ browser 
   await tom.clock.fastForward(2000);
   await expect(tom.locator('#countdown')).toHaveAttribute('data-count', /^[1-3]$/);
 
+  // The last beat is one second, and says so in the singular.
+  await tom.clock.fastForward(2000);
+  await expect(tom.locator('#countdown')).toHaveAttribute('data-count', '1');
+  await expect(tom.locator('#countdown')).toHaveAttribute(
+    'aria-label',
+    'The board opens in 1 second',
+  );
+
   for (const page of [tom, beth]) await page.clock.fastForward(5000);
 
   /* Beth's clock was jumped the length of the countdown and no further, and

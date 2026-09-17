@@ -23,7 +23,7 @@ export function Countdown({ seconds }: Props) {
       className={styles.panel}
       id="countdown"
       data-count={String(seconds)}
-      aria-label={`The board opens in ${String(seconds)} seconds`}
+      aria-label={`The board opens in ${String(seconds)} second${seconds === 1 ? '' : 's'}`}
     >
       <b className={styles.heading}>Get ready</b>
       <strong key={seconds} className={styles.numeral}>
