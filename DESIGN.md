@@ -10,7 +10,7 @@ obvious from the code.
 ## Requirements
 
 Each requirement is tagged with where it came from: **Brief** for the opening ask, and
-**F1**–**F22** for the rounds of feedback that followed.
+**F1**–**F23** for the rounds of feedback that followed.
 
 | #   | Requirement                                                                                                                                                     | Source                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -49,6 +49,7 @@ Each requirement is tagged with where it came from: **Brief** for the opening as
 | R33 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                                                                     | F19                                                 |
 | R34 | A new grid's clock must never show a negative time, even for the first second                                                                                   | F21                                                 |
 | R35 | The start counts on the tiles should sum to the number of words left to find, not more                                                                          | F22                                                 |
+| R36 | The line joining the letters as you trace them out should be visibly fatter                                                                                     | F23                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make the above work:
 bonus words (R2 makes a large dictionary available, and finding a word outside it should not
@@ -450,6 +451,21 @@ the choice is remembered, and the device setting is read through `useSyncExterna
 any other external source. The counts in the corners of the tiles are sized from the letter
 (R16), so they grow with a big 3×3 tile and still fit on a small 6×6 one.
 
+**The line joining the letters is drawn off the tile it runs between (R36).** It was a flat
+11px at every size, which is a wire strung between two 91px tiles on a 3×3 and more than the
+gap between two 34px ones on a 6×6 phone. It is now 0.3 of the tile width, floored at the old
+11px and capped at 20px: the cap is the width of the diagonal channel the tiles' 10px rounded
+corners leave at the 8px desktop gap — 8·√2 + 2·10·(√2−1) ≈ 19.6px — and past it a diagonal
+stops bridging between the tiles and starts eating the straight edges of the ones it passes.
+Measured, with a trace on screen: 20px on every desktop grid, where tiles run from 91px on a
+3×3 down to 70px on a 6×6 (0.22 to 0.29 of the tile); 13.8px on a 6×6 at Pixel 7 width, where
+the tiles are 46px; and the 11px floor on a 6×6 at 320px, where they are 34px. So it is fatter
+everywhere it read thin, and no fatter than it already was where the tiles are smallest. The
+tile is measured rather than assumed, because a tile is only as wide as the viewport allows:
+the width falls out of the same layout effect that places the line's points, and reaches the
+stylesheet as `--trace-width` on the svg. The line keeps its 0.85 opacity — the complaint was
+about weight, not colour, and at full opacity it hides the corners of the tiles it crosses.
+
 The GitHub banner (R26) is the familiar diagonal corner, after Tim Holman's github-corners,
 recoloured from the tokens so it reads in both themes: the accent navy under a white octocat,
 inverting to ink on hover, with the arm's wave stopped by the global `prefers-reduced-motion`
@@ -465,7 +481,9 @@ The README's screenshot (R29) is grid `M-c28w7` with exactly half its list found
 in that both tile counts are showing, and the progress bar is honestly half full — plus one
 bonus word and a word part-traced, so the amber path and the readout are doing something.
 Retaking it means playing to the same place: every other word off the list, so no length group
-is finished off and the empty slots stay in shot.
+is finished off and the empty slots stay in shot. It was retaken for R36 — the trace is the
+thing the change is about — by playing those same sixteen words and stopping the clock shot at
+the same 0:17.
 
 **The board never spans the full width** (R22). It takes every gesture that starts on it —
 `touch-action: none`, because a trace can go in any direction and the browser must not steal a
@@ -525,7 +543,8 @@ Three details worth naming:
   the grid it came from are one value rather than two kept in step (see _Sharing and
   persistence_).
 - **Tiles carry `data-` attributes for their state** (`data-lit`, `data-flash`, `data-spent`,
-  `data-starts`, `data-uses`). CSS module class names are hashed, so tests need something
+  `data-starts`, `data-uses`), and the svg the joining line is drawn in carries `data-trace`.
+  CSS module class names are hashed, so tests need something
   stable to hold, and the counts have to be attributes anyway to be drawn by `::before` and
   `::after` without landing in the tile's text content.
 - **The word data is a generated TypeScript module**, not JSON. Every toolchain in the project
@@ -758,9 +777,11 @@ Object keeps its storage on disk between runs, so the first run passed and every
 failed identically, on rooms that were already full and already played. It is worth knowing
 that a green relay suite proves nothing if it has been run twice.
 
-61 end-to-end tests (Playwright) run against a production build, over three projects — a
+65 end-to-end tests (Playwright) run against a production build, over three projects — a
 desktop and a phone viewport, plus a **match** project for the two-player specs — so the phone-specific rules are checked where they apply rather than
-asserted about a resized desktop: typing, dragging, the diagonal and fast-drag cases, bonus
+asserted about a resized desktop: typing, dragging, the diagonal and fast-drag cases, the
+width of the line joining the letters against the size of the tiles it runs between (R36,
+checked on both viewports and run against the flat 11px to confirm it fails), bonus
 words, hints, reveal, turning, definitions, the theme toggle, sharing, reload, starting a new
 grid (R23: the clock back to zero, and no progress carried over), finishing a
 grid, the scroll gutters (R22, skipped on desktop, the one skip in the suite), horizontal

@@ -124,6 +124,34 @@ test.describe('tracing', () => {
     await page.mouse.up();
   });
 
+  test('joins the letters with a line drawn off the size of the tiles', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('expert', SEED);
+    const [topLeft, , , bottomRight] = squareOfFour(puzzle);
+    const start = await game.tile(topLeft).boundingBox();
+    const end = await game.tile(bottomRight).boundingBox();
+    if (!start || !end) throw new Error('no tiles');
+
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2);
+    const line = await page.evaluate(() => {
+      const tile = document.querySelector<HTMLElement>('[data-cell]:not([data-lit])');
+      const polyline = document.querySelector('[data-trace] polyline');
+      if (!tile || !polyline) return null;
+      return {
+        tile: tile.offsetWidth,
+        stroke: Number.parseFloat(getComputedStyle(polyline).strokeWidth),
+      };
+    });
+    await page.mouse.up();
+    if (!line) throw new Error('no line');
+    // Fat enough to read as a joined-up path: 0.3 of the tile it runs between,
+    // never below the 11px it used to be at every size, and never above the
+    // 20px where a diagonal starts eating the tiles it passes.
+    expect(line.stroke).toBeCloseTo(Math.min(20, Math.max(11, line.tile * 0.3)), 1);
+  });
+
   test('lights only the word just found', async ({ page }) => {
     const game = new GamePage(page);
     const puzzle = await game.open('medium', SEED);

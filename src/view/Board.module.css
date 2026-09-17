@@ -166,7 +166,9 @@
 }
 
 /* The line sits behind the tiles, so what shows is the bit bridging the gaps
-   between them — bold enough to read as one joined-up path. */
+   between them — fat enough to read as one joined-up path rather than a wire
+   between squares (R36). The width is set on the element from the tile it is
+   drawn between; the value here is only a fallback. */
 .trace {
   position: absolute;
   inset: 0;
@@ -178,7 +180,7 @@
 .trace polyline {
   fill: none;
   stroke: var(--trace);
-  stroke-width: 11;
+  stroke-width: var(--trace-width, 20px);
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.85;
