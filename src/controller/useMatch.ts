@@ -7,7 +7,12 @@
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { roomPath, type Claim, type MatchEvent, type PlayerId } from '../model/wire';
-import { MatchSocket, type MatchSnapshot, type MatchStatus } from './matchSocket';
+import {
+  MatchSocket,
+  type MatchSnapshot,
+  type MatchStatus,
+  type PauseSnapshot,
+} from './matchSocket';
 import { playerId } from './storage';
 
 export interface MatchController {
@@ -17,12 +22,26 @@ export interface MatchController {
   readonly me: PlayerId;
   readonly players: readonly PlayerId[];
   readonly events: readonly MatchEvent[];
-  /** How far through `events` is catch-up rather than live play (R36). */
+  /** How far through `events` is catch-up rather than live play (R42). */
   readonly history: number;
+  /** The pause the relay says is on, in local terms, or null (R40). */
+  readonly pause: PauseSnapshot | null;
   claim: (claim: Claim) => void;
+  /**
+   * Both go to the relay and wait: it decides, and the board hides or comes
+   * back when it answers, on both screens at once (R36).
+   */
+  askToPause: () => void;
+  askToResume: () => void;
 }
 
-const IDLE: MatchSnapshot = { status: 'closed', players: [], events: [], history: 0 };
+const IDLE: MatchSnapshot = {
+  status: 'closed',
+  players: [],
+  events: [],
+  history: 0,
+  pause: null,
+};
 
 /**
  * Where the relay lives.
@@ -73,7 +92,10 @@ export function useMatch(code: string, room: string | null): MatchController {
       players: snapshot.players,
       events: snapshot.events,
       history: snapshot.history,
+      pause: snapshot.pause,
       claim: (claim: Claim) => socket?.claim(claim),
+      askToPause: () => socket?.pause(),
+      askToResume: () => socket?.resume(),
     }),
     [socket, snapshot, me],
   );

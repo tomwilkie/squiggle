@@ -9,7 +9,13 @@
  * It collects events and nothing else. What they *mean* needs the puzzle, and
  * that fold lives in the model.
  */
-import { MAX_PLAYER_ID, type Claim, type MatchEvent, type PlayerId } from '../model/wire';
+import {
+  MAX_PLAYER_ID,
+  type Claim,
+  type MatchEvent,
+  type Pause,
+  type PlayerId,
+} from '../model/wire';
 
 export type MatchStatus =
   /** Trying, or trying again. */
@@ -18,6 +24,22 @@ export type MatchStatus =
   /** Two players are already in there. */
   | 'full'
   | 'closed';
+
+/**
+ * A pause, in this device's terms (R36).
+ *
+ * The relay talks in durations because the three clocks involved do not
+ * agree; the moment one of them arrives it is turned into a local timestamp,
+ * and everything downstream — the game clock, when the pause lapses — is
+ * ordinary local arithmetic from there.
+ */
+export interface PauseSnapshot {
+  readonly by: PlayerId;
+  /** When the pause began, by this device's clock. */
+  readonly since: number;
+  /** How long it has to run before the other player may lift it too. */
+  readonly graceMs: number;
+}
 
 export interface MatchSnapshot {
   readonly status: MatchStatus;
@@ -29,12 +51,21 @@ export interface MatchSnapshot {
    * the catch-up backlog a `welcome` carries. The rules do not care — a find
    * is a find whenever it is heard — but the screen does, because replaying
    * a round's worth of the other player's words as animations is a storm
-   * (R36). Nothing else can tell the two apart from the log alone.
+   * (R42). Nothing else can tell the two apart from the log alone.
    */
   readonly history: number;
+
+  /** Null when play is running, which is the ordinary case. */
+  readonly pause: PauseSnapshot | null;
 }
 
-const EMPTY: MatchSnapshot = { status: 'joining', players: [], events: [], history: 0 };
+const EMPTY: MatchSnapshot = {
+  status: 'joining',
+  players: [],
+  events: [],
+  history: 0,
+  pause: null,
+};
 
 /** Backing off rather than hammering a relay that is down. */
 const RETRY_MS = [500, 1000, 2000, 5000, 10_000] as const;
@@ -70,6 +101,19 @@ export class MatchSocket {
   /** Sent and not applied: nothing commits until the relay says whose it is. */
   claim(claim: Claim): void {
     this.socket?.send(JSON.stringify({ type: 'claim', claim }));
+  }
+
+  /**
+   * Asked for, never assumed (R36). A pause hides the board for both players,
+   * so it starts when the relay says it has started and not a moment before —
+   * the same rule as a claim, for the same reason.
+   */
+  pause(): void {
+    this.socket?.send(JSON.stringify({ type: 'pause' }));
+  }
+
+  resume(): void {
+    this.socket?.send(JSON.stringify({ type: 'resume' }));
   }
 
   close(): void {
@@ -143,16 +187,25 @@ export class MatchSocket {
         body.type === 'welcome'
           ? Math.max(this.snapshot.history, ...arriving.map((event) => event.seq))
           : this.snapshot.history;
+      // A welcome carries the pause, so a player who dropped mid-pause comes
+      // back paused — and one who dropped and missed the resume comes back
+      // playing (R40).
+      const pause = body.type === 'welcome' ? local(body.pause) : this.snapshot.pause;
       this.update({
         status: 'live',
         players,
         events: merge(this.snapshot.events, arriving),
         history,
+        pause,
       });
       return;
     }
     if (body.type === 'players' && Array.isArray(body.players)) {
       this.update({ players: body.players as PlayerId[] });
+      return;
+    }
+    if (body.type === 'pause') {
+      this.update({ pause: local(body.pause) });
     }
   }
 
@@ -162,13 +215,35 @@ export class MatchSocket {
       next.status === this.snapshot.status &&
       next.players === this.snapshot.players &&
       next.events === this.snapshot.events &&
-      next.history === this.snapshot.history
+      next.history === this.snapshot.history &&
+      samePause(next.pause, this.snapshot.pause)
     ) {
       return;
     }
     this.snapshot = next;
     for (const listener of this.listeners) listener();
   }
+}
+
+/** A relay pause in local terms, or null for one that is not on. */
+function local(pause: unknown): PauseSnapshot | null {
+  if (typeof pause !== 'object' || pause === null) return null;
+  const { by, forMs, graceMs } = pause as Partial<Pause>;
+  if (typeof by !== 'string' || typeof forMs !== 'number' || typeof graceMs !== 'number') {
+    return null;
+  }
+  return { by, since: Date.now() - Math.max(0, forMs), graceMs };
+}
+
+/**
+ * The same pause, told twice. The relay repeats itself on purpose — a refused
+ * resume and a claim sent into a pause both come back as the pause itself —
+ * and re-dating a pause that has not changed would restart the game clock's
+ * idea of when it began.
+ */
+function samePause(a: PauseSnapshot | null, b: PauseSnapshot | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.by === b.by && a.graceMs === b.graceMs && Math.abs(a.since - b.since) < 1000;
 }
 
 /**

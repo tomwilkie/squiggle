@@ -83,3 +83,59 @@ test("the other player's word plays itself out on your board", async ({ browser 
   await tom.waitForTimeout(800);
   expect(await tom.locator('[data-rival="true"]').count()).toBe(0);
 });
+
+test('pausing hides the board for both, and only the pauser can lift it', async ({ browser }) => {
+  const puzzle = GamePage.puzzleFor('easy', 4242);
+  const [a, b] = [await browser.newContext(), await browser.newContext()];
+  const [tom, beth] = [await a.newPage(), await b.newPage()];
+
+  await tom.goto(`/#${GamePage.code('easy', 4242)}`);
+  await new GamePage(tom).ready(GamePage.label('easy', 4242));
+  await tom.click('#share-button');
+  await tom.click('#start-match');
+  await expect(tom).toHaveURL(/\/[a-z0-9]+$/);
+
+  await beth.goto(`/${new URL(tom.url()).hash}`);
+  await expect(beth.locator('#scoreboard')).toHaveAttribute('data-status', 'live');
+  await new GamePage(beth).ready();
+
+  // Solo boards have no pause: there is nobody to hide it from.
+  await expect(tom.locator('#pause-button')).toBeVisible();
+
+  await tom.click('#pause-button');
+
+  // Both boards are gone, and gone means gone: no letters left in either page
+  // for whoever paused to read while the other is away from the screen.
+  for (const page of [tom, beth]) {
+    await expect(page.locator('#play-area')).toHaveAttribute('data-paused', 'yes');
+    await expect(page.locator('#pause-panel')).toBeVisible();
+    await expect(page.locator('[data-cell]')).toHaveCount(0);
+    // The word list goes with it: its slots carry lengths and opening letters.
+    await expect(page.locator('#groups')).toHaveCount(0);
+  }
+  await expect(tom.locator('#pause-panel')).toHaveAttribute('data-paused-by', 'you');
+  await expect(beth.locator('#pause-panel')).toHaveAttribute('data-paused-by', 'them');
+
+  // Only the pauser's button works — the other player's is there and dead.
+  await expect(beth.locator('#resume-button')).toBeDisabled();
+  await beth.keyboard.press(puzzle.required[0][0]);
+  await expect(beth.locator('#pause-panel')).toBeVisible();
+
+  await tom.click('#resume-button');
+  for (const page of [tom, beth]) {
+    await expect(page.locator('#play-area')).toHaveAttribute('data-paused', 'no');
+    await expect(page.locator('#pause-panel')).toHaveCount(0);
+    await expect(page.locator('[data-cell]').first()).toBeVisible();
+  }
+
+  // And the board still plays: the pause took nothing off it.
+  await new GamePage(tom).type(puzzle.required[0]);
+  await expect(beth.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([
+    puzzle.required[0],
+  ]);
+});
+
+test('a solo board has no pause button', async ({ page }) => {
+  await new GamePage(page).open('easy', 4242);
+  await expect(page.locator('#pause-button')).toHaveCount(0);
+});

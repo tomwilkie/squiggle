@@ -290,20 +290,25 @@ interface ActionsProps {
   readonly canHint: boolean;
   readonly canReveal: boolean;
   readonly over: boolean;
+  /** In a match there is a Pause; on your own there is nothing to pause (R36). */
+  readonly canPause: boolean;
   readonly onTurn: (direction: 1 | -1) => void;
   readonly onHint: () => void;
   readonly onReveal: () => void;
   readonly onGiveUp: () => void;
+  readonly onPause: () => void;
 }
 
 export function Actions({
   canHint,
   canReveal,
   over,
+  canPause,
   onTurn,
   onHint,
   onReveal,
   onGiveUp,
+  onPause,
 }: ActionsProps) {
   return (
     <div className={styles.actions}>
@@ -336,6 +341,63 @@ export function Actions({
       </button>
       <button type="button" id="giveup-button" className="btn" disabled={over} onClick={onGiveUp}>
         Give up
+      </button>
+      {canPause && (
+        <button
+          type="button"
+          id="pause-button"
+          className="btn"
+          disabled={over}
+          title="Hide the board for both of you and stop the clock"
+          onClick={onPause}
+        >
+          Pause
+        </button>
+      )}
+    </div>
+  );
+}
+
+interface PausePanelProps {
+  /** Whether it was this player who pressed it. */
+  readonly mine: boolean;
+  /** True once the pause has run its grace and either player may lift it. */
+  readonly lapsed: boolean;
+  readonly onResume: () => void;
+}
+
+/**
+ * What stands where the board was while a match is paused (R36).
+ *
+ * The board is not covered over, it is *gone*: this is rendered in its place,
+ * so there are no letters in the page for either player to read out of
+ * devtools while the other one is away from the screen.
+ */
+export function PausePanel({ mine, lapsed, onResume }: PausePanelProps) {
+  const canResume = mine || lapsed;
+  return (
+    <div
+      className={styles.paused}
+      id="pause-panel"
+      data-paused-by={mine ? 'you' : 'them'}
+      data-can-resume={canResume ? 'yes' : 'no'}
+    >
+      <b>Paused</b>
+      <p id="pause-note">
+        {mine
+          ? 'You paused the match. The board is hidden for both of you and the clock has stopped.'
+          : lapsed
+            ? 'They paused the match and have not come back, so you can start it again.'
+            : 'They paused the match. Only they can start it again.'}
+      </p>
+      <button
+        type="button"
+        id="resume-button"
+        className="btn"
+        disabled={!canResume}
+        onClick={onResume}
+      >
+        Resume
       </button>
     </div>
   );
