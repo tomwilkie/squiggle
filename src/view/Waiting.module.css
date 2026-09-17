@@ -15,7 +15,7 @@
   justify-content: center;
   gap: 10px;
   margin: 0 0 8px;
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-weight: 600;
   font-size: 20px;
 }

@@ -836,3 +836,73 @@ test.describe('every difficulty', () => {
     expect(await overflow()).toBeLessThanOrEqual(0);
   });
 });
+
+test.describe('typography', () => {
+  /**
+   * The serif belongs to the wordmark and to nothing else (UX-20). This reads
+   * the rules rather than the screen because a countdown, a waiting screen and
+   * a paused board are never on a solo grid, and the rule is where the
+   * decision lives in any case.
+   */
+  test('declares the serif for the wordmark alone', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    const serifRules = await page.evaluate(() => {
+      const selectors: string[] = [];
+      const walk = (rules: CSSRuleList): void => {
+        for (const rule of Array.from(rules)) {
+          if (rule instanceof CSSStyleRule) {
+            if (rule.style.getPropertyValue('font-family').includes('--font-display'))
+              selectors.push(rule.selectorText);
+          } else if (rule instanceof CSSGroupingRule) walk(rule.cssRules);
+        }
+      };
+      for (const sheet of Array.from(document.styleSheets)) {
+        // The web fonts arrive as a Google sheet, which is not ours to read.
+        try {
+          walk(sheet.cssRules);
+        } catch {
+          continue;
+        }
+      }
+      return selectors;
+    });
+
+    // A sweep that found nothing would pass by saying nothing.
+    expect(serifRules.length).toBeGreaterThan(0);
+    const strays = await page.evaluate(
+      (selectors) =>
+        selectors.filter((selector) => !document.querySelector('header h1')?.matches(selector)),
+      serifRules,
+    );
+    expect(strays).toEqual([]);
+  });
+
+  /**
+   * And what is on screen resolves that way too. The web fonts are attached
+   * after first paint, so these assert the stack an element resolves to rather
+   * than waiting for a face to arrive.
+   */
+  test('resolves every heading but the wordmark to the UI stack', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    await expect(page.locator('header h1')).toHaveCSS('font-family', /Newsreader/);
+    // The dotted masks only line up in a fixed-width face, so the chips keep it.
+    await expect(page.locator('[data-slot]').first()).toHaveCSS('font-family', /monospace/);
+
+    await page.click('#help-button');
+    const heading = page.locator('dialog h2');
+    await expect(heading).toHaveCSS('font-family', /Archivo/);
+    await expect(heading).not.toHaveCSS('font-family', /Newsreader/);
+    await expect(page.locator('dialog code')).toHaveCSS('font-family', /monospace/);
+    await page.click('#help-close');
+
+    // A finished board announces itself in the status head (UX-19).
+    await page.click('#giveup-button');
+    const announcement = page.locator('#progress-title');
+    await expect(announcement).toHaveCSS('font-family', /Archivo/);
+    await expect(announcement).not.toHaveCSS('font-family', /Newsreader/);
+  });
+});
