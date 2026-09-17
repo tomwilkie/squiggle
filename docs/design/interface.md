@@ -147,7 +147,15 @@ bonus word and a word part-traced, so the amber path and the readout are doing s
 Retaking it means playing to the same place: every other word off the list, so no length group
 is finished off and the empty slots stay in shot. It was retaken for UX-12 — the trace is the
 thing the change is about — by playing those same sixteen words and stopping the clock shot at
-the same 0:17.
+the same 0:17, and again for R47 and R48, which replaced the controls above the board and the
+four readings under them.
+
+The rest of the recipe, so the next retake is arithmetic rather than hunting: the sixteen are
+the even-numbered entries of `required`, the bonus word is `lucile` — the longest the grid
+allows off the list, and the only kind of word that can be one — and the part-trace is the
+first three squares of `evils`, left mid-drag so the line is drawn and the readout has
+something to say. The viewport is 1120 × 1000 at twice the scale, which is the whole page down
+to the footer with nothing clipped.
 
 **The clock never counts backwards** (UX-11). It is a readout of whole seconds over a start time
 kept in milliseconds, so the first second of a grid can be arithmetically negative and once read

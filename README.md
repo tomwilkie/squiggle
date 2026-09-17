@@ -6,9 +6,10 @@ difficulties, grids generated on demand rather than drawn from a puzzle bank.
 
 **[Play it at squiggle.cmp.mov](https://squiggle.cmp.mov)**
 
-![A 4x4 Medium grid half solved: found words in green down the right and empty slots beside
-them, a word part-traced in amber across the letters, and the counts each tile has picked up
-along the way.](docs/screenshot.png)
+![A 4x4 Medium grid half solved: a progress bar above the board with the count and score
+under it, found words in green down the right and empty slots beside them, a word part-traced
+in amber across the letters, and the counts each tile has picked up along the
+way.](docs/screenshot.png)
 
 Built as a React + TypeScript single-page app. See [DESIGN.md](DESIGN.md), and the four
 documents it indexes in [docs/design/](docs/design/), for the requirements this was built to
