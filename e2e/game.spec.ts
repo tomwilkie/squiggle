@@ -81,7 +81,9 @@ test.describe('a grid', () => {
     const bonus = [...puzzle.bonus][0];
 
     await game.type(bonus);
-    await expect(game.bonus).toHaveText('1');
+    // On your own tile as a quiet aside, and off the bar entirely (R48).
+    await expect(game.tally).toHaveAttribute('data-bonus', '1');
+    await expect(page.locator('#stat-bonus')).toHaveText('1 bonus');
     await game.expectFound(0, puzzle.required.length);
   });
 });
@@ -375,7 +377,8 @@ test.describe('help', () => {
     const puzzle = await game.open('medium', SEED);
     await page.click('#giveup-button');
     await expect(page.locator('[data-slot="exposed"]')).toHaveCount(puzzle.required.length);
-    await expect(page.locator('#endcard')).toContainText('Grid revealed');
+    await expect(page.locator('#status-panel')).toContainText('Grid revealed');
+    await expect(page.locator('#finish')).toContainText('The rest are in the list');
     await expect(page.locator('#score')).toContainText('0 points');
   });
 });
@@ -587,7 +590,9 @@ test.describe('sharing and saving', () => {
     await expect(page).toHaveURL(/#medium-[a-z0-9]+$/);
     await game.ready(dealt);
     await expect(page.locator('#match-waiting')).toHaveCount(0);
-    await expect(page.locator('#scoreboard')).toHaveCount(0);
+    // On your own the bar is one segment over one tile (R48).
+    await expect(page.locator('#tally-them')).toHaveCount(0);
+    await expect(page.locator('#progress [data-segment]')).toHaveCount(1);
   });
 
   test('follows a link opened in a tab that is already playing', async ({ page }) => {
@@ -709,14 +714,14 @@ test.describe('starting a new grid', () => {
     await game.type(puzzle.required[0]);
     await page.click('#hint-button');
     await page.click('#giveup-button');
-    await expect(page.locator('#endcard')).toBeVisible();
+    await expect(page.locator('#finish')).toBeVisible();
 
     await game.newGame('easy');
     await game.waitForNewCode(GamePage.label('easy', 7));
 
-    await expect(page.locator('#endcard')).toHaveCount(0);
+    await expect(page.locator('#finish')).toHaveCount(0);
     await expect(page.locator('[data-slot="exposed"]')).toHaveCount(0);
-    await expect(game.found).toHaveText(/^0\//);
+    await expect(game.progress).toHaveAttribute('data-found', '0');
     await expect(page.locator('#progress-label')).not.toContainText('hint');
   });
 });
@@ -728,7 +733,12 @@ test.describe('finishing', () => {
     for (const word of puzzle.required) await game.type(word);
 
     await game.expectFound(puzzle.required.length, puzzle.required.length);
-    await expect(page.locator('#endcard')).toContainText('Grid cleared');
+    await expect(page.locator('#status-panel')).toContainText('Grid cleared');
+    // One segment, and it fills the bar.
+    await expect(page.locator('#progress [data-segment="mine"]')).toHaveAttribute(
+      'style',
+      /width: 100%/,
+    );
     expect(await game.spent()).toBe(puzzle.grid.filter(Boolean).length);
 
     /* Every word found cold, so the score is the curve over the whole list and

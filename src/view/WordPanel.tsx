@@ -1,13 +1,10 @@
 import { bonusSlots, slotGroups, type GameState, type Slot } from '../model/game';
 import { help } from '../model/game';
-import { scoreGame } from '../model/scoring';
-import { formatClock } from '../controller/useElapsed';
 import type { DefinitionController } from '../controller/useDefinition';
 import styles from './WordPanel.module.css';
 
 interface Props {
   readonly state: GameState;
-  readonly found: number;
   /** Who took each word in a match; empty in an ordinary game. */
   readonly owners: ReadonlyMap<string, string>;
   /** Null when this is not a match, which is what turns the marks off. */
@@ -16,27 +13,16 @@ interface Props {
   readonly onShowWord: (word: string) => void;
 }
 
-export function WordPanel({ state, found, owners, me, definition, onShowWord }: Props) {
-  const total = state.puzzle.required.length;
+export function WordPanel({ state, owners, me, definition, onShowWord }: Props) {
   const open = help(state);
-  const given = state.given.size;
 
+  /* How far the board has got, and what it has scored, is the status panel's
+     to say now (R48): this bar said it a second time, in a match without
+     saying which of the two players it meant. */
   return (
     <aside className={styles.panel}>
       <div>
-        <div className={styles.progressHead}>
-          <h2>Words to find</h2>
-          <span id="progress-label">
-            {found} of {total}
-            {state.hints > 0 && ` · ${String(state.hints)} hint${state.hints === 1 ? '' : 's'}`}
-            {given > 0 && ` · ${String(given)} revealed`}
-            {/* The openings are out, so what is left is worth half (R46). */}
-            {open.opens && state.status === 'playing' && ' · half points'}
-          </span>
-        </div>
-        <div className={styles.bar}>
-          <i style={{ width: `${String(total ? (100 * found) / total : 0)}%` }} />
-        </div>
+        <h2 className={styles.listHead}>Words to find</h2>
         {open.next && state.status === 'playing' && (
           <p className={styles.ladder} id="ladder">
             <b>{open.next.more} more</b> and {open.next.tier.note}.
@@ -45,8 +31,6 @@ export function WordPanel({ state, found, owners, me, definition, onShowWord }: 
       </div>
 
       {definition.entry && <DefinitionCard definition={definition} />}
-
-      {state.status !== 'playing' && <EndCard state={state} found={found} />}
 
       <div className={styles.groups} id="groups">
         {slotGroups(state).map((group) => (
@@ -172,46 +156,6 @@ function DefinitionCard({ definition }: { readonly definition: DefinitionControl
       >
         ×
       </button>
-    </div>
-  );
-}
-
-function EndCard({ state, found }: { readonly state: GameState; readonly found: number }) {
-  const total = state.puzzle.required.length;
-  const clock = formatClock(state.elapsed);
-  const help: string[] = [];
-  if (state.hints) help.push(`${String(state.hints)} hint${state.hints === 1 ? '' : 's'}`);
-  if (state.given.size) {
-    help.push(`${String(state.given.size)} word${state.given.size === 1 ? '' : 's'} revealed`);
-  }
-  const bonus = state.bonusFound.size;
-  const card = scoreGame(state);
-
-  return (
-    <div className={styles.endcard} id="endcard">
-      {state.status === 'cleared' ? (
-        <>
-          <h2>Grid cleared!</h2>
-          <p>
-            All {total} words in {clock}
-            {help.length > 0 && `, with ${help.join(' and ')}`}
-            {bonus > 0 && `, plus ${String(bonus)} bonus word${bonus === 1 ? '' : 's'}`}.
-          </p>
-        </>
-      ) : (
-        <>
-          <h2>Grid revealed</h2>
-          <p>
-            You had {found} of {total} words. The rest are below — click any one to see where it
-            hides.
-          </p>
-        </>
-      )}
-      <p className={styles.score} id="score">
-        <b>
-          {card.total} point{card.total === 1 ? '' : 's'}
-        </b>
-      </p>
     </div>
   );
 }

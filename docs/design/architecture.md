@@ -79,8 +79,11 @@ A few details worth naming:
   `data-starts`, `data-uses`, `data-rival`), and the svg the joining line is drawn in carries
   `data-trace`, with a `data-line` of `own` or `rival` on each of the two polylines inside it. CSS module class names are hashed, so tests need something
   stable to hold, and the counts have to be attributes anyway to be drawn by `::before` and
-  `::after` without landing in the tile's text content. The same reasoning puts `data-status` on
-  the scoreboard, and `data-paused` on the play area with `data-paused-by` and `data-can-resume`
+  `::after` without landing in the tile's text content. The same reasoning puts `data-found` and
+  `data-total` on the progress bar with `data-segment` and `data-words` on its segments,
+  `data-words`, `data-score` and `data-bonus` on the tally tiles under it with `data-you` and
+  `data-player` saying whose each one is, and `data-status`, `data-players` and `data-outcome`
+  on the status panel around them (R48), and `data-paused` on the play area with `data-paused-by` and `data-can-resume`
   on the pause panel (R40) — a paused board has no tiles to hold on to.
 - **The word data is a generated TypeScript module**, not JSON. Every toolchain in the project
   imports it without a loader, and the words arrive as four string literals rather than as
@@ -162,7 +165,7 @@ played in one piece of state, the game in another — and moving to a new grid s
 render before the second: the save ran with the new code and the old game, filing the outgoing
 clock, hints and _gave up_ under the incoming grid, which then loaded them straight back. The
 symptom reported was that the clock did not restart; the same write also carried a finished
-grid's endcard onto a fresh one, and quietly overwrote a shared grid's progress with your own
+grid's ending onto a fresh one, and quietly overwrote a shared grid's progress with your own
 when a link was opened in a tab already playing. The clock itself was never at fault.
 
 ## The match relay (R30)

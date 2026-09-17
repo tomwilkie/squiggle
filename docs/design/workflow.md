@@ -46,7 +46,11 @@ thing between a hostile client and the event log. The scoring rules (R31) get th
 and that it stays superlinear, what a hint and a reveal each cost, a bonus word's flat rate,
 and that no find is ever paid twice — a card totals its words exactly, and a longer word adds
 the curve price rather than double it (F20). Those last checks were run against the scorer with
-its old crown still in to confirm they fail. The deploy helpers are tested because they run
+its old crown still in to confirm they fail. What the status block reports (R48) is model
+arithmetic too, and has a suite of its own: a solo bar and a match split two ways, a player who
+has found nothing and a bar that fills, bonus words moving neither segment, the roster before
+the relay has welcomed anybody, and which way `standing` calls a win, a loss and a draw. The
+deploy helpers are tested because they run
 nowhere but CI, where a mistake is a red pull request rather than a failed assertion:
 that a branch name comes out as a legal preview alias whatever is in it, that the alias plus
 the Worker's name still fits a DNS label, and that the preview URLs are read back from what

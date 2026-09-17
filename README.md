@@ -31,6 +31,10 @@ so you can see whether it exists. The squares light up as the word lands: green 
 amber when the word is real but scores nothing — you have found it already, or it is too rare
 for the list — and red when you have got it wrong.
 
+One bar above the grid says how much of the list has gone, with a tile under it for the words
+you have found and what they have scored, and the clock beside it. Finishing — or giving up —
+is announced there too.
+
 The panel lists a slot for every word you still need, grouped by length. The list is the
 British dictionary down to the point where words stop being ones anybody uses (SCOWL level
 50); trace something rarer — `daws`, `knar` — and the game says so rather than asking you to
@@ -67,6 +71,10 @@ A match deals a **new** grid, not the one you have been staring at, and keeps it
 the other player joins — the clock only starts then, so neither of you gets a head start. While
 you wait, the screen is the invite link and little else; if nobody turns up, one button hands
 you the board to play on your own.
+
+The bar above the grid is split between the two of you: your words in green, theirs hatched
+grey, with a tile each for the words found and the score. Bonus words are not on it — they sit
+on the finder's tile instead, since a cleared list has to read as a full bar.
 
 Whoever finds a word first takes it. The other sees which word went — greyed rather than green,
 but still spelled out, so neither of you keeps hunting a slot that has already closed. You see
