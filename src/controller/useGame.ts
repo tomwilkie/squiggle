@@ -62,17 +62,23 @@ export interface GameController {
   giveUp: () => void;
 }
 
+/** The grid code in the address bar, without its leading '#'. */
+function hashCode(): string {
+  return window.location.hash.replace(/^#/, '');
+}
+
 /** The grid to open on first load: the URL wins, then whatever was last played. */
 function openingRef(): GridRef {
-  const fromUrl = parseGridCode(window.location.hash.replace(/^#/, ''));
+  const fromUrl = parseGridCode(hashCode());
   if (fromUrl) return fromUrl;
   const previous = lastGrid();
   if (previous) return previous;
   const previousDifficulty = lastDifficulty();
   return {
-    difficultyId: isDifficultyId(previousDifficulty ?? '')
-      ? (previousDifficulty as DifficultyId)
-      : DEFAULT_DIFFICULTY,
+    difficultyId:
+      previousDifficulty !== null && isDifficultyId(previousDifficulty)
+        ? previousDifficulty
+        : DEFAULT_DIFFICULTY,
     seed: randomSeed(),
   };
 }
@@ -131,13 +137,13 @@ export function useGame(
     /* Compare the grid code rather than the whole fragment: a match hangs a
        room on the end of it, and rewriting the fragment whole would throw the
        room away the moment the board finished building. */
-    const current = parseGridCode(window.location.hash.replace(/^#/, ''));
+    const current = parseGridCode(hashCode());
     if (!current || formatGridCode(current) !== code) window.location.hash = code;
   }, [code]);
 
   useEffect(() => {
     const onHashChange = (): void => {
-      const target = parseGridCode(window.location.hash.replace(/^#/, ''));
+      const target = parseGridCode(hashCode());
       if (target && formatGridCode(target) !== formatGridCode(ref)) changeGrid(target);
     };
     window.addEventListener('hashchange', onHashChange);
