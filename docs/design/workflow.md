@@ -162,15 +162,17 @@ the type-only module, the test fixtures and the one line that mounts the app are
 because there is nothing there to run. The whole of `src/view/**` is excluded, and so are
 the controller modules whose bodies only run against a real DOM, socket or clipboard —
 `useGame`, `useEntry`, `useMatch`, `useRoom`, `useHash`, `useFlash`, `useToast`,
-`useDefinition`, `useOpponentTrace`, `matchSocket`, `storage` and `clipboard`. **Those are covered, but not from
-here**: the Playwright suite is what drives them, and Vitest's instrumentation cannot see a
+`useDefinition`, `useMenu`, `useOpponentTrace`, `matchSocket`, `storage` and `clipboard`.
+**Those are covered, but not from here**: the Playwright suite is what drives them, and Vitest's instrumentation cannot see a
 browser run, so measuring them would report 0% for code that is exercised end to end every CI
 run. The controller ones are named one at a time rather than swept up by a wildcard, so a new
 hook is measured — and drags the number down — until somebody decides otherwise in review.
 `useOpponentTrace` is the first hook that decision has been taken for: it is a
 `useSyncExternalStore` binding over `opponentTraces`, which is itself a plain class and
 unit-tested to the hilt, so what is excluded is the wiring rather than the rule. The rule
-is measured; the four lines that hand it to React are not.
+is measured; the four lines that hand it to React are not. `useMenu` is the second, taken with
+R47: it is two document listeners and a boolean, with nothing in it to reach without a DOM, and
+the Playwright specs open both menus it drives, dismiss them two ways and choose from them.
 
 What is in and scores badly is in on purpose. `useElapsed` and `useTheme` sit at 14% and 18%,
 because only their pure helpers can be reached without React; `scripts/inline.mjs` is at 0%,

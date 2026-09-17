@@ -85,6 +85,7 @@ export default defineConfig(({ mode }) => {
           'src/controller/useGame.ts',
           'src/controller/useHash.ts',
           'src/controller/useMatch.ts',
+          'src/controller/useMenu.ts',
           'src/controller/useOpponentTrace.ts',
           'src/controller/useRoom.ts',
           'src/controller/useToast.ts',
