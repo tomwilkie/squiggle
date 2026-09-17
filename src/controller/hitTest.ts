@@ -71,8 +71,9 @@ export function extendTrace(
   cell: Cell,
   neighbours: readonly (readonly Cell[])[],
 ): readonly Cell[] {
-  if (path.length >= 2 && path[path.length - 2] === cell) return path.slice(0, -1);
+  if (path.at(-2) === cell) return path.slice(0, -1);
   if (path.includes(cell)) return path;
-  if (path.length && !neighbours[path[path.length - 1]].includes(cell)) return path;
+  const last = path.at(-1);
+  if (last !== undefined && !neighbours[last].includes(cell)) return path;
   return [...path, cell];
 }

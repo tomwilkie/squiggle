@@ -209,24 +209,16 @@
   color: var(--on-solid);
 }
 
-.showing {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-solid);
-}
-
 .rival::before,
 .on::before,
 .hit::before,
 .known::before,
 .miss::before,
-.showing::before,
 .rival::after,
 .on::after,
 .hit::after,
 .known::after,
-.miss::after,
-.showing::after {
+.miss::after {
   color: var(--on-solid);
   opacity: 0.75;
 }

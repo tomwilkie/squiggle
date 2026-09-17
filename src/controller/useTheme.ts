@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { readTheme, writeTheme } from './storage';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -17,20 +17,34 @@ export function resolveTheme(preference: ThemePreference, systemPrefersDark: boo
 
 const DARK = '(prefers-color-scheme: dark)';
 
+function subscribeToSystem(changed: () => void): () => void {
+  const query = window.matchMedia(DARK);
+  query.addEventListener('change', changed);
+  return () => {
+    query.removeEventListener('change', changed);
+  };
+}
+
 /** The system setting, read as the external source it is. */
 function useSystemPrefersDark(): boolean {
-  const subscribe = useCallback((changed: () => void) => {
-    const query = window.matchMedia(DARK);
-    query.addEventListener('change', changed);
-    return () => {
-      query.removeEventListener('change', changed);
-    };
-  }, []);
   return useSyncExternalStore(
-    subscribe,
+    subscribeToSystem,
     () => window.matchMedia(DARK).matches,
     () => false,
   );
+}
+
+/** The stored preference is external too; `cycle` is what announces a change. */
+function subscribeToPreference(changed: () => void): () => void {
+  window.addEventListener('squiggle-theme', changed);
+  return () => {
+    window.removeEventListener('squiggle-theme', changed);
+  };
+}
+
+function cycle(): void {
+  writeTheme(nextPreference(readTheme()));
+  window.dispatchEvent(new Event('squiggle-theme'));
 }
 
 export interface ThemeController {
@@ -45,13 +59,11 @@ export interface ThemeController {
  */
 export function useTheme(): ThemeController {
   const systemPrefersDark = useSystemPrefersDark();
-  const subscribe = useCallback((changed: () => void) => {
-    window.addEventListener('squiggle-theme', changed);
-    return () => {
-      window.removeEventListener('squiggle-theme', changed);
-    };
-  }, []);
-  const preference = useSyncExternalStore<ThemePreference>(subscribe, readTheme, () => 'system');
+  const preference = useSyncExternalStore<ThemePreference>(
+    subscribeToPreference,
+    readTheme,
+    () => 'system',
+  );
   const theme = resolveTheme(preference, systemPrefersDark);
 
   useEffect(() => {
@@ -61,11 +73,6 @@ export function useTheme(): ThemeController {
     // Keep scrollbars and form controls in step with the choice.
     root.style.colorScheme = preference === 'system' ? 'light dark' : preference;
   }, [preference]);
-
-  const cycle = useCallback(() => {
-    writeTheme(nextPreference(readTheme()));
-    window.dispatchEvent(new Event('squiggle-theme'));
-  }, []);
 
   return { preference, theme, cycle };
 }

@@ -16,9 +16,8 @@ export function parseGridCode(input: string): GridRef | null {
   const match = /([a-z]+)[-\s]*([0-9a-z]+)/i.exec(input.trim().toLowerCase());
   if (!match) return null;
   const [, id, seed] = match;
-  if (!isDifficultyId(id)) return null;
-  const parsed = Number.parseInt(seed, 36);
-  return Number.isFinite(parsed) ? { difficultyId: id, seed: parsed >>> 0 } : null;
+  // The seed matched `[0-9a-z]+`, so it always parses in base 36.
+  return isDifficultyId(id) ? { difficultyId: id, seed: Number.parseInt(seed, 36) >>> 0 } : null;
 }
 
 export function randomSeed(): number {

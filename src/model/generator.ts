@@ -8,8 +8,9 @@ import {
 } from './dictionary';
 import { neighbours, placeWord, punchHoles } from './grid';
 import { mulberry32, pick, type Rng } from './rng';
+import type { Difficulty } from './types';
 import { buildTrie, solveGrid } from './solver';
-import type { Cell, Difficulty, Puzzle } from './types';
+import type { Cell, Puzzle } from './types';
 
 const ATTEMPTS = 60;
 const REPAIRS = 25;
@@ -43,6 +44,31 @@ function byLengthThenAlpha(a: string, b: string): number {
 }
 
 /**
+ * The anchor is the longest word on the board, so its length is the lever for
+ * a bigger grid holding longer words rather than simply more of them. Draws
+ * from the common words until one of the wanted length fits along a walk.
+ */
+function layAnchor(
+  difficulty: Difficulty,
+  dict: Dictionary,
+  live: readonly boolean[],
+  around: readonly (readonly Cell[])[],
+  rng: Rng,
+): { readonly word: string; readonly path: readonly Cell[] } | null {
+  const liveCount = live.filter(Boolean).length;
+  const longest = Math.min(difficulty.anchorMax, liveCount);
+  const shortest = Math.min(difficulty.anchorMin, longest);
+  const anchors = dict.anchorsUpTo(difficulty.anchorTier);
+  for (let tries = 0; tries < 120; tries++) {
+    const word = pick(anchors, rng);
+    if (word.length < shortest || word.length > longest) continue;
+    const path = placeWord(word, difficulty.size, live, around, rng);
+    if (path) return { word, path };
+  }
+  return null;
+}
+
+/**
  * Build a grid: blank squares out, lay an anchor word along a self-avoiding
  * walk, fill the rest from letter frequencies, then repair any square no listed
  * word runs through. Returns null if nothing acceptable turned up.
@@ -59,26 +85,16 @@ export function generate(
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const live = punchHoles(size, difficulty.holes, rng);
     const around = neighbours(size, live);
-    const liveCount = live.filter(Boolean).length;
+    const liveCount = cells - difficulty.holes;
 
-    /* The anchor is the longest word on the board, so its length is the lever
-       for a bigger grid holding longer words rather than simply more of them. */
-    const longest = Math.min(difficulty.anchorMax, liveCount);
-    const shortest = Math.min(difficulty.anchorMin, longest);
-    const anchors = dict.anchorsUpTo(difficulty.anchorTier);
-    let anchor: string | null = null;
-    let anchorPath: Cell[] | null = null;
-    for (let tries = 0; tries < 120 && !anchorPath; tries++) {
-      const candidate = pick(anchors, rng);
-      if (candidate.length < shortest || candidate.length > longest) continue;
-      anchor = candidate;
-      anchorPath = placeWord(candidate, size, live, around, rng);
-    }
-    if (!anchor || !anchorPath) continue;
+    const anchor = layAnchor(difficulty, dict, live, around, rng);
+    if (!anchor) continue;
 
     const grid: (string | null)[] = Array<string | null>(cells).fill(null);
-    anchorPath.forEach((cell, i) => (grid[cell] = anchor[i]));
-    const onAnchor = new Set(anchorPath);
+    anchor.path.forEach((cell, i) => {
+      grid[cell] = anchor.word[i];
+    });
+    const onAnchor = new Set(anchor.path);
     for (let cell = 0; cell < cells; cell++) {
       if (live[cell] && !grid[cell]) grid[cell] = randomLetter(dict.letterFrequency, rng());
     }
@@ -138,7 +154,7 @@ export function generate(
           live,
           grid,
           neighbours: around,
-          anchor,
+          anchor: anchor.word,
           required,
           listed: new Set(required),
           unlisted,

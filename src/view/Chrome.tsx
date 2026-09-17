@@ -240,7 +240,6 @@ function ShareMenu({
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useMenu(wrap, trigger);
-  const choose = menu.choose;
 
   return (
     <div className={styles.menuWrap} ref={wrap}>
@@ -259,19 +258,29 @@ function ShareMenu({
 
       {menu.open && (
         <div className={styles.menu} role="menu" id="share-menu">
-          <button type="button" role="menuitem" id="share-link" onClick={choose(onSendLink)}>
+          <button type="button" role="menuitem" id="share-link" onClick={menu.choose(onSendLink)}>
             <b>{SEND_LABELS[sharing ? 'share' : 'copy'][inMatch ? 'invite' : 'board']}</b>
             <small>
               {inMatch ? 'this board and this match' : 'this board, to play on your own'}
             </small>
           </button>
           {inMatch ? (
-            <button type="button" role="menuitem" id="leave-match" onClick={choose(onLeaveMatch)}>
+            <button
+              type="button"
+              role="menuitem"
+              id="leave-match"
+              onClick={menu.choose(onLeaveMatch)}
+            >
               <b>Leave the match</b>
               <small>back to playing on your own</small>
             </button>
           ) : (
-            <button type="button" role="menuitem" id="start-match" onClick={choose(onStartMatch)}>
+            <button
+              type="button"
+              role="menuitem"
+              id="start-match"
+              onClick={menu.choose(onStartMatch)}
+            >
               <b>Start a match</b>
               <small>two of you on one board</small>
             </button>

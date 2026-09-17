@@ -94,7 +94,7 @@ export function createDictionary(
       if (cached) return cached;
       const pool = [...anchors.entries()]
         .filter(([level]) => level <= tier)
-        .flatMap(([, words_]) => words_);
+        .flatMap(([, pool]) => pool);
       anchorCache.set(tier, pool);
       return pool;
     },

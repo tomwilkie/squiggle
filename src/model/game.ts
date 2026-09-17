@@ -202,15 +202,42 @@ export function classify(state: GameState, word: string): SubmitOutcome {
   return dictionary().has(word) ? 'notOnGrid' : 'notAWord';
 }
 
-/** Records a find made while the openings were showing, and nothing else. */
-function stampOpened(state: GameState, word: string, opened: boolean): ReadonlySet<string> {
-  return opened ? new Set(state.opened).add(word) : state.opened;
+function plus(set: ReadonlySet<string>, word: string): ReadonlySet<string> {
+  return new Set(set).add(word);
 }
 
-/** How a confirmed find reads: your own word, or one the other player took. */
-function claimedOutcome(mine: boolean, listed: boolean): SubmitOutcome {
-  if (!mine) return 'taken';
-  return listed ? 'found' : 'bonus';
+/** The next feedback, numbered so a repeat of the last word still registers. */
+function feedbackFor(
+  state: GameState,
+  outcome: SubmitOutcome,
+  word: string,
+  cells: readonly Cell[],
+): Feedback {
+  return { id: (state.feedback?.id ?? 0) + 1, outcome, word, cells };
+}
+
+/**
+ * A listed word landing on the board, however it got there: found, confirmed by
+ * the relay or given away. `opened` stamps a find made while the openings were
+ * showing, and nothing else (PLAY-21); `patch` is whatever else the landing
+ * changes.
+ */
+function land(
+  state: GameState,
+  word: string,
+  opened: boolean,
+  now: number,
+  patch: Partial<GameState>,
+): GameState {
+  return settle(
+    {
+      ...state,
+      ...patch,
+      found: plus(state.found, word),
+      opened: opened ? plus(state.opened, word) : state.opened,
+    },
+    now,
+  );
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
@@ -218,25 +245,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'submit': {
       if (state.status !== 'playing' || state.pausedSince !== null) return state;
       const outcome = classify(state, action.word);
-      const feedback: Feedback = {
-        id: (state.feedback?.id ?? 0) + 1,
-        outcome,
-        word: action.word,
-        cells: action.cells,
-      };
+      const feedback = feedbackFor(state, outcome, action.word, action.cells);
       if (outcome === 'found') {
-        return settle(
-          {
-            ...state,
-            found: new Set(state.found).add(action.word),
-            opened: stampOpened(state, action.word, help(state).opens),
-            feedback,
-          },
-          action.now,
-        );
+        return land(state, action.word, help(state).opens, action.now, { feedback });
       }
       if (outcome === 'bonus') {
-        return { ...state, bonusFound: new Set(state.bonusFound).add(action.word), feedback };
+        return { ...state, bonusFound: plus(state.bonusFound, action.word), feedback };
       }
       return { ...state, feedback };
     }
@@ -244,37 +258,22 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'claimed': {
       if (state.status !== 'playing') return state;
       const listed = state.puzzle.listed.has(action.word);
-      const bonus = state.puzzle.bonus.has(action.word);
-      if (!listed && !bonus) return state;
+      if (!listed && !state.puzzle.bonus.has(action.word)) return state;
       if (state.found.has(action.word) || state.bonusFound.has(action.word)) return state;
 
-      const feedback: Feedback = {
-        id: (state.feedback?.id ?? 0) + 1,
-        outcome: claimedOutcome(action.mine, listed),
-        word: action.word,
-        cells: action.cells ?? [],
-      };
-      // Both players' finds go into the one set, because every selector on a
-      // shared board asks what is *left* on it (PLAY-16).
-      if (listed) {
-        const given =
-          action.mine && action.aid.asked === 'given'
-            ? new Set(state.given).add(action.word)
-            : state.given;
-        // The relay's stamp is the authority on whether the openings were
-        // showing, so both boards record the same find the same way (PLAY-21).
-        return settle(
-          {
-            ...state,
-            found: new Set(state.found).add(action.word),
-            given,
-            opened: stampOpened(state, action.word, action.aid.opened),
-            feedback,
-          },
-          action.now,
-        );
+      // How a confirmed find reads: your own word, or one the other player took.
+      const outcome = !action.mine ? 'taken' : listed ? 'found' : 'bonus';
+      const feedback = feedbackFor(state, outcome, action.word, action.cells ?? []);
+      if (!listed) {
+        return { ...state, bonusFound: plus(state.bonusFound, action.word), feedback };
       }
-      return { ...state, bonusFound: new Set(state.bonusFound).add(action.word), feedback };
+      // Both players' finds go into the one set, because every selector on a
+      // shared board asks what is *left* on it (PLAY-16). The relay's stamp is
+      // the authority on whether the openings were showing, so both boards
+      // record the same find the same way (PLAY-21).
+      const given =
+        action.mine && action.aid.asked === 'given' ? plus(state.given, action.word) : state.given;
+      return land(state, action.word, action.aid.opened, action.now, { given, feedback });
     }
 
     case 'clock': {
@@ -303,14 +302,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       // (PLAY-23).
       if (revealSpent(state)) return state;
       if (!state.puzzle.paths.has(action.word)) return state;
-      return settle(
-        {
-          ...state,
-          found: new Set(state.found).add(action.word),
-          given: new Set(state.given).add(action.word),
-        },
-        action.now,
-      );
+      return land(state, action.word, false, action.now, { given: plus(state.given, action.word) });
     }
 
     case 'pause': {
@@ -419,9 +411,7 @@ export function undo(history: GameHistory): GameHistory {
 /* ------------------------------------------------------------- selectors */
 
 export function foundCount(state: GameState): number {
-  let count = 0;
-  for (const word of state.puzzle.required) if (state.found.has(word)) count++;
-  return count;
+  return state.puzzle.required.filter((word) => state.found.has(word)).length;
 }
 
 export function elapsedSeconds(state: GameState, now: number): number {

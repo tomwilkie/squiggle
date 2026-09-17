@@ -79,8 +79,8 @@ export function saveGrid(ref: GridRef, snapshot: GameSnapshot): void {
 
   const codes = [code, ...recentCodes().filter((item) => item !== code)];
   /* Past the limit the oldest codes fall off, and their saved grids with them. */
-  for (const stale of codes.splice(LIMIT)) remove(PREFIX + stale);
-  write(RECENT, JSON.stringify(codes));
+  for (const stale of codes.slice(LIMIT)) remove(PREFIX + stale);
+  write(RECENT, JSON.stringify(codes.slice(0, LIMIT)));
 }
 
 export function loadGrid(ref: GridRef): GameSnapshot | null {

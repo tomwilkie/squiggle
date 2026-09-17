@@ -1,11 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  canShareLinks,
-  copyText,
-  shareLink,
-  shareUrl,
-  type SharePayload,
-} from '../controller/clipboard';
+import { canShareLinks, copyText, shareLink, shareUrl } from '../controller/clipboard';
 import { useCountdown } from '../controller/useCountdown';
 import { useElapsed, formatClock, useWallSeconds } from '../controller/useElapsed';
 import { useEntry } from '../controller/useEntry';
@@ -35,8 +29,8 @@ import { IDLE_NOTE, OUTCOME_NOTES, SHARE_MESSAGES } from './messages';
 import { WordPanel } from './WordPanel';
 import styles from './App.module.css';
 
-/** What the toast says where the clipboard, rather than a sheet, took it. */
-const INVITE = 'Invite link copied';
+/** What the toast says where the clipboard, rather than a sheet, took the link. */
+const COPIED = { board: 'Link copied', invite: 'Invite link copied' } as const;
 
 export function App() {
   const toast = useToast();
@@ -140,7 +134,7 @@ export function App() {
      being read out of state: it has only just been written, and the link is
      wanted now. */
   function startMatch(): void {
-    void sendLink({ ...SHARE_MESSAGES.invite, url: shareUrl(rooms.start(game.newGrid())) }, INVITE);
+    void share('invite', shareUrl(rooms.start(game.newGrid())));
   }
 
   function leaveMatch(): void {
@@ -168,28 +162,15 @@ export function App() {
   /* Every way of sending a link comes through here (UX-17): the share sheet
      where the platform has one, the clipboard where it does not, and the
      selectable field in the help dialog where the clipboard is barred too. */
-  async function sendLink(payload: SharePayload, note: string): Promise<void> {
+  async function share(kind: keyof typeof SHARE_MESSAGES, url = link): Promise<void> {
     if (sharing) {
-      const outcome = await shareLink(payload);
+      const outcome = await shareLink({ ...SHARE_MESSAGES[kind], url });
       // Shared, or the sheet was dismissed: either way the player has
       // answered, and a toast about copying would be a lie.
       if (outcome !== 'unavailable') return;
       setSharing(false);
     }
-    await copyTo(payload.url, note);
-  }
-
-  function shareBoard(): Promise<void> {
-    return sendLink({ ...SHARE_MESSAGES.board, url: link }, 'Link copied');
-  }
-
-  function shareInvite(): Promise<void> {
-    return sendLink({ ...SHARE_MESSAGES.invite, url: link }, INVITE);
-  }
-
-  /* In a match the same control carries the invite rather than the board. */
-  function shareFromMenu(): Promise<void> {
-    return match.active ? shareInvite() : shareBoard();
+    await copyTo(url, COPIED[kind]);
   }
 
   async function copyTo(target: string, note: string): Promise<void> {
@@ -233,7 +214,8 @@ export function App() {
         onHelp={() => {
           setHelpOpen(true);
         }}
-        onSendLink={() => void shareFromMenu()}
+        /* In a match the same control carries the invite rather than the board. */
+        onSendLink={() => void share(match.active ? 'invite' : 'board')}
         onStartMatch={startMatch}
         onLeaveMatch={leaveMatch}
       />
@@ -256,7 +238,7 @@ export function App() {
               status={match.status}
               url={link}
               sharing={sharing}
-              onSend={() => void shareInvite()}
+              onSend={() => void share('invite')}
               onLeave={leaveMatch}
             />
           ) : puzzle && state ? (

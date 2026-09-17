@@ -48,7 +48,7 @@ function rootReducer(loaded: Loaded | null, action: RootAction): Loaded | null {
   /* A new grid starts a new history: the states behind it belong to a board
      that is no longer on the screen, and the stack goes with it (PLAY-15). */
   if (action.type === 'load') return { ref: action.ref, history: createHistory(action.state) };
-  if (!loaded) return loaded;
+  if (!loaded) return null;
   const history =
     action.type === 'undo' ? undo(loaded.history) : historyReducer(loaded.history, action);
   return history === loaded.history ? loaded : { ...loaded, history };
@@ -78,6 +78,11 @@ export interface GameController {
    */
   readonly canUndo: boolean;
   undo: () => void;
+}
+
+/** Whether an outcome is a word worth claiming in a match. */
+function counts(outcome: ReturnType<typeof classify>): boolean {
+  return outcome === 'found' || outcome === 'bonus';
 }
 
 /** The grid code in the address bar, without its leading '#'. */
@@ -266,16 +271,14 @@ export function useGame(
       const current = loaded?.history.present;
       // Nothing is sent into a pause: the relay would refuse it anyway (PLAY-19).
       if (current && current.pausedSince !== null) return;
-      if (current && match.active && current.status === 'playing') {
-        const outcome = classify(current, word);
-        if (outcome === 'found' || outcome === 'bonus') {
-          const claim = claimFor(current.puzzle, word, aidNow(current, word));
-          if (claim) {
-            traced.current.set(word, cells);
-            match.claim(claim);
-            return;
-          }
-        }
+      const claim =
+        current && match.active && current.status === 'playing' && counts(classify(current, word))
+          ? claimFor(current.puzzle, word, aidNow(current, word))
+          : null;
+      if (claim) {
+        traced.current.set(word, cells);
+        match.claim(claim);
+        return;
       }
       dispatch({ type: 'submit', word, cells, now: Date.now() });
     },
@@ -320,6 +323,16 @@ export function useGame(
     return word;
   }, [state, match]);
 
+  const turn = useCallback((direction: 1 | -1) => {
+    dispatch({ type: 'turn', direction });
+  }, []);
+  const giveUp = useCallback(() => {
+    dispatch({ type: 'giveUp', now: Date.now() });
+  }, []);
+  const stepBack = useCallback(() => {
+    dispatch({ type: 'undo' });
+  }, []);
+
   return {
     state,
     building,
@@ -329,16 +342,10 @@ export function useGame(
     playRef: changeGrid,
     submit,
     reveal,
-    turn: useCallback((direction) => {
-      dispatch({ type: 'turn', direction });
-    }, []),
-    giveUp: useCallback(() => {
-      dispatch({ type: 'giveUp', now: Date.now() });
-    }, []),
+    turn,
+    giveUp,
     /* Never in a match: see the field on GameController for why (ARCH-3). */
     canUndo: !match.active && loaded !== null && canUndo(loaded.history),
-    undo: useCallback(() => {
-      dispatch({ type: 'undo' });
-    }, []),
+    undo: stepBack,
   };
 }
