@@ -8,7 +8,6 @@ interface Props {
   /** The clock, already formatted; at the end it is the finishing time. */
   readonly clock: string;
   readonly outcome: GameStatus;
-  readonly hints: number;
   /** Words handed over by Reveal a word. */
   readonly revealed: number;
   /** Whether the openings are out, which halves what a find is worth (PLAY-21). */
@@ -25,19 +24,11 @@ interface Props {
  * match disagreed about what they were counting. The figures are the model's
  * (`model/progress.ts`); what is left here is which words go with them.
  */
-export function Status({
-  progress,
-  clock,
-  outcome,
-  hints,
-  revealed,
-  halfPoints,
-  matchStatus,
-}: Props) {
+export function Status({ progress, clock, outcome, revealed, halfPoints, matchStatus }: Props) {
   const { found, total, shares } = progress;
   const note = matchStatus ? SOCKET_NOTES[matchStatus] : undefined;
   /* A cleared match ends on the scores, so it ends on a verdict rather than a
-     note (UX-21). Giving up is not one: it stops your own board and leaves the
+     note (UX-22). Giving up is not one: it stops your own board and leaves the
      other player on theirs, so there is nobody to declare. */
   const result = outcome === 'cleared' ? standing(progress) : null;
 
@@ -52,7 +43,7 @@ export function Status({
       <div className={styles.head}>
         <b id="progress-title">{TITLES[outcome]}</b>
         <span id="progress-label">
-          {detail(found, total, hints, revealed, halfPoints && outcome === 'playing')}
+          {detail(found, total, revealed, halfPoints && outcome === 'playing')}
         </span>
       </div>
 
@@ -105,7 +96,7 @@ export function Status({
           <Winner result={result} reading={progress} clock={clock} />
         ) : (
           <p className={styles.finish} id="finish">
-            {finishNote(progress, outcome, clock, hints, revealed)}
+            {finishNote(progress, outcome, clock, revealed)}
           </p>
         ))}
     </section>
@@ -183,7 +174,7 @@ function Tally({
 }
 
 /**
- * Who won a match, in the place the figures already are (UX-21).
+ * Who won a match, in the place the figures already are (UX-22).
  *
  * The line that said it was set in the same 13px as the socket note above it,
  * and two players who had just raced each other had to read it to find out how
@@ -228,20 +219,13 @@ const HEADLINES: Record<'won' | 'lost' | 'drawn', string> = {
   drawn: 'A draw',
 };
 
-/** "1 hint", "2 hints" — the count and its noun, which this panel says a lot. */
+/** "1 word", "2 words" — the count and its noun, which this panel says a lot. */
 function counted(howMany: number, noun: string): string {
   return `${String(howMany)} ${noun}${howMany === 1 ? '' : 's'}`;
 }
 
-function detail(
-  found: number,
-  total: number,
-  hints: number,
-  revealed: number,
-  halfPoints: boolean,
-): string {
+function detail(found: number, total: number, revealed: number, halfPoints: boolean): string {
   const parts = [`${String(found)} of ${String(total)}`];
-  if (hints > 0) parts.push(counted(hints, 'hint'));
   if (revealed > 0) parts.push(`${String(revealed)} revealed`);
   // The openings are out, so what is left is worth half (PLAY-21).
   if (halfPoints) parts.push('half points');
@@ -251,13 +235,12 @@ function detail(
 /**
  * What a finished board says, now that the end-of-game card has gone with the
  * rest of the repetition: what the board cost you. A cleared match answers a
- * different question — who won — and `Winner` takes that one (UX-21).
+ * different question — who won — and `Winner` takes that one (UX-22).
  */
 function finishNote(
   reading: Progress,
   outcome: GameStatus,
   clock: string,
-  hints: number,
   revealed: number,
 ): string {
   const [mine] = reading.shares;
@@ -266,11 +249,7 @@ function finishNote(
     return `You had ${String(mine.words)} of ${String(reading.total)} words. The rest are in the list — click any one to see where it hides.`;
   }
 
-  const help: string[] = [];
-  if (hints > 0) help.push(counted(hints, 'hint'));
-  if (revealed > 0) help.push(`${counted(revealed, 'word')} revealed`);
-
-  const helped = help.length > 0 ? `, with ${help.join(' and ')}` : '';
+  const helped = revealed > 0 ? `, with ${counted(revealed, 'word')} revealed` : '';
   const aside = mine.bonus > 0 ? `, plus ${counted(mine.bonus, 'bonus word')}` : '';
   return `All ${String(reading.total)} words in ${clock}${helped}${aside}.`;
 }

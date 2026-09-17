@@ -47,22 +47,21 @@ never needed to finish a grid, so `colour` is on the list and `color` is a bonus
 Help arrives as the grid fills up: a third of the way in, each letter shows how many words
 start on it; at halfway, how many run through it; at two thirds, the list shows how every
 remaining word opens. Letters no remaining word runs through fade out, so a finished grid has
-faded away entirely. **Hint** gives one more letter of the word you are closest to, and
-**Reveal a word** traces out a whole word of six letters or fewer, once a grid.
+faded away entirely. **Reveal a word** traces out a whole word of six letters or fewer, once a
+grid.
 
 Finish a grid — or give up on one — and it totals up what you scored. Longer words are worth
 disproportionately more (a nine is worth eight fours) and a bonus word is worth a flat 2. Help
-costs: a word found after the list starts showing the openings is worth half, a word you took a
-hint on is worth half again, and a word the game revealed is worth nothing, though it still
-clears its slot. So hanging back until the clues arrive and then taking the long words does not
-pay.
+costs: a word found after the list starts showing the openings is worth half, and a word the
+game revealed is worth nothing, though it still clears its slot. So hanging back until the clues
+arrive and then taking the long words does not pay.
 
 Click any word you have found to see what it means and where it was on the grid — definitions
 ship with the game, so they work with no network at all.
 
 ## Two players, one board
 
-Two of you, two devices, one board. Click the board's code and choose **Start a
+Two of you, two devices, one board. Press **Share** and choose **Start a
 match** — the invite link comes with it, into your phone's share sheet where there is one and
 onto the clipboard where there is not. Send it to the other player: it carries the board
 and the room together, so joining is opening it. The same menu sends a plain link to the board
@@ -118,7 +117,7 @@ blanked-out squares and the sitting they work out to:
 | Hard       | 5×5, 6 blanks | 32–50         | 10+          |
 | Expert     | 6×6, 9 blanks | 50–80         | 12+          |
 
-Grids are seeded. Click the board's code to send a link that rebuilds that
+Grids are seeded. Press **Share** to send a link that rebuilds that
 exact grid — through your device's share sheet if it has one, and to the clipboard if it does
 not — and paste a bare code into the box in _How to play_ if you are handed one on its
 own. Progress is kept per grid, so wandering off to another and coming back does not throw a

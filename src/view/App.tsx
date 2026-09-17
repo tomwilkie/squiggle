@@ -18,7 +18,7 @@ import { useOpponentTrace } from '../controller/useOpponentTrace';
 import { useRoom } from '../controller/useRoom';
 import { useTheme } from '../controller/useTheme';
 import { useToast } from '../controller/useToast';
-import { canHint, canReveal, help, revealSpent, tileInfo } from '../model/game';
+import { canReveal, help, revealSpent, tileInfo } from '../model/game';
 import { applyEvents, emptyMatch } from '../model/match';
 import { progress } from '../model/progress';
 import { formatGridCode, formatRoomCode, parseGridCode, type GridRef } from '../model/code';
@@ -26,16 +26,7 @@ import { verdictOf } from '../model/verdict';
 import { Status } from './Status';
 import { Board } from './Board';
 import { Countdown } from './Countdown';
-import {
-  Actions,
-  Controls,
-  Footer,
-  GitHubCorner,
-  Header,
-  PausePanel,
-  Readout,
-  StatBar,
-} from './Chrome';
+import { Actions, Footer, GitHubCorner, Header, PausePanel, Readout } from './Chrome';
 import { HelpDialog } from './HelpDialog';
 import { Waiting } from './Waiting';
 import { IDLE_NOTE, OUTCOME_NOTES, SHARE_MESSAGES } from './messages';
@@ -222,35 +213,31 @@ export function App() {
   return (
     <div className={styles.wrap}>
       <GitHubCorner />
-      <Header />
-      <Controls
+      {/* Everything you operate that is not about this grid sits on the
+          wordmark's own row (UX-21), sharing included. */}
+      <Header
         difficulty={game.difficulty}
         theme={theme}
+        inMatch={match.active}
+        sharing={sharing}
         onNewGame={(id) => {
           game.newGrid(id);
         }}
         onHelp={() => {
           setHelpOpen(true);
         }}
+        onSendLink={() => void shareFromMenu()}
+        onStartMatch={startMatch}
+        onLeaveMatch={leaveMatch}
       />
 
       <div className={styles.game}>
         <div className={styles.play} id="play-area" data-paused={paused === null ? 'no' : 'yes'}>
-          <StatBar
-            code={game.code}
-            inMatch={match.active}
-            sharing={sharing}
-            onSendLink={() => void shareFromMenu()}
-            onStartMatch={startMatch}
-            onLeaveMatch={leaveMatch}
-          />
-
           {state && reading && (
             <Status
               progress={reading}
               clock={formatClock(elapsed)}
               outcome={state.status}
-              hints={state.hints}
               revealed={state.given.size}
               halfPoints={open.opens}
               matchStatus={match.active ? match.status : null}
@@ -292,13 +279,11 @@ export function App() {
                 />
                 <Readout word={readout.word} note={readout.note} tone={readout.tone} />
                 <Actions
-                  canHint={canHint(state)}
                   canReveal={canReveal(state)}
                   revealSpent={revealSpent(state)}
                   over={state.status !== 'playing'}
                   canPause={match.active}
                   onTurn={game.turn}
-                  onHint={game.hint}
                   onReveal={onReveal}
                   onGiveUp={game.giveUp}
                   onPause={match.askToPause}

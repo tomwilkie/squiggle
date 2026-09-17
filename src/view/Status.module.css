@@ -185,7 +185,7 @@
   color: var(--bad);
 }
 
-/* Who won a match, where the note used to be (UX-21). It takes the width of the
+/* Who won a match, where the note used to be (UX-22). It takes the width of the
    panel, because two players who have just raced each other are asking one
    question and the 13px line the standing used to sit in made them look for
    the answer. */
@@ -276,7 +276,7 @@
     font-size: 11px;
   }
 
-  /* Still the biggest thing in the panel on a 320px screen (UX-21). */
+  /* Still the biggest thing in the panel on a 320px screen (UX-22). */
   .winner b {
     font-size: 25px;
   }

@@ -33,7 +33,8 @@ how the numbering works.
 | UX-18 | One _New game_ control: a menu of every difficulty, with the one being played ticked, replacing the separate selector | F32    |
 | UX-19 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
 | UX-20 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                   | F37    |
-| UX-21 | When a match finishes, make it clear who won                                                                          | F37    |
+| UX-21 | One row of chrome beside the wordmark — new game, share, how to play, theme — with no grid code and no level line     | F37    |
+| UX-22 | When a match finishes, make it clear who won                                                                          | F37    |
 
 ## Input
 
@@ -168,7 +169,8 @@ Retaking it means playing to the same place: every other word off the list, so n
 is finished off and the empty slots stay in shot. It was retaken for UX-12 — the trace is the
 thing the change is about — by playing those same sixteen words and stopping the clock shot at
 the same 0:17, and again for UX-18 and UX-19, which replaced the controls above the board and
-the four readings under them.
+the four readings under them. It is due another retake for UX-21, which put the controls on
+the wordmark's row and took the code and the level off the screen.
 
 The rest of the recipe, so the next retake is arithmetic rather than hunting: the sixteen are
 the even-numbered entries of `required`, the bonus word is `lucile` — the longest the grid
@@ -195,6 +197,42 @@ width, and that the letters did not shrink to nothing in the process. The layout
 overflow at 390px, including halfway through a turn. All motion is skipped under
 `prefers-reduced-motion`.
 
+## The chrome across the top (UX-21)
+
+**One row: the wordmark, then New game, Share, How to play and the theme.** Three bands of
+chrome stood between the title and the letters — the controls on a row under the wordmark, a
+line of prose naming the level and the sitting it deals, and a tile above the board carrying
+the grid's code. All three pushed the board down the screen, and two of them said something a
+player reads once. The controls sit on the wordmark's own line now, and the other two are
+gone.
+
+**The share control came up from the board, and says _Share_.** Its face used to be the grid
+code — `M-c28w7` over the word "share" — which named the board where a label saying what
+pressing it does was wanted. The menu behind the button is untouched, and still carries
+**Share this board**, **Start a match** and **Leave the match** (UX-2, UX-10, UX-17).
+
+**The code went rather than moved.** It is the end of the address in the browser's own bar,
+which is where somebody who wants it copies it from, and the help dialog prints it beside the
+field holding the whole link. No short copy of it was kept anywhere else: a code in two places
+is two things to keep in step, and the fragment is the one that cannot drift.
+
+**Below 700px the wordmark takes its own line and the controls centre under it.** Measured on
+2026-09-17 in Chromium, the four controls come to 367px and the wordmark to 188px, so the row
+wants 569px before the gap between them and the ribbon's gutter — more than a phone has.
+Under the breakpoint the wordmark is the full width of the header and the controls wrap
+beneath it, which is the restacking the rest of the page gets at 900px (UX-6). The menus come with a rule
+of their own: below the breakpoint they hang from the ends of the controls row rather than
+from their own triggers, because a 232px menu anchored to the right of a button in the middle
+of a 412px screen starts left of the page. A browser test opens both menus at both widths and
+requires them to be on the screen.
+
+**The row keeps out from under the corner ribbon.** The ribbon is positioned against the page
+rather than the centred column (UX-7), so it comes down over the column's right-hand end on
+any viewport narrower than 1144px. The row takes 64px of right padding from 701px to 1144px;
+below 701px the wordmark's own line clears the ribbon without help. A test measures the
+wordmark and the four controls against the ribbon and requires no overlap, at both the desktop
+and the phone project's width.
+
 ## Starting a grid (UX-18)
 
 **New game** is one control. It opens a menu of the four levels, each with the sitting it deals
@@ -208,9 +246,14 @@ level without the word "new" anywhere on it while the other dealt a grid without
 level it would be. Folding them together also settles what picking a level does, which the two
 of them disagreed about — see _A new grid starts clean_ in [gameplay.md](gameplay.md).
 
-**The level is named under the controls as well**, at the head of the line describing what it
-deals: the menu is shut whenever you are playing, and a tick nobody can see is no use for
-telling you where you are.
+**The level is named in the menu and nowhere else**, which reverses what this section decided
+first. A line of prose under the controls used to name it at the head of the sitting it deals,
+on the reasoning that the menu is shut whenever you are playing and a tick nobody can see does
+not tell a player where they are. What that cost was a band of text across the page, above the
+board, restating a choice made a moment earlier, and F37 asked for it to go. The tick is the
+whole of it now: the level is something you set rather than something you watch, and the menu
+is one press away when you want to check. The browser specs read it off the tick as well — see
+_The chrome across the top_.
 
 It opens, closes and reads like the share menu because it is the same menu behaviour, out of
 the same hook — `useMenu`, which closes on Escape and on a pointerdown anywhere outside, and
@@ -267,10 +310,10 @@ the board, so they left and it stayed.
 
 **A finished board says so where the figures are.** The heading over the bar becomes _Grid
 cleared_ or _Grid revealed_, in the display face, and a line under the tiles says what it
-cost: on your own, every word and the time it took, with any hints and revealed words and
-bonus words named. Giving up says how many you had and points at the list, which is where the
-rest of the words are. A match ends on the scores instead, so it ends on a banner naming the
-winner rather than a line — see _Who won_ (UX-21).
+cost: on your own, every word and the time it took, with any revealed words and bonus words
+named. Giving up says how many you had and points at the list, which is where the rest of the
+words are. A match ends on the scores instead, so it ends on a banner naming the winner rather
+than a line — see _Who won_ (UX-22).
 
 **The relay's own news has moved here too.** _Connecting_, a room that already has two players
 and a dropped socket were the scoreboard's lines. The waiting screen still carries all four
@@ -294,9 +337,10 @@ for the same reason every tile state is an attribute — see _Structure_ in
 
 ## Sharing a board (UX-2, UX-17)
 
-The board's code — `medium-c28w2`, sitting with the board — is a control rather than a label.
-Clicking it sends a link that rebuilds that exact grid, which is the whole of sharing a puzzle:
-there is no second mechanism, because the code already names the board completely.
+The board's code — `medium-c28w2` — names the board completely, so a link carrying it rebuilds
+that exact grid, and that is the whole of sharing a puzzle: there is no second mechanism.
+**Share**, in the row across the top, is what sends it (UX-21). The code itself is in the
+address bar and in the help dialog rather than on the button.
 
 **Where the device has a share sheet, the link goes into it (UX-17).** `navigator.share` is the
 same API on iOS Safari and on Android Chrome, and it opens the platform's own sheet, so sending
@@ -476,7 +520,7 @@ names are hashed and the browser specs need something stable to hold — the sam
 tiles carry their state as `data-` attributes. The countdown itself, what it is for and what it
 hides while it runs, is _Counting a match in_ in [gameplay.md](gameplay.md).
 
-### Who won (UX-21)
+### Who won (UX-22)
 
 A cleared match ended in the same 13px as the socket note above it: `You win, 12 points to 9,
 in 04:31.` Everything either player wanted was in that sentence, and both of them had to go

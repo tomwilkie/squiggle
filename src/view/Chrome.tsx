@@ -39,12 +39,61 @@ export function GitHubCorner() {
   );
 }
 
-export function Header() {
+interface HeaderProps {
+  readonly difficulty: Difficulty;
+  readonly theme: ThemeController;
+  readonly inMatch: boolean;
+  /** Whether this browser has a share sheet, so the menu can say so (UX-17). */
+  readonly sharing: boolean;
+  readonly onNewGame: (id: DifficultyId) => void;
+  readonly onHelp: () => void;
+  readonly onSendLink: () => void;
+  readonly onStartMatch: () => void;
+  readonly onLeaveMatch: () => void;
+}
+
+/**
+ * The wordmark and everything you operate that is not about this grid (UX-21).
+ *
+ * New game, share, how to play and the theme were spread over a row under the
+ * wordmark, a line of prose describing the level, and a tile above the board
+ * carrying the code — three bands of chrome between the title and the letters.
+ * They are one row now. Sharing came up from the board with them: the code on
+ * its face was the board's name rather than anything to press, and the button
+ * says what pressing it does instead.
+ */
+export function Header({
+  difficulty,
+  theme,
+  inMatch,
+  sharing,
+  onNewGame,
+  onHelp,
+  onSendLink,
+  onStartMatch,
+  onLeaveMatch,
+}: HeaderProps) {
   return (
     <header className={styles.header}>
-      <h1 className={styles.title}>
-        Squiggle<span className={styles.badge}>GB</span>
-      </h1>
+      <div className={styles.bar}>
+        <h1 className={styles.title} id="squiggle">
+          Squiggle<span className={styles.badge}>GB</span>
+        </h1>
+        <div className={styles.controls}>
+          <NewGameMenu difficulty={difficulty} onNewGame={onNewGame} />
+          <ShareMenu
+            inMatch={inMatch}
+            sharing={sharing}
+            onSendLink={onSendLink}
+            onStartMatch={onStartMatch}
+            onLeaveMatch={onLeaveMatch}
+          />
+          <button type="button" className="btn" id="help-button" onClick={onHelp}>
+            How to play
+          </button>
+          <ThemeToggle theme={theme} />
+        </div>
+      </div>
       <p className={styles.tagline}>
         Trace your way through the grid. British spelling throughout.
       </p>
@@ -78,32 +127,6 @@ export function ThemeToggle({ theme }: { readonly theme: ThemeController }) {
   );
 }
 
-interface ControlsProps {
-  readonly difficulty: Difficulty;
-  readonly theme: ThemeController;
-  readonly onNewGame: (id: DifficultyId) => void;
-  readonly onHelp: () => void;
-}
-
-export function Controls({ difficulty, theme, onNewGame, onHelp }: ControlsProps) {
-  return (
-    <>
-      <div className={styles.controls}>
-        <NewGameMenu difficulty={difficulty} onNewGame={onNewGame} />
-        <button type="button" className="btn" id="help-button" onClick={onHelp}>
-          How to play
-        </button>
-        <ThemeToggle theme={theme} />
-      </div>
-      {/* The menu is shut almost all the time, so the level you are on is
-          named here rather than only inside it (UX-18). */}
-      <p className={styles.blurb}>
-        <b id="difficulty-label">{difficulty.label}</b> · {difficulty.blurb}
-      </p>
-    </>
-  );
-}
-
 /**
  * One control for starting a grid, and for choosing what kind (UX-18).
  *
@@ -112,6 +135,9 @@ export function Controls({ difficulty, theme, onNewGame, onHelp }: ControlsProps
  * them asking the same question twice. Every level is an item here, the one
  * being played is ticked, and choosing any of them — the ticked one
  * included — deals a fresh grid at that level.
+ *
+ * The tick is the whole of it: the line of prose that named the level under
+ * the controls went with the rest of the chrome (UX-21).
  */
 function NewGameMenu({
   difficulty,
@@ -166,47 +192,6 @@ function NewGameMenu({
   );
 }
 
-interface StatBarProps {
-  readonly code: string;
-  readonly inMatch: boolean;
-  /** Whether this browser has a share sheet, so the menu can say so (UX-17). */
-  readonly sharing: boolean;
-  readonly onSendLink: () => void;
-  readonly onStartMatch: () => void;
-  readonly onLeaveMatch: () => void;
-}
-
-/**
- * The board's code, and nothing else.
- *
- * The found, bonus and time tiles that stood beside it were three of the four
- * places the screen was counting the same board, so they went into the status
- * panel with the rest (UX-19). The code stays where it has always been: it is
- * the way into sharing a board and into a match, and it is looked for here.
- */
-export function StatBar({
-  code,
-  inMatch,
-  sharing,
-  onSendLink,
-  onStartMatch,
-  onLeaveMatch,
-}: StatBarProps) {
-  const label = `${code.slice(0, 1).toUpperCase()}-${code.split('-')[1]}`;
-  return (
-    <div className={styles.stats}>
-      <ShareMenu
-        label={label}
-        inMatch={inMatch}
-        sharing={sharing}
-        onSendLink={onSendLink}
-        onStartMatch={onStartMatch}
-        onLeaveMatch={onLeaveMatch}
-      />
-    </div>
-  );
-}
-
 /**
  * What the menu item offers, which depends on what pressing it does (UX-17).
  * One table rather than two sets of labels, so a device with a share sheet
@@ -218,22 +203,22 @@ const SEND_LABELS = {
 } as const;
 
 /**
- * The board's code, and what you can do with it.
+ * Sending the board somewhere, and playing it against somebody.
  *
  * It used to copy a link and nothing else, which left starting a match
  * buried in the help dialog — the wrong place for the main way into the
  * thing. Both live here now, because this is where someone looks when they
- * want to play the board with somebody.
+ * want to play the board with somebody. The trigger used to print the grid
+ * code, which told a player the board's name where a label saying what
+ * pressing it does was wanted (UX-21).
  */
 function ShareMenu({
-  label,
   inMatch,
   sharing,
   onSendLink,
   onStartMatch,
   onLeaveMatch,
 }: {
-  readonly label: string;
   readonly inMatch: boolean;
   readonly sharing: boolean;
   readonly onSendLink: () => void;
@@ -251,14 +236,13 @@ function ShareMenu({
         type="button"
         id="share-button"
         ref={trigger}
-        className={`${styles.stat} ${styles.shareStat}`}
+        className="btn"
         aria-haspopup="menu"
         aria-expanded={menu.open}
         title="Share this grid, or play it against someone"
         onClick={menu.toggle}
       >
-        <b id="stat-code">{label}</b>
-        <small>{inMatch ? 'match' : 'share'}</small>
+        Share <span aria-hidden="true">▾</span>
       </button>
 
       {menu.open && (
@@ -307,7 +291,6 @@ export function Readout({ word, note, tone }: ReadoutProps) {
 }
 
 interface ActionsProps {
-  readonly canHint: boolean;
   readonly canReveal: boolean;
   /** True when this grid's one reveal has been used, so the button can say so
       rather than read as broken (PLAY-23). */
@@ -316,20 +299,17 @@ interface ActionsProps {
   /** In a match there is a Pause; on your own there is nothing to pause (PLAY-19). */
   readonly canPause: boolean;
   readonly onTurn: (direction: 1 | -1) => void;
-  readonly onHint: () => void;
   readonly onReveal: () => void;
   readonly onGiveUp: () => void;
   readonly onPause: () => void;
 }
 
 export function Actions({
-  canHint,
   canReveal,
   revealSpent,
   over,
   canPause,
   onTurn,
-  onHint,
   onReveal,
   onGiveUp,
   onPause,
@@ -349,9 +329,6 @@ export function Actions({
         }}
       >
         ↻
-      </button>
-      <button type="button" id="hint-button" className="btn" disabled={!canHint} onClick={onHint}>
-        Hint
       </button>
       <button
         type="button"

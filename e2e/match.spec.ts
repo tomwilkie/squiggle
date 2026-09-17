@@ -11,7 +11,7 @@ async function twoPlayers(browser: Browser): Promise<[GamePage, GamePage]> {
 async function startMatch(board: GamePage): Promise<string> {
   const { page } = board;
   await page.goto(`/#${GamePage.code('easy', 4242)}`);
-  await board.ready(GamePage.label('easy', 4242));
+  await board.ready(GamePage.code('easy', 4242));
   await page.click('#share-button');
   await page.click('#start-match');
   await expect(page).toHaveURL(/#[a-z]+-[a-z0-9]+\/[a-z0-9]+$/);
@@ -89,7 +89,7 @@ test('deals a new board and hides it until the other player joins', async ({ bro
   const [tom, beth] = [tomBoard.page, bethBoard.page];
 
   await tom.goto(`/#${GamePage.code('easy', 4242)}`);
-  await tomBoard.ready(GamePage.label('easy', 4242));
+  await tomBoard.ready(GamePage.code('easy', 4242));
   // Study the board a while, which is the head start this is here to stop.
   await expect.poll(() => tomBoard.clock(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
 
@@ -97,7 +97,9 @@ test('deals a new board and hides it until the other player joins', async ({ bro
   await tom.click('#start-match');
 
   // A match opens a grid neither of them has seen, not the one on screen.
-  await expect(tom.locator('#stat-code')).not.toHaveText(GamePage.label('easy', 4242));
+  await expect(tom.locator('#share-url')).not.toHaveValue(
+    GamePage.fragment(GamePage.code('easy', 4242)),
+  );
   const url = new URL(tom.url()).hash;
   const puzzle = GamePage.puzzleForHash(url);
 
@@ -371,7 +373,7 @@ test('counts the board back in when a pause is lifted', async ({ browser }) => {
 });
 
 /* A cleared match says who won where the figures already are, in type nobody
-   can miss and in words rather than colour alone (UX-21). The last word lands
+   can miss and in words rather than colour alone (UX-22). The last word lands
    through the relay, so both boards finish on the same claim and each reads its
    own side of the one result. */
 test('names the winner on both screens when the grid is cleared', async ({ browser }) => {

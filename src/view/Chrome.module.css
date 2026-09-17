@@ -46,7 +46,39 @@
 
 .header {
   text-align: center;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
+}
+
+/* The wordmark and the four controls on one line (UX-21): the wordmark at the
+   left, everything you operate gathered at the right. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+/* Narrower than the row can hold, the wordmark takes a line of its own and the
+   controls centre under it rather than hanging off the left (UX-6). */
+@media (max-width: 700px) {
+  .bar {
+    justify-content: center;
+  }
+
+  .title {
+    width: 100%;
+  }
+}
+
+/* The corner ribbon (UX-7) hangs off the page's own top right rather than this
+   column, so on anything narrower than 1144px it comes down over the end of
+   the row. The row keeps out from under it; below the breakpoint the wordmark
+   is a line of its own and the controls clear the ribbon by sitting under it. */
+@media (min-width: 701px) and (max-width: 1144px) {
+  .bar {
+    padding-right: 64px;
+  }
 }
 
 .title {
@@ -83,69 +115,9 @@
   gap: 8px;
   align-items: center;
   justify-content: center;
-}
-
-.blurb {
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
-  margin: 10px 0 16px;
-}
-
-.blurb b {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.stats {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-
-.stat {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 5px 11px;
-  text-align: center;
-  min-width: 74px;
-  box-shadow: var(--shadow);
-}
-
-.stat b {
-  display: block;
-  font-size: 18px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-
-.stat small {
-  display: block;
-  color: var(--muted);
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-}
-
-.shareStat {
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.shareStat small {
-  color: var(--accent);
-}
-
-.shareStat:hover {
-  border-color: var(--accent);
-}
-
-.shareStat:active {
-  transform: translateY(1px);
+  /* What the menus hang from once a trigger is too near an edge to hang them
+     from itself — see .menuWrap. */
+  position: relative;
 }
 
 /* Wraps a trigger and the menu it opens, for both of them. */
@@ -153,8 +125,19 @@
   position: relative;
 }
 
-/* Anchored to the code it belongs to, and above the board, which sits
-   directly beneath and would otherwise take the pointer. */
+/* On a phone the row is four controls across most of the screen, and a menu
+   anchored to its own trigger runs off the side: a 232px menu hung from the
+   right of the share button starts left of the page. Below the breakpoint the
+   menus hang from the ends of the controls row instead, which is inside the
+   column wherever the row has got to. */
+@media (max-width: 700px) {
+  .menuWrap {
+    position: static;
+  }
+}
+
+/* Anchored to the control it belongs to, and above the board, which sits
+   beneath the header and would otherwise take the pointer. */
 .menu {
   position: absolute;
   top: calc(100% + 6px);
@@ -211,8 +194,8 @@
 
 /* The New game menu hangs from the left of its trigger, which sits at the
    left of the controls row: anchored to the trigger's right edge, as the
-   share menu is under a stat on the right, it would run off a phone. The cap
-   is for the blurbs, which are a line of prose each. */
+   share menu beside it is, it would run off a phone. The cap is for the
+   blurbs, which are a line of prose each. */
 .leftMenu {
   right: auto;
   left: 0;
@@ -311,15 +294,6 @@
   .corner svg {
     width: 54px;
     height: 54px;
-  }
-
-  .stat {
-    min-width: 66px;
-    padding: 4px 8px;
-  }
-
-  .stat b {
-    font-size: 16px;
   }
 }
 

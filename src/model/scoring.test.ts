@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, gameReducer, help, restoreGame, toSnapshot, type GameState } from './game';
-import { aidNow, BONUS_WORD_SCORE, scoreGame, UNAIDED, wordScore, type Scorecard } from './scoring';
+import {
+  aidNow,
+  BONUS_WORD_SCORE,
+  findValue,
+  scoreGame,
+  UNAIDED,
+  wordScore,
+  type Scorecard,
+} from './scoring';
 import { buildPuzzle } from './testFixtures';
 
 const puzzle = buildPuzzle('medium', 20260231);
@@ -13,13 +21,6 @@ const play = (state: GameState, word: string) =>
 
 const playAll = (state: GameState, words: readonly string[]) =>
   words.reduce((current, word) => play(current, word), state);
-
-/** Hinting a particular word, which the Hint button chooses for itself. */
-const hint = (state: GameState, ...words: readonly string[]): GameState => ({
-  ...state,
-  hinted: new Map(words.map((word) => [word, 1])),
-  hints: words.length,
-});
 
 /** Words found before the list starts showing how each remaining word opens. */
 const OPENS_AT = Math.ceil(puzzle.required.length * (2 / 3));
@@ -55,16 +56,6 @@ describe('what a find is worth', () => {
     const card = scoreGame(play(fresh(), 'exclusive'));
     expect(card.words).toEqual([{ word: 'exclusive', kind: 'listed', aid: UNAIDED, points: 16 }]);
     expect(card.total).toBe(16);
-  });
-
-  it('halves a word a hint was spent on, rounding up', () => {
-    const card = scoreGame(hint(play(fresh(), 'exclusive'), 'exclusive'));
-    expect(card.words[0]).toMatchObject({ aid: { asked: 'hinted', opened: false }, points: 8 });
-  });
-
-  it('leaves a four-letter word too cheap to halve', () => {
-    const card = scoreGame(hint(play(fresh(), 'aces'), 'aces'));
-    expect(card.words[0]).toMatchObject({ aid: { asked: 'hinted', opened: false }, points: 1 });
   });
 
   it('pays nothing for a revealed word, which still clears its slot', () => {
@@ -112,22 +103,9 @@ describe('the openings halve what comes after them (PLAY-21)', () => {
     });
   });
 
-  it('quarters a word that was hinted and found after the openings show', () => {
-    const open = playAll(fresh(), upTo(OPENS_AT, ['exclusive']));
-    const card = scoreGame(play(hint(open, 'exclusive'), 'exclusive'));
-    expect(scored(card, 'exclusive')).toMatchObject({
-      aid: { asked: 'hinted', opened: true },
-      points: Math.ceil(wordScore(9) / 4),
-    });
-  });
-
-  it('leaves a four-letter word too cheap to halve, twice over', () => {
+  it('leaves a four-letter word too cheap to halve', () => {
     const open = playAll(fresh(), upTo(OPENS_AT, ['aces']));
     expect(scored(scoreGame(play(open, 'aces')), 'aces')).toMatchObject({ points: 1 });
-    expect(scored(scoreGame(play(hint(open, 'aces'), 'aces')), 'aces')).toMatchObject({
-      aid: { asked: 'hinted', opened: true },
-      points: 1,
-    });
   });
 
   it('still pays nothing for a word revealed after the openings show', () => {
@@ -182,7 +160,6 @@ describe('the stamp a claim carries (PLAY-16, PLAY-21)', () => {
     const open = playAll(fresh(), upTo(OPENS_AT, ['exclusive']));
     expect(open.found.has('exclusive')).toBe(false);
     expect(aidNow(open, 'exclusive')).toEqual({ asked: 'none', opened: true });
-    expect(aidNow(hint(open, 'exclusive'), 'exclusive')).toEqual({ asked: 'hinted', opened: true });
   });
 
   it('marks a word handed over as given, whatever the list is showing', () => {
@@ -205,40 +182,37 @@ describe('nothing counts twice (F20)', () => {
   });
 
   it('leaves the total flat when the longest find was helped', () => {
-    const cold = scoreGame(playAll(fresh(), ['excels', 'exclusive']));
-    const helped = scoreGame(hint(playAll(fresh(), ['excels', 'exclusive']), 'exclusive'));
+    const keep = ['excels', 'exclusive'];
+    const cold = scoreGame(playAll(fresh(), keep));
     expect(cold.total).toBe(wordScore(6) + wordScore(9));
-    expect(helped.total).toBe(wordScore(6) + Math.ceil(wordScore(9) / 2));
+
+    const opened = scoreGame(playAll(playAll(fresh(), upTo(OPENS_AT, keep)), keep));
+    expect(scored(opened, 'exclusive')?.points).toBe(Math.ceil(wordScore(9) / 2));
   });
 });
 
-describe('through the reducer', () => {
-  /* The tests above set `hinted` directly, for precision about which word was
-     helped. This one goes through the Hint button, so the wiring is checked
-     too: with only the two nine-letter words left, Hint takes the first. With
-     that much of the list gone the openings are showing as well, so it is
-     both halvings through the reducer at once (PLAY-21). */
-  it('follows a hint the game chose for itself', () => {
-    const rest = puzzle.required.filter((word) => word.length < 9);
-    const hinted = gameReducer(playAll(fresh(), rest), { type: 'hint' });
-    expect([...hinted.hinted.keys()]).toEqual(['exclusive']);
+/**
+ * Hints are gone (PLAY-24), so nothing on this side stamps a find `hinted` any
+ * more. A claim already in a room when the removal shipped still can, so the
+ * rule it was scored under has to keep working — read off the stamp the claim
+ * carries rather than off any state.
+ */
+describe('a find stamped by a build that still had hints', () => {
+  it('halves it, rounding up, and quarters it under the openings too', () => {
+    expect(findValue('listed', 'exclusive', { asked: 'hinted', opened: false })).toBe(8);
+    expect(findValue('listed', 'exclusive', { asked: 'hinted', opened: true })).toBe(
+      Math.ceil(wordScore(9) / 4),
+    );
+  });
 
-    const card = scoreGame(playAll(hinted, ['exclusive', 'seclusive']));
-    expect(scored(card, 'exclusive')).toMatchObject({
-      aid: { asked: 'hinted', opened: true },
-      points: Math.ceil(wordScore(9) / 4),
-    });
-    // The nine nobody spent a hint on is halved once, for the openings alone.
-    expect(scored(card, 'seclusive')).toMatchObject({
-      aid: { asked: 'none', opened: true },
-      points: Math.ceil(wordScore(9) / 2),
-    });
+  it('leaves a four-letter word too cheap to halve', () => {
+    expect(findValue('listed', 'aces', { asked: 'hinted', opened: true })).toBe(1);
   });
 });
 
 describe('a whole scorecard', () => {
   it('always totals its parts', () => {
-    const state = hint(playAll(fresh(), [...puzzle.required, 'clive']), 'excels');
+    const state = playAll(fresh(), [...puzzle.required, 'clive']);
     const card = scoreGame(state);
     expect(card.total).toBe(card.words.reduce((sum, one) => sum + one.points, 0));
   });
