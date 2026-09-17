@@ -177,7 +177,12 @@ test.describe('help', () => {
     const owed = (attribute: 'starts' | 'uses') =>
       words.reduce(
         (total, word) =>
-          total + (gotten.has(word) ? 0 : (puzzle[attribute].get(word)?.length ?? 0)),
+          total +
+          (gotten.has(word)
+            ? 0
+            : attribute === 'starts'
+              ? 1
+              : (puzzle[attribute].get(word)?.length ?? 0)),
         0,
       );
     const usedUp = () =>

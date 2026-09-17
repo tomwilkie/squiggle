@@ -15,6 +15,7 @@ import {
   type GameState,
 } from './game';
 import { buildPuzzle } from './testFixtures';
+import type { Puzzle } from './types';
 
 const puzzle = buildPuzzle('medium', 20260231);
 const T0 = 1_700_000_000_000;
@@ -202,15 +203,30 @@ describe('help that arrives on its own', () => {
   it('counts only the words still to find, and fades letters when done with them', () => {
     const before = tileInfo(state);
     expect(before.spent.some(Boolean)).toBe(false);
-    expect(before.starts.reduce((a, b) => a + b, 0)).toBe(
-      puzzle.required.reduce((n, word) => n + (puzzle.starts.get(word)?.length ?? 0), 0),
-    );
+    expect(before.starts.reduce((a, b) => a + b, 0)).toBe(puzzle.required.length);
 
     const after = tileInfo(playAll(state, [puzzle.required[0]]));
-    const removed = puzzle.starts.get(puzzle.required[0])?.length ?? 0;
     expect(after.starts.reduce((a, b) => a + b, 0)).toBe(
-      before.starts.reduce((a, b) => a + b, 0) - removed,
+      before.starts.reduce((a, b) => a + b, 0) - 1,
     );
+  });
+
+  it('counts a word with more than one route once, at its canonical start', () => {
+    // A tiny fake grid where "word" is traceable from both opposite corners.
+    const fakePuzzle: Puzzle = {
+      ...puzzle,
+      size: 2,
+      live: [true, true, true, true],
+      required: ['word'],
+      listed: new Set(['word']),
+      paths: new Map([['word', [0, 1, 2, 3]]]),
+      starts: new Map([['word', [0, 3]]]),
+      uses: new Map([['word', [0, 1, 2, 3]]]),
+    };
+    const info = tileInfo(createGame(fakePuzzle, T0));
+    expect(info.starts.reduce((a, b) => a + b, 0)).toBe(1);
+    expect(info.starts[0]).toBe(1);
+    expect(info.starts[3]).toBe(0);
   });
 
   it('fades the whole board once the list is done', () => {
