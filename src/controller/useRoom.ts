@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { formatRoomCode, parseRoom, randomRoom } from '../model/code';
+import { useEffect, useMemo } from 'react';
+import { formatRoomCode, parseRoom, randomRoom, rematchTarget } from '../model/code';
 import { useHash } from './useHash';
 
 /**
@@ -35,4 +35,24 @@ export function useRoom(): RoomController {
     }),
     [room],
   );
+}
+
+/**
+ * Follows the rematch the relay has settled on (PLAY-27).
+ *
+ * The room is keyed by the grid code as well as the room code, so a new board
+ * is a different room on the relay and neither client can move the other by
+ * writing its own URL. What both of them do instead is hear one code from the
+ * relay and work the same fragment out from it — the new board, the room they
+ * are already in — which is how the other player is carried along without a
+ * link being sent.
+ *
+ * `rematchTarget` is where the deciding is done, in the model and under test:
+ * this is the assignment, and the effect is the assignment alone.
+ */
+export function useRematch(code: string, room: string | null, agreed: string | null): void {
+  const target = rematchTarget(agreed, code, room);
+  useEffect(() => {
+    if (target) window.location.assign(`#${target}`);
+  }, [target]);
 }

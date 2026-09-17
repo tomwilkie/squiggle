@@ -62,7 +62,8 @@ loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typin
 animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what keeps the lapse of a
 pause current, PLAY-19), `useToast`, `useMenu` (the dropdowns, UX-18), `useTheme` (UX-5) and
 `useDefinition` (PLAY-11, which is where the lazy import of the glosses lives), `useMatch`,
-`useHash`, `useRoom` (PLAY-16, UX-10), `useOpponentTrace` (UX-15) and `useCountdown` (PLAY-22), plus
+`useHash`, `useRoom` with `useRematch` beside it (PLAY-16, UX-10, PLAY-27), `useOpponentTrace`
+(UX-15) and `useCountdown` (PLAY-22), plus
 plain modules for storage, the clipboard and the platform's share sheet (UX-17, in `clipboard.ts`
 beside the copying it falls back to), `matchSocket` — a plain class, so reconnecting and asking only
 for what was missed are testable without a browser — and `opponentTraces`, the clock behind UX-15, a
@@ -199,9 +200,9 @@ follows is how they are carried between two devices.
 
 `src/model/wire.ts` is what travels, and it **imports nothing**. That is the rule that keeps the
 relay small: it holds the claim, event, pause and concession shapes, the guards that check a
-message before it is believed, and the bounds. A client may say `claim`, `pause`, `resume` or
-`concede`; the relay answers with `welcome`, `events`, `players`, `pause` (PLAY-19) or `conceded`
-(PLAY-26). Pulling the dictionary in to talk to the relay
+message before it is believed, and the bounds. A client may say `claim`, `pause`, `resume`,
+`concede` or `rematch`; the relay answers with `welcome`, `events`, `players`, `pause` (PLAY-19),
+`conceded` (PLAY-26) or `rematch` (PLAY-27). Pulling the dictionary in to talk to the relay
 would have put a megabyte of word list in the Worker, so `Aid` is defined here and `scoring.ts`
 takes it from here rather than the other way round. Nothing else goes in it either, so the deployed
 Worker stays a few kilobytes.
@@ -344,6 +345,63 @@ lie in the protocol for one release's worth of tabs, and a player held behind a 
 pressed is no better off than one hunting a board that has ended. What the relay must not do is
 take the message and say nothing, and it does not — the guard in `wire.ts` knows `concede`, and
 a room that has been conceded answers whatever arrives.
+
+### The rematch, and how it travels (PLAY-27)
+
+What a rematch is, and what it does to the two players, is in _A rematch_ in
+[gameplay.md](gameplay.md). This is why it needs the relay at all, and what it costs there.
+
+**The room a rematch keeps is not the room on the relay.** A player thinks of the room as the
+other player, and it is a code on the end of the fragment; a Durable Object is named by the grid
+code _and_ that code (see `roomPath` in `wire.ts`), so the moment the board changes both players
+are in a different room of the relay's. Keeping the room code is what carries the other player,
+and it is not enough on its own: the screen that presses nothing has to be told where the game
+went, and the only channel both screens are on is the room they are leaving.
+
+**So the code of the next board crosses the wire, and the relay settles which one.** A press
+sends `rematch` with a code and moves nothing; the relay stores the first code it is given,
+broadcasts it to both sockets — the sender included — and each screen works out the fragment for
+itself: the new code, the room it is already in. That is the rule a pause is settled by, for the
+reason a pause needs it. Two players pressing inside a round trip would otherwise mint a board
+each and move to different ones, which is the one failure that cannot be recovered from, since
+each of them is then alone in a room the other will never join. The sender of a second press is
+told the code that won.
+
+**It is room state, not an event.** The log is an append-only record of who found what on _this_
+board and is replayed to work out the score; a board that is finished with has nothing more to add
+to it. So the code sits under a key of its own beside `players`, the pause and the concession
+(PLAY-26), rebuilt in the same
+`blockConcurrencyWhile` on every wake — and, because a room keeps saying it, a player who dropped
+before the rematch is sent after the others by their own `welcome` rather than being left on a
+board nobody else is on.
+
+**The relay cannot check that the board was finished, and does not pretend to.** It knows no
+words, so a cleared grid and a fresh one look the same to it; what it can settle is which of two
+codes a room moves to, which is the half neither client can. Offering the rematch only on a
+finished board is the screen's business (UX-24). It does refuse one while the room is paused, for
+the reason it refuses a claim: the board is hidden, and moving it out from under the player who is
+away from their screen is the thing a pause exists to stop.
+
+**A conceded room takes a rematch, and that is the one thing it still takes.** A conceded match
+answers everything sent to it with the concession itself (PLAY-26), which is right for a claim and
+wrong for this: a conceded match is exactly the finished match a rematch is for, and refusing it
+would strand both players on the board they have finished with. So the rematch is read before the
+concession is checked, and carries the pause guard itself. A relay test concedes a room and then
+rematches it, because the ordering of those two guards is the whole of the rule.
+
+**A grid code is checked on the way in and again on the way out.** It is the one thing a client
+says that the relay hands to the other player verbatim, and it ends in an address bar, so
+`isGridCode` in `wire.ts` holds it to the shape of a code and the client parses it properly —
+`rematchTarget` in `code.ts` — before any of it reaches the fragment. A code this build cannot
+turn into a grid leaves the screen where it is.
+
+The new board then behaves as any match board does: a fresh room with no players in it yet, so
+both screens wait and then count in (PLAY-20, PLAY-22), and the old room is left holding a
+finished log that nothing reads again — except to answer the browser's Back button. A player who
+goes back to the finished board opens a socket to the room they left, hears the code it agreed,
+and is sent forward again, which is the right answer: a room that has moved on is not somewhere
+either player can wait for the other. What it costs is an entry in the history, which is what
+starting a match and leaving one cost too.
 
 ## Stepping a turn back (ARCH-3)
 

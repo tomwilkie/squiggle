@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_CODE,
   MAX_INDEX,
   MAX_PLAYER_ID,
   isClaim,
   isClientMessage,
+  isGridCode,
   isPlayerId,
   roomPath,
   UNAIDED,
@@ -89,6 +91,33 @@ describe('a message from a client', () => {
     expect(isClientMessage({ type: 'resign' })).toBe(false);
     expect(isClientMessage(null)).toBe(false);
     expect(isClientMessage('claim')).toBe(false);
+  });
+});
+
+describe('a grid code on the wire (PLAY-27)', () => {
+  it('takes a code of the shape a rematch deals', () => {
+    expect(isGridCode('easy-1')).toBe(true);
+    expect(isGridCode('medium-c28w2')).toBe(true);
+    expect(isGridCode('expert-1z141z3')).toBe(true);
+  });
+
+  /* A rematch is the one thing the relay hands on verbatim, and it ends up in
+     the other player's address bar, so nothing but a code gets that far. */
+  it('refuses anything that is not one', () => {
+    expect(isGridCode('')).toBe(false);
+    expect(isGridCode('medium-c28w2/7k3qz')).toBe(false);
+    expect(isGridCode('medium c28w2')).toBe(false);
+    expect(isGridCode('../../elsewhere')).toBe(false);
+    expect(isGridCode('javascript:alert(1)')).toBe(false);
+    expect(isGridCode(`easy-${'1'.repeat(MAX_CODE)}`)).toBe(false);
+    expect(isGridCode(7)).toBe(false);
+    expect(isGridCode(null)).toBe(false);
+  });
+
+  it('is what a rematch message is believed on', () => {
+    expect(isClientMessage({ type: 'rematch', code: 'medium-c28w2' })).toBe(true);
+    expect(isClientMessage({ type: 'rematch', code: 'medium-c28w2/7k3qz' })).toBe(false);
+    expect(isClientMessage({ type: 'rematch' })).toBe(false);
   });
 });
 

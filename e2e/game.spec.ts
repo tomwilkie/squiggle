@@ -964,6 +964,56 @@ test.describe('finishing', () => {
   });
 });
 
+/* A finished board can be played again from the Share menu (UX-24), which on
+   your own is a fresh grid at the same level and nothing else (PLAY-27). */
+test.describe('a rematch', () => {
+  test('is in the Share menu only after the board is finished', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('easy', 4242);
+
+    // Nothing to play again while the board is still being played.
+    await page.click('#share-button');
+    await expect(page.locator('#share-link')).toBeVisible();
+    await expect(page.locator('#rematch')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#share-menu')).toHaveCount(0);
+
+    await page.click('#giveup-button');
+    await expect(page.locator('#finish')).toBeVisible();
+
+    await page.click('#share-button');
+    await expect(page.locator('#rematch')).toBeVisible();
+    // First in the menu: after a finish it is what the menu is opened for.
+    const items = await page
+      .locator('#share-menu button[id]')
+      .evaluateAll((nodes) => nodes.map((node) => node.id));
+    expect(items[0]).toBe('rematch');
+  });
+
+  test('deals a fresh grid at the same level, with nothing carried over', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('easy', 4242);
+    await game.type(puzzle.required[0]);
+    // Let the clock run on, so a board that inherited one would show it.
+    await expect.poll(() => game.clock(), { timeout: 8000 }).toBeGreaterThanOrEqual(2);
+    await page.click('#giveup-button');
+    await expect(page.locator('#finish')).toBeVisible();
+
+    await page.click('#share-button');
+    await page.click('#rematch');
+
+    const again = await game.waitForNewCode(GamePage.code('easy', 4242));
+    expect(again).toMatch(/^easy-/);
+    await game.ready(again);
+    // The same level, which is what makes it a rematch rather than a new game.
+    expect(await game.level()).toBe('Easy');
+    // And clean: no ending, no words, and the clock back to nothing (PLAY-15).
+    await expect(page.locator('#finish')).toHaveCount(0);
+    await expect(game.progress).toHaveAttribute('data-found', '0');
+    await expect.poll(() => game.clock(), { timeout: 3000 }).toBeLessThanOrEqual(1);
+  });
+});
+
 test.describe('links out', () => {
   test('the corner sits on the page corner and points at the source', async ({ page }) => {
     const game = new GamePage(page);

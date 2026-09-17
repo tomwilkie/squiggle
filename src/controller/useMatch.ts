@@ -35,6 +35,8 @@ export interface MatchController {
   readonly pause: PauseSnapshot | null;
   /** Who gave up and when, once somebody has, in local terms (PLAY-26). */
   readonly conceded: ConcessionSnapshot | null;
+  /** The board the relay says this room has agreed to play next (PLAY-27). */
+  readonly rematch: string | null;
   claim: (claim: Claim) => void;
   /**
    * Both go to the relay and wait: it decides, and the board hides or comes
@@ -44,6 +46,12 @@ export interface MatchController {
   askToResume: () => void;
   /** Tells the other player the match is theirs (PLAY-26). */
   concede: () => void;
+  /**
+   * Offers a board to play next, and waits: the relay settles which one, so
+   * two players pressing inside a round trip land on one board rather than
+   * two (PLAY-27).
+   */
+  askForRematch: (code: string) => void;
 }
 
 const IDLE: MatchSnapshot = {
@@ -53,6 +61,7 @@ const IDLE: MatchSnapshot = {
   history: 0,
   pause: null,
   conceded: null,
+  rematch: null,
 };
 
 /**
@@ -108,10 +117,12 @@ export function useMatch(code: string, room: string | null): MatchController {
       history: snapshot.history,
       pause: snapshot.pause,
       conceded: snapshot.conceded,
+      rematch: snapshot.rematch,
       claim: (claim: Claim) => socket?.claim(claim),
       askToPause: () => socket?.pause(),
       askToResume: () => socket?.resume(),
       concede: () => socket?.concede(),
+      askForRematch: (code: string) => socket?.rematch(code),
     }),
     [socket, snapshot, me],
   );

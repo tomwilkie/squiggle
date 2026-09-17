@@ -34,6 +34,7 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-21 | One row of chrome beside the wordmark — new game, share, how to play, theme — with no grid code and no level line     |
 | UX-22 | When a match finishes, make it clear who won                                                                          |
 | UX-23 | Clicking a word for its definition brings it up as a dialog, hand-built from HTML and CSS rather than the native one  |
+| UX-24 | A rematch is offered in the **Share** menu, and only after the game on screen is over                                 |
 
 ## Input
 
@@ -209,8 +210,9 @@ gone.
 
 **The share control came up from the board, and says _Share_.** Its face used to be the grid
 code — `M-c28w7` over the word "share" — which named the board where a label saying what
-pressing it does was wanted. The menu behind the button is untouched, and still carries
-**Share this board**, **Start a match** and **Leave the match** (UX-2, UX-10, UX-17).
+pressing it does was wanted. The menu behind the button carries **Share this board**, **Start a
+match** and **Leave the match** (UX-2, UX-10, UX-17), and **Rematch** on a board that is over
+(UX-24).
 
 **The code went rather than moved.** It is the end of the address in the browser's own bar,
 which is where somebody who wants it copies it from, and the help dialog prints it beside the
@@ -391,6 +393,34 @@ _Sharing and persistence_ in [architecture.md](architecture.md).
 In a match the same control carries the invite and the way out (UX-10), which is the section that
 follows.
 
+## Playing it again (UX-24)
+
+What a rematch does is in _A rematch_ in [gameplay.md](gameplay.md) (PLAY-27); this is where it is
+asked for.
+
+**It is an item in the Share menu, and it is there only when the game is over.** A board that is
+still being played has nothing to rematch, so the item is not in the page at all until the grid has
+ended, whichever way it ended — the same rule the menu already follows for _Start a match_ and
+_Leave the match_, which are never both there either. It is the first item while it is there,
+because after a finish it is what the menu is being opened for.
+
+**That menu rather than _New game_, for what it does with the other player.** On the face of it a
+rematch is a new grid, and the New game menu deals those; what makes it a rematch is that in a
+match it takes both players with it, and the Share menu is where everything to do with the other
+player lives. The two second lines say which it is: _a new board, both of you on it_ in a match,
+and _a new board at this level_ on your own.
+
+**On your own it deals what the ticked row of _New game_ deals.** One press does the same thing as
+two — open the New game menu, choose the level with the tick against it — and it is the same call
+underneath, so there is one way of dealing a grid rather than two to keep in step. What it buys is
+the word at the moment a player wants it: **Rematch** says in one press what the ticked row of a
+menu of four levels says in two, and the moment a board is finished is the moment that reads as
+the obvious thing to do next.
+
+**Nothing marks a rematch on the new board.** No count of how many have been played, no line
+saying which board this followed: it is a grid like any other, dealt at the same level, and the
+board it came from is in the history of the address bar for anybody who wants it back.
+
 ## A match on the screen (UX-10, UX-15)
 
 The rules a match plays by are in _Two players, one board_ in [gameplay.md](gameplay.md),
@@ -410,7 +440,8 @@ which is to say it was as good as unfindable, and the first thing asked for afte
 was a way in that was not. The menu hung off the board's code until UX-21 took the code off the
 screen. It opens on _Share this board_ and _Start a match_, and in a match on _Share the invite_ and
 _Leave the match_ — the two sending items saying _Copy link_ and _Copy the invite link_ on a device
-with no share sheet (UX-17). Starting one sends the invite in the same gesture, because sending it
+with no share sheet (UX-17). A finished board adds _Rematch_, first in the menu (UX-24).
+Starting one sends the invite in the same gesture, because sending it
 is the next thing anybody wants.
 
 The URL is the controller's business, so the room lives in `useRoom` rather than in the view

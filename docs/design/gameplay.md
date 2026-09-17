@@ -37,6 +37,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-24 | Get rid of the hint: the tiers (PLAY-5–PLAY-7) and _Reveal a word_ (PLAY-4) are the whole of the help                                                           |
 | PLAY-25 | Count and shade one way of making each word, so a word the grid spells twice leaves no letter lit that nothing on the list needs — any route still takes it     |
 | PLAY-26 | Giving up in a match concedes it: play ends for both players and the win goes to the other one                                                                  |
+| PLAY-27 | A finished game can be played again from the share menu: a fresh board at the same difficulty, and in a match the same two players on it                        |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -505,13 +506,49 @@ sent nothing over the relay, and left the other player playing. That was a holdi
 pending this decision rather than a rule of its own, and the decision goes the other way — a
 conceded match has a winner, so it gets the banner every other finished match gets.
 
+### A rematch (PLAY-27)
+
+**A rematch is the same game again: the same difficulty, a new board.** The level is kept
+because what a player wants after a board is another of the same rather than a different
+sitting, and the seed is fresh because the board just finished is finished with. Nothing else
+travels: the clock, the score and the words found belong to the grid they were found on, and a
+rematch starts as clean as any new grid does (PLAY-15).
+
+**In a match it is the same two players as well**, and that is the part that takes work. The
+room rides on the fragment beside the grid code, so keeping the room is what keeps the other
+player — but the relay keys a room by both halves, so a new board is a new room on the relay and
+the other player's screen would never hear of it. What crosses instead is the code of the board
+to move to, over the room they are already in: one screen offers it, the relay settles it, and
+both screens move themselves. Neither player sends a link, and the player who pressed nothing is
+carried along. _The rematch, and how it travels_ in [architecture.md](architecture.md) is how.
+
+**One player asks and both screens answer, the way a pause works.** A rematch is offered once the
+board is finished — cleared, given up on, or conceded to you by the other player (PLAY-26) — and
+the relay has no way to check that, because it knows no words. It does not need to: a match ends
+for both players at once whichever way it ends, so by the time either of them can press
+**Rematch** neither of them is playing. What the other player gets is a board they had finished
+with taken away without their pressing anything, which is the shape a pause has and a good deal
+less costly than one.
+
+**The new board arrives the way any match board does**: hidden until both players are on it,
+and then counting five seconds down (PLAY-20, PLAY-22). A rematch costs a beat for that, which is
+the fairness both of those rules exist for — one player pressed a button, and the other found out
+when their screen moved.
+
+**On your own there is nobody to agree with and no room to keep**, so a rematch is the fresh grid
+at the level being played that _New game_ already deals, down that same path. There is one way of
+dealing a grid, with a second door to it at the moment a board is finished; where that door is,
+and why it is in the share menu rather than beside the levels, is _Playing it again_ in
+[interface.md](interface.md) (UX-24).
+
 ## Not built
 
 No daily puzzle, no accounts or leaderboards. The live two-player match (PLAY-16) is built — relay,
 rules and screen — and recorded under _Two players, one board_, along with the scoring (PLAY-17) it
 shares with a solo game. What is not built around it: no lobby beyond a room code on the end of the
 link and the waiting screen it opens on (PLAY-20), no names (the tiles under the bar say _You_ and
-_Them_), no more than two players, no rematch button, and no spectating.
+_Them_), no more than two players, and no spectating. **There is a rematch now** (PLAY-27),
+recorded under _A rematch_; this section said there was none, and that is the reversal.
 
 The help tiers are not adjustable; the word list is fixed at build time. And there is no
 longest-word bonus any more: one was built and then taken out again, for the reasons under

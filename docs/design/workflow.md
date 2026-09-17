@@ -120,8 +120,11 @@ pauses inside a round trip settling on the first, only the pauser lifting it, a 
 dropped mid-pause coming back paused and still not the pauser, the pause outliving every socket
 in the room, and a lapsed pause being liftable by the other player. That last one needs the
 grace to be short, which is why the relay takes it from `PAUSE_GRACE_MS` and this suite is the
-only thing that sets it. Each was run against a relay broken in the matching way to confirm it
-fails.
+only thing that sets it. The rematch (PLAY-27) is a third such property: both players told which
+board to move to, two rematches inside a round trip settling on one code and never naming a
+second, a player who dropped before it being sent after the others by their `welcome`, one
+refused while the room is paused, and a code that is not a grid code dropped. Each was run
+against a relay broken in the matching way to confirm it fails.
 
 That suite needs a state directory of its own, and finding out why cost an hour: a Durable
 Object keeps its storage on disk between runs, so the first run passed and every run after it
@@ -149,7 +152,11 @@ marked as theirs and counted on both boards — and that it gets there by playin
 across their grid, tile by tile, while the player who swiped it sees no such thing, and that a
 reload replays none of it (UX-15), and that a pause takes the tiles out of _both_
 pages — counted, not merely looked at — with only the pauser's Resume button live and no Pause
-button at all on a solo board (PLAY-19).
+button at all on a solo board (PLAY-19). A rematch (PLAY-27) is driven from both ends too: one
+player presses it on a cleared board and both screens land on the same new code in the same room,
+with the same letters on them, nothing of the finished board carried over and a word still
+crossing between them afterwards. On a board played alone the same item deals a fresh grid at the
+same level and is not in the menu at all until the board is over (UX-24).
 
 The wait (PLAY-20) has specs of its own: that starting a
 match deals a board other than the one being studied and shows no letters at all — the tiles
@@ -180,10 +187,10 @@ port still held fails the run and names itself.
 CI needed no new step for it — the `check` job already runs `npm test`, and the thresholds in
 `vite.config.ts` are what fails it.
 
-Measured on 2026-09-17, over everything the unit suite is answerable for: **90.51% of
-statements, 89.84% of branches, 88.13% of functions and 91.11% of lines**. `src/model/**` on its
-own is 98.01 / 94.84 / 100 / 99.29. The thresholds are those figures rounded down to whole
-percent — 90 / 89 / 88 / 91 overall, and a floor of its own for the model at 98 / 94 / 100 / 99,
+Measured on 2026-09-17, over everything the unit suite is answerable for: **90.65% of
+statements, 90.52% of branches, 88.39% of functions and 91.2% of lines**. `src/model/**` on its
+own is 98.05 / 95.48 / 100 / 99.3. The thresholds are those figures rounded down to whole
+percent — 90 / 90 / 88 / 91 overall, and a floor of its own for the model at 98 / 95 / 100 / 99,
 because the model is the game and it is plain TypeScript with no excuse for a gap. Both gates
 were run against a threshold raised above the real number to confirm they fail.
 

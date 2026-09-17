@@ -102,6 +102,11 @@ on your own: there is nobody to hide it from.
 player wins the match whatever the scores were at the time. The button says so and asks twice
 before it takes it, so a mis-tap does not hand the game away. On a board you are playing on
 your own it does what it always did — ends the grid and shows you where every word was.
+When the board is finished, **Rematch** in the same menu deals another at the same level and
+takes the other player with it — the room rides along, so neither of you has to send a link
+again. Both of you land on the new board together, hidden and counted in the way a match always
+starts. On a board you are playing alone the same item deals a fresh grid at the level you are
+on, which is what the ticked row of **New game** does.
 
 A dropped connection is not a lost game: your phone locking, or a reload, comes back into the
 same match with the same words — and comes back paused, if that is how you left it. Playing on your own needs no network at all — a match is the
