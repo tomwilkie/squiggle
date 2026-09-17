@@ -7,7 +7,7 @@ interface Props {
 }
 
 /**
- * What a word means, in a dialog that keeps off the board (UX-20). The click
+ * What a word means, in a dialog that keeps off the board (UX-21). The click
  * that opens it also traces the word out across the grid, so there is no
  * backdrop and no focus trap: the definition sits beside the answer rather
  * than over it, and play carries on underneath.
