@@ -55,7 +55,6 @@ export interface GameController {
   newGrid: (difficultyId?: DifficultyId) => string;
   playRef: (ref: GridRef) => void;
   submit: (word: string, cells: readonly Cell[]) => void;
-  hint: () => void;
   /** Picks a word to give away and returns it, so the view can trace it out. */
   reveal: () => string | null;
   turn: (direction: 1 | -1) => void;
@@ -298,9 +297,6 @@ export function useGame(
     newGrid,
     playRef: changeGrid,
     submit,
-    hint: useCallback(() => {
-      dispatch({ type: 'hint' });
-    }, []),
     reveal,
     turn: useCallback((direction) => {
       dispatch({ type: 'turn', direction });

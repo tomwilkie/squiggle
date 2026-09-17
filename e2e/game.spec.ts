@@ -365,11 +365,12 @@ test.describe('help', () => {
     await expect(page.locator('#progress-label')).toContainText('1 revealed');
   });
 
-  test('gives a letter of the word you are closest to', async ({ page }) => {
+  /* Hints were taken out (PLAY-23): the button is gone, not merely disabled. */
+  test('offers no hint', async ({ page }) => {
     const game = new GamePage(page);
     await game.open('medium', SEED);
-    await page.click('#hint-button');
-    await expect(page.locator('#progress-label')).toContainText('1 hint');
+    await expect(page.locator('#hint-button')).toHaveCount(0);
+    await expect(page.locator('#progress-label')).toHaveText(/^0 of \d+$/);
   });
 
   test('lists everything once you give up', async ({ page }) => {
@@ -606,12 +607,10 @@ test.describe('sharing and saving', () => {
     const game = new GamePage(page);
     const puzzle = await game.open('medium', SEED);
     await game.type(puzzle.required[0]);
-    await page.click('#hint-button');
 
     await page.reload();
     await game.ready();
     await game.expectFound(1, puzzle.required.length);
-    await expect(page.locator('#progress-label')).toContainText('1 hint');
 
     // Another grid must not disturb it.
     await page.goto('/#easy-3aa');
@@ -712,7 +711,6 @@ test.describe('starting a new grid', () => {
     const game = new GamePage(page);
     const puzzle = await game.open('easy', 7);
     await game.type(puzzle.required[0]);
-    await page.click('#hint-button');
     await page.click('#giveup-button');
     await expect(page.locator('#finish')).toBeVisible();
 
@@ -722,7 +720,7 @@ test.describe('starting a new grid', () => {
     await expect(page.locator('#finish')).toHaveCount(0);
     await expect(page.locator('[data-slot="exposed"]')).toHaveCount(0);
     await expect(game.progress).toHaveAttribute('data-found', '0');
-    await expect(page.locator('#progress-label')).not.toContainText('hint');
+    await expect(page.locator('#progress-label')).toHaveText(/^0 of \d+$/);
   });
 });
 

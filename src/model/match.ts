@@ -22,7 +22,7 @@ export interface MatchState {
   /**
    * Word to what help it was found with. It has to come off the log rather
    * than out of local state, because half of it is the *other* player's help
-   * and this side never sees their hints — and because what the openings were
+   * and this side never sees what they asked for — and because what the openings were
    * showing is a fact about the moment the word went in (PLAY-21), which neither
    * side can reconstruct from a board that has moved on.
    */

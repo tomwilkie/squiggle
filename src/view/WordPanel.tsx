@@ -101,7 +101,7 @@ function SlotChip({
         : slot.kind === 'exposed'
           ? styles.exposed
           : '';
-  const className = `${styles.slot} ${kindClass} ${slot.hinted ? styles.hinted : ''}`;
+  const className = `${styles.slot} ${kindClass}`;
 
   if (slot.kind === 'pending') {
     return (

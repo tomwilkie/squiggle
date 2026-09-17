@@ -19,7 +19,7 @@ const puzzle = buildPuzzle('medium', 20260231);
 const TOM = 'tom';
 const BETH = 'beth';
 const BOTH = [TOM, BETH];
-/** A find a hint was spent on, with the list giving nothing away yet. */
+/** A find stamped by a build that still had hints (PLAY-23), nothing else given away. */
 const HINTED: Aid = { asked: 'hinted', opened: false };
 /** A find made cold, but with the list already showing the openings (PLAY-21). */
 const OPENED: Aid = { asked: 'none', opened: true };

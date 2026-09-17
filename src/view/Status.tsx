@@ -8,7 +8,6 @@ interface Props {
   /** The clock, already formatted; at the end it is the finishing time. */
   readonly clock: string;
   readonly outcome: GameStatus;
-  readonly hints: number;
   /** Words handed over by Reveal a word. */
   readonly revealed: number;
   /** Whether the openings are out, which halves what a find is worth (PLAY-21). */
@@ -25,15 +24,7 @@ interface Props {
  * match disagreed about what they were counting. The figures are the model's
  * (`model/progress.ts`); what is left here is which words go with them.
  */
-export function Status({
-  progress,
-  clock,
-  outcome,
-  hints,
-  revealed,
-  halfPoints,
-  matchStatus,
-}: Props) {
+export function Status({ progress, clock, outcome, revealed, halfPoints, matchStatus }: Props) {
   const { found, total, shares } = progress;
   const note = matchStatus ? SOCKET_NOTES[matchStatus] : undefined;
 
@@ -48,7 +39,7 @@ export function Status({
       <div className={styles.head}>
         <b id="progress-title">{TITLES[outcome]}</b>
         <span id="progress-label">
-          {detail(found, total, hints, revealed, halfPoints && outcome === 'playing')}
+          {detail(found, total, revealed, halfPoints && outcome === 'playing')}
         </span>
       </div>
 
@@ -98,7 +89,7 @@ export function Status({
       )}
       {outcome !== 'playing' && (
         <p className={styles.finish} id="finish">
-          {finishNote(progress, outcome, clock, hints, revealed)}
+          {finishNote(progress, outcome, clock, revealed)}
         </p>
       )}
     </section>
@@ -177,15 +168,8 @@ function Tally({
   );
 }
 
-function detail(
-  found: number,
-  total: number,
-  hints: number,
-  revealed: number,
-  halfPoints: boolean,
-): string {
+function detail(found: number, total: number, revealed: number, halfPoints: boolean): string {
   const parts = [`${String(found)} of ${String(total)}`];
-  if (hints > 0) parts.push(`${String(hints)} hint${hints === 1 ? '' : 's'}`);
   if (revealed > 0) parts.push(`${String(revealed)} revealed`);
   // The openings are out, so what is left is worth half (PLAY-21).
   if (halfPoints) parts.push('half points');
@@ -201,7 +185,6 @@ function finishNote(
   reading: Progress,
   outcome: GameStatus,
   clock: string,
-  hints: number,
   revealed: number,
 ): string {
   const [mine, theirs] = reading.shares;
@@ -218,10 +201,9 @@ function finishNote(
     return `A draw at ${String(mine.score)} points each, in ${clock}.`;
   }
 
-  const help: string[] = [];
-  if (hints > 0) help.push(`${String(hints)} hint${hints === 1 ? '' : 's'}`);
-  if (revealed > 0) help.push(`${String(revealed)} word${revealed === 1 ? '' : 's'} revealed`);
+  const help =
+    revealed > 0 ? `, with ${String(revealed)} word${revealed === 1 ? '' : 's'} revealed` : '';
   const bonus = mine.bonus;
 
-  return `All ${String(reading.total)} words in ${clock}${help.length > 0 ? `, with ${help.join(' and ')}` : ''}${bonus > 0 ? `, plus ${String(bonus)} bonus word${bonus === 1 ? '' : 's'}` : ''}.`;
+  return `All ${String(reading.total)} words in ${clock}${help}${bonus > 0 ? `, plus ${String(bonus)} bonus word${bonus === 1 ? '' : 's'}` : ''}.`;
 }
