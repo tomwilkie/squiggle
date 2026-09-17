@@ -340,7 +340,7 @@ test.describe('help', () => {
       expect(word, `a ${kind} word to check`).toBeTruthy();
       if (word) expect(slots).toContain(shape(word));
     }
-    // The openings are out, so what is left on the board is worth half (R44).
+    // The openings are out, so what is left on the board is worth half (R46).
     await expect(page.locator('#progress-label')).toContainText('half points');
     await expect(page.locator('#ladder')).toHaveCount(0);
   });
@@ -734,7 +734,7 @@ test.describe('finishing', () => {
     /* Every word found cold, so the score is the curve over the whole list and
        nothing besides — no word counts twice (R31, F20). The last third of the
        list goes in after the openings have come out, and those finds are worth
-       half (R44). Worked out here rather than asked of the model. */
+       half (R46). Worked out here rather than asked of the model. */
     const opensAt = Math.ceil(puzzle.required.length * (2 / 3));
     const expected = puzzle.required.reduce((sum, word, index) => {
       const full = wordScore(word.length);

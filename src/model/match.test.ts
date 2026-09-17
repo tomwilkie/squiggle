@@ -21,7 +21,7 @@ const BETH = 'beth';
 const BOTH = [TOM, BETH];
 /** A find a hint was spent on, with the list giving nothing away yet. */
 const HINTED: Aid = { asked: 'hinted', opened: false };
-/** A find made cold, but with the list already showing the openings (R44). */
+/** A find made cold, but with the list already showing the openings (R46). */
 const OPENED: Aid = { asked: 'none', opened: true };
 
 let seq = 0;
@@ -165,7 +165,7 @@ describe('the scoreboard', () => {
     expect(beth.total).toBe(wordScore(6));
   });
 
-  it('halves a find the openings had already helped, whoever made it (R44)', () => {
+  it('halves a find the openings had already helped, whoever made it (R46)', () => {
     reset();
     const state = log(event(TOM, 'exclusive', OPENED), event(BETH, 'seclusive'));
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
@@ -174,7 +174,7 @@ describe('the scoreboard', () => {
     expect(beth.total).toBe(wordScore(9));
   });
 
-  it('quarters a word hinted and taken after the openings showed (R44)', () => {
+  it('quarters a word hinted and taken after the openings showed (R46)', () => {
     reset();
     const aid: Aid = { asked: 'hinted', opened: true };
     const [tom] = scoreboard(puzzle, log(event(TOM, 'exclusive', aid)), [TOM]);

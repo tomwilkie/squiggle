@@ -19,7 +19,7 @@ export type AskedHelp = 'none' | 'hinted' | 'given';
  *
  * Two things help a find, and they stack: the help this player asked for, and
  * whether the list was already showing how each remaining word opens when the
- * find landed (R44).
+ * find landed (R46).
  */
 export interface Aid {
   readonly asked: AskedHelp;
