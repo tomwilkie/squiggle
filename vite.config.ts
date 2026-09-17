@@ -45,6 +45,66 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'node',
       include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+      /**
+       * Coverage is a ratchet, not a target (R36). The thresholds below are
+       * today's measured numbers rounded down to whole percent, so `npm test`
+       * — and therefore CI, which runs it — fails the moment coverage drops.
+       * They are raised as coverage improves and never lowered to turn a red
+       * build green; see _Testing_ in DESIGN.md.
+       */
+      coverage: {
+        provider: 'v8',
+        // `text` for whoever is running it, `json-summary` and `lcov` for
+        // anything that wants to read the run back afterwards.
+        reporter: ['text', 'json-summary', 'lcov'],
+        include: ['src/**/*.{ts,tsx}', 'scripts/**/*.mjs'],
+        exclude: [
+          '**/*.test.ts',
+          '**/*.d.ts',
+          // Types, generated word lists and fixtures: nothing to execute, and
+          // a megabyte of string literal would drown everything else.
+          'src/model/types.ts',
+          'src/model/testFixtures.ts',
+          'src/data/**',
+          // The one line that mounts the app.
+          'src/main.tsx',
+          // The view takes props and renders, and the Playwright suite is what
+          // exercises it. Vitest cannot see a browser run, so measuring it here
+          // would report 0% for code that is covered — untested is not what it
+          // would mean.
+          'src/view/**',
+          // The same again for the hooks and modules whose bodies only run
+          // against a real DOM, socket or clipboard. Named one by one on
+          // purpose: a new hook is measured until somebody decides otherwise.
+          'src/controller/clipboard.ts',
+          'src/controller/matchSocket.ts',
+          'src/controller/storage.ts',
+          'src/controller/useDefinition.ts',
+          'src/controller/useEntry.ts',
+          'src/controller/useFlash.ts',
+          'src/controller/useGame.ts',
+          'src/controller/useHash.ts',
+          'src/controller/useMatch.ts',
+          'src/controller/useRoom.ts',
+          'src/controller/useToast.ts',
+        ],
+        thresholds: {
+          // Measured 2026-09-17: 87.91 / 86.32 / 84.44 / 89.49.
+          statements: 87,
+          branches: 86,
+          functions: 84,
+          lines: 89,
+          // The model is the game and it is plain TypeScript, so it carries a
+          // floor of its own well above the global one. Measured the same day:
+          // 97.05 / 92.00 / 99.01 / 99.39.
+          'src/model/**': {
+            statements: 97,
+            branches: 92,
+            functions: 99,
+            lines: 99,
+          },
+        },
+      },
     },
   };
 });
