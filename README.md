@@ -27,7 +27,9 @@ npm run test:e2e   # plays the built app in Chromium
 Letters join in any direction — across, down or diagonally — and a word is a path through
 touching squares that never reuses a square. Words must be four letters or longer. Drag
 across the letters, or type the word and press Enter; typing highlights the path as it goes,
-so you can see whether it exists.
+so you can see whether it exists. The squares light up as the word lands: green when it counts,
+amber when the word is real but scores nothing — you have found it already, or it is too rare
+for the list — and red when you have got it wrong.
 
 The panel lists a slot for every word you still need, grouped by length. The list is the
 British dictionary down to the point where words stop being ones anybody uses (SCOWL level

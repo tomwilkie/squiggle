@@ -193,6 +193,16 @@
   color: var(--on-solid);
 }
 
+/* A real word that does not score — already found, taken, or too rare for the
+   list — lands amber rather than red (R44). Deeper than the amber of the trace
+   that was on these squares a moment earlier, so the verdict reads as a change
+   rather than as a trace still running. */
+.known {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: var(--on-solid);
+}
+
 .miss {
   background: var(--bad);
   border-color: var(--bad);
@@ -208,11 +218,13 @@
 .rival::before,
 .on::before,
 .hit::before,
+.known::before,
 .miss::before,
 .showing::before,
 .rival::after,
 .on::after,
 .hit::after,
+.known::after,
 .miss::after,
 .showing::after {
   color: var(--on-solid);

@@ -125,7 +125,7 @@ interface StatBarProps {
   readonly clock: string;
   readonly code: string;
   readonly inMatch: boolean;
-  /** Whether this browser has a share sheet, so the menu can say so (R44). */
+  /** Whether this browser has a share sheet, so the menu can say so (R45). */
   readonly sharing: boolean;
   readonly onSendLink: () => void;
   readonly onStartMatch: () => void;
@@ -174,7 +174,7 @@ export function StatBar({
 }
 
 /**
- * What the menu item offers, which depends on what pressing it does (R44).
+ * What the menu item offers, which depends on what pressing it does (R45).
  * One table rather than two sets of labels, so a device with a share sheet
  * cannot be offered a copy it is not going to make.
  */

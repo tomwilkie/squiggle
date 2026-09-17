@@ -1,4 +1,4 @@
-/** What a shared link says about itself, beside the link (R44). */
+/** What a shared link says about itself, beside the link (R45). */
 export interface SharePayload {
   readonly title: string;
   readonly text: string;
@@ -24,7 +24,7 @@ type Sharer = Partial<Pick<Navigator, 'share' | 'canShare'>>;
 
 /**
  * Whether this browser can put a link into the platform's own share sheet
- * (R44). It is one fact, asked once and handed to the view, so that a button
+ * (R45). It is one fact, asked once and handed to the view, so that a button
  * saying **Share** and a button saying **Copy link** cannot disagree about
  * what pressing it does.
  */
@@ -34,7 +34,7 @@ export function canShareLinks(): boolean {
 }
 
 /**
- * Hands a link to the platform's share sheet (R44) — iOS and Android alike,
+ * Hands a link to the platform's share sheet (R45) — iOS and Android alike,
  * which is what makes sending a board by iMessage or WhatsApp one gesture
  * instead of a copy and a paste.
  *

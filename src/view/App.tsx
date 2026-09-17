@@ -20,6 +20,7 @@ import { useToast } from '../controller/useToast';
 import { canHint, foundCount, help, revealableWords, tileInfo } from '../model/game';
 import { applyEvents, emptyMatch, scoreboard } from '../model/match';
 import { formatGridCode, formatRoomCode, parseGridCode, type GridRef } from '../model/code';
+import { verdictOf } from '../model/verdict';
 import { Scoreboard } from './Scoreboard';
 import { Board } from './Board';
 import {
@@ -34,7 +35,7 @@ import {
 } from './Chrome';
 import { HelpDialog } from './HelpDialog';
 import { Waiting } from './Waiting';
-import { IDLE_NOTE, OUTCOME_MESSAGES, SHARE_MESSAGES } from './messages';
+import { IDLE_NOTE, OUTCOME_NOTES, SHARE_MESSAGES } from './messages';
 import { WordPanel } from './WordPanel';
 import styles from './App.module.css';
 
@@ -57,7 +58,7 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   /* Whether this browser has a share sheet is a fact about the runtime, asked
      once and told to the view so the buttons say what pressing them does
-     (R44). It goes false if the sheet turns out to be barred after all — a
+     (R45). It goes false if the sheet turns out to be barred after all — a
      permissions policy inside a cross-origin frame — because a button offering
      to share and a clipboard doing the work is the disagreement this is here
      to stop. */
@@ -143,13 +144,16 @@ export function App() {
     }
     const feedback = state?.feedback;
     if (feedback) {
-      const message = OUTCOME_MESSAGES[feedback.outcome];
-      return { word: feedback.word, note: message.note, tone: message.tone };
+      return {
+        word: feedback.word,
+        note: OUTCOME_NOTES[feedback.outcome],
+        tone: verdictOf(feedback.outcome),
+      };
     }
     return { word: '', note: IDLE_NOTE, tone: null };
   }
 
-  /* Every way of sending a link comes through here (R44): the share sheet
+  /* Every way of sending a link comes through here (R45): the share sheet
      where the platform has one, the clipboard where it does not, and the
      selectable field in the help dialog where the clipboard is barred too. */
   async function sendLink(payload: SharePayload, note: string): Promise<void> {

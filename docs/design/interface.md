@@ -27,7 +27,8 @@ interface live here — see [DESIGN.md](../../DESIGN.md) for the other three tab
 | R38 | The letters must turn in step with the squares, rather than snapping upright after the squares have stopped           | F24    |
 | R39 | One turn button, turning clockwise, with shift-click for the other way                                                | F24    |
 | R42 | A word the other player finds plays itself out across your board, almost as if you had swiped it in yourself          | F27    |
-| R44 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
+| R44 | Red is for a word you got wrong; a word already found flashes amber instead                                           | F30    |
+| R45 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
 
 ## Input
 
@@ -75,11 +76,34 @@ within a degree of upright while the stage passes 45°.
 ## Presentation
 
 Newsreader for the wordmark over an Archivo UI on cool newsprint. Navy is for anything you
-operate, so green, orange and violet stay meaningful: green found, violet bonus, amber the
-live trace. The other player's word playing itself out across the board is grey and dashed
-rather than a sixth hue (R42) — see _Their word playing itself out_. Both themes are defined
-token-first, covering all three viewer states (explicit light, explicit dark, and the unstamped
-system default).
+operate, so the other hues stay meaningful: green found, violet bonus, amber both the live
+trace and a word that does not count, red a word you got wrong. The other player's word
+playing itself out across the board is grey and dashed rather than a hue of their own (R42) —
+see _Their word playing itself out_. Both themes are defined token-first, covering all three
+viewer states (explicit light, explicit dark, and the unstamped system default).
+
+**Amber is for a word that does not count; red is for a word you got wrong (R44).** Every
+outcome that did not score flashed the tiles red, which put a word you had already found, a
+word the other player reached first, and a word too rare for the list in the colour of a
+mistake. Three of the eight outcomes are the player getting it wrong — too short, not on the
+grid, not a word — and those keep the red. The other three are real words that score nothing,
+and they flash amber. One classification decides both the tiles and the readout: `verdictOf`
+in the model calls an outcome found, bonus, known or wrong, the tiles collapse found and bonus
+into the one green, and the readout colours its word by the same verdict. The readout used to
+carry a `dupe` tone of its own, over those same three outcomes but printed grey, which is two
+classifications of one thing waiting to drift apart. A unit test pins all eight outcomes to
+their verdict and to the flash that follows from it, and the tiles carry the kind as
+`data-flash` for two browser specs: a word already found flashes amber, and a word too short
+to play flashes red.
+
+**The warning amber is a token of its own.** `--warn` is `#b4690e` in the light theme and
+`#d5832a` in the dark, deeper than the `--trace` amber rather than the same value. The flash
+lands as the trace clears, over the squares the trace was drawn on, so a verdict in the trace's
+own colour reads as a swipe still running rather than an answer. Deeper also puts it between
+the trace and the red in lightness, which is what tells the three apart. Measured against what
+each has to carry: the tile letters on a flashed tile at 4.2:1 in the light theme and 6.5:1 in
+the dark; the flashed tile against an unlit one at 4.1:1 and 5.6:1; and the readout's word,
+20px and up and bold, against the page at 3.6:1 and 6.3:1.
 
 The toggle (R17) cycles through those same three states — follows your device, light, dark —
 rather than flipping between two, so "let the machine decide" stays reachable. It stamps
@@ -139,13 +163,13 @@ gutters are there at phone width, and that the letters did not shrink to nothing
 process. The layout is two columns from 900px up and one column narrower than that, with the
 board capped per grid size; no horizontal overflow at 390px, including halfway through a turn. All motion is skipped under `prefers-reduced-motion`.
 
-## Sharing a board (R6, R44)
+## Sharing a board (R6, R45)
 
 The board's code — `medium-c28w2`, sitting with the board — is a control rather than a label.
 Clicking it sends a link that rebuilds that exact grid, which is the whole of sharing a puzzle:
 there is no second mechanism, because the code already names the board completely.
 
-**Where the device has a share sheet, the link goes into it (R44).** `navigator.share` is the
+**Where the device has a share sheet, the link goes into it (R45).** `navigator.share` is the
 same API on iOS Safari and on Android Chrome, and it opens the platform's own sheet, so sending
 a board by iMessage, WhatsApp or mail is one gesture rather than a copy, a switch and a paste.
 It is feature-detected and nothing else — no user-agent sniffing, no gate on touch — because
@@ -199,7 +223,7 @@ want to play the board with another person. It began buried in the help dialog, 
 paragraph — which is to say it was as good as unfindable, and the first thing asked for after
 the game worked was a way in that was not. The code opens on _Share this board_ and _Start a
 match_, and in a match on _Share the invite_ and _Leave the match_ — the two sending items
-saying _Copy link_ and _Copy the invite link_ on a device with no share sheet (R44). Starting
+saying _Copy link_ and _Copy the invite link_ on a device with no share sheet (R45). Starting
 one sends the invite in the same gesture, because sending it is the next thing anybody wants.
 
 The URL is the controller's business, so the room lives in `useRoom` rather than in the view
@@ -286,7 +310,7 @@ A match keeps its grid out of sight until the second player joins, and there is 
 board to draw while it does (see _The wait for the other player_ in [gameplay.md](gameplay.md)).
 **What the waiting player gets instead** is the invite link, big and selectable, with the button
 that sends it beside it — **Share** where there is a sheet to share into and **Copy** where
-there is not (R44). That screen is exactly where somebody needs it, since sending the link is
+there is not (R45). That screen is exactly where somebody needs it, since sending the link is
 the only thing that ends the wait. Under it is the way out: _Play this board on your own_ drops
 the room
 through `useRoom.leave` and hands them the grid that was dealt, so a player nobody turns up for is

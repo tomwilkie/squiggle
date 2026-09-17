@@ -163,6 +163,33 @@ test.describe('tracing', () => {
     await page.waitForTimeout(600);
     expect(await game.flashed()).toBe(0);
   });
+
+  test('flashes a word already found amber, not red', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const word = puzzle.required[0];
+
+    await game.type(word);
+    // Let the find's own flash go out, so what is on screen is the second try.
+    await page.waitForTimeout(600);
+    await game.type(word);
+
+    await expect(game.note).toContainText('Already found');
+    expect(await game.flashedAs('known')).toBe(word.length);
+    expect(await game.flashedAs('miss')).toBe(0);
+  });
+
+  test('keeps red for a word the player got wrong', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const tooShort = puzzle.required[0].slice(0, 3);
+
+    await game.type(tooShort);
+
+    await expect(game.note).toContainText('Too short');
+    expect(await game.flashedAs('miss')).toBe(tooShort.length);
+    expect(await game.flashedAs('known')).toBe(0);
+  });
 });
 
 test.describe('turning the board', () => {
@@ -412,7 +439,7 @@ interface SharedPayload {
 }
 
 /**
- * A browser with a share sheet (R44). Playwright's Chromium has no
+ * A browser with a share sheet (R45). Playwright's Chromium has no
  * `navigator.share`, which is what makes the clipboard fallback the default
  * here, so the sheet is stubbed — and whatever went into it is left on the
  * window to read back.
@@ -463,7 +490,7 @@ test.describe('sharing and saving', () => {
     const game = new GamePage(page);
     await game.open('medium', SEED);
 
-    // The label says what pressing it does (R44).
+    // The label says what pressing it does (R45).
     await page.click('#share-button');
     await expect(page.locator('#share-link')).toContainText('Share this board');
     await page.click('#share-link');
@@ -489,7 +516,7 @@ test.describe('sharing and saving', () => {
     expect(await sharedPayloads(page)).toHaveLength(1);
 
     /* Dismissing is an answer rather than a failure: it must not fall through
-       to the clipboard, and it must say nothing (R44). */
+       to the clipboard, and it must say nothing (R45). */
     await expect(page.locator('#share-url')).toBeHidden();
     expect(await page.locator('#toast').allTextContents()).not.toContain('Link copied');
   });

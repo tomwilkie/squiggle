@@ -5,7 +5,7 @@ interface Props {
   readonly status: MatchStatus;
   /** The invite link, which is the whole point of this screen. */
   readonly url: string;
-  /** Whether this browser has a share sheet, so the button can say so (R44). */
+  /** Whether this browser has a share sheet, so the button can say so (R45). */
   readonly sharing: boolean;
   readonly onSend: () => void;
   readonly onLeave: () => void;
