@@ -109,17 +109,6 @@ export function lastGrid(): GridRef | null {
   return code ? parseGridCode(code) : null;
 }
 
-/** The most recent grid of a difficulty that is still worth going back to. */
-export function unfinishedGrid(difficultyId: string): GridRef | null {
-  for (const code of recentCodes()) {
-    const ref = parseGridCode(code);
-    if (ref?.difficultyId !== difficultyId) continue;
-    const snapshot = loadGrid(ref);
-    if (snapshot?.found.length && !snapshot.gaveUp) return ref;
-  }
-  return null;
-}
-
 export function lastDifficulty(): string | null {
   return read(DIFFICULTY);
 }

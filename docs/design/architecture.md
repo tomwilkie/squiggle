@@ -48,8 +48,9 @@ is why all of it is unit-testable in milliseconds without a browser.
 **Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which grid
 is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typing, the
 reveal animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what keeps the
-lapse of a pause current, R40), `useToast`, `useTheme` (R17) and `useDefinition`
-(R18, which is where the lazy import of the glosses lives), `useMatch`, `useHash`, `useRoom`
+lapse of a pause current, R40), `useToast`, `useMenu` (the dropdowns, R47), `useTheme` (R17)
+and `useDefinition` (R18, which is where the lazy import of the glosses lives), `useMatch`,
+`useHash`, `useRoom`
 (R30, R32) and `useOpponentTrace` (R42), plus plain modules for storage, the clipboard and the
 platform's share sheet (R45, in `clipboard.ts` beside the copying it falls back to),
 `matchSocket` — a plain class, so reconnecting and asking only for what was missed are testable
@@ -151,8 +152,8 @@ A link opened in a tab that already has the game running arrives as a fragment c
 page load, so `hashchange` switches grids.
 
 Progress is saved **per grid code**, twelve most recent, rather than in one slot — opening
-someone else's grid must not throw your own away. Picking a difficulty resumes the last
-unfinished grid there; _New grid_ always deals a fresh one. Published as an Artifact, the page
+someone else's grid must not throw your own away. Every level in the _New game_ menu deals a
+fresh grid (R47); a saved one comes back by its code. Published as an Artifact, the page
 also hands the runtime a snapshot so a grid in progress survives a republish.
 
 A saved game is only ever written against the grid it was built from, and `useGame` holds the
@@ -247,9 +248,9 @@ the deployed Worker does not set it.
 
 ### The hidden board, and the held clock (R41)
 
-**The new grid comes off the existing path.** `useGame.newGrid` is what the _New grid_ button
-already calls; it returns the code it moved to, so `startMatch` can hang the room on that
-board in the same gesture — `rooms.start(game.newGrid())`. Minting a seed a second way in
+**The new grid comes off the existing path.** `useGame.newGrid` is what every level in the
+_New game_ menu already calls (R47); it returns the code it moved to, so `startMatch` can hang
+the room on that board in the same gesture — `rooms.start(game.newGrid())`. Minting a seed a second way in
 `useRoom` would have been the obvious mistake, and would have put half of _Sharing and
 persistence_ in two places.
 

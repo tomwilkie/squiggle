@@ -121,7 +121,7 @@ export function App() {
   /* A match starts on a grid neither player has seen: carrying on with the
      board player one has been staring at for ten minutes is a head start
      nobody agreed to (R36). The new code comes back from the same "new grid"
-     path the New grid button takes, and the room is hung on that.
+     path the New game menu takes, and the room is hung on that.
 
      Starting a match sends the invite too, because sending it is the next
      thing anybody wants. The fragment comes back from `start` rather than
@@ -202,9 +202,8 @@ export function App() {
       <Controls
         difficulty={game.difficulty}
         theme={theme}
-        onChoose={game.chooseDifficulty}
-        onNewGrid={() => {
-          game.newGrid();
+        onNewGame={(id) => {
+          game.newGrid(id);
         }}
         onHelp={() => {
           setHelpOpen(true);

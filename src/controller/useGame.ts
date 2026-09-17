@@ -18,7 +18,7 @@ import type { MatchController } from './useMatch';
 import { HELP_TIERS } from '../model/help';
 import { generate } from '../model/generator';
 import type { Cell, Difficulty, DifficultyId } from '../model/types';
-import { lastDifficulty, lastGrid, loadGrid, saveGrid, unfinishedGrid } from './storage';
+import { lastDifficulty, lastGrid, loadGrid, saveGrid } from './storage';
 
 /**
  * The state and the grid it belongs to, held together. Keeping them apart is
@@ -48,11 +48,11 @@ export interface GameController {
   readonly difficulty: Difficulty;
   readonly code: string;
   /**
-   * Moves to a fresh grid, and returns its code: starting a match needs to
-   * name the new board in the same gesture that mints it (R36).
+   * Moves to a fresh grid, at the difficulty asked for or the one being
+   * played, and returns its code: starting a match needs to name the new
+   * board in the same gesture that mints it (R36).
    */
   newGrid: (difficultyId?: DifficultyId) => string;
-  chooseDifficulty: (difficultyId: DifficultyId) => void;
   playRef: (ref: GridRef) => void;
   submit: (word: string, cells: readonly Cell[]) => void;
   hint: () => void;
@@ -248,14 +248,6 @@ export function useGame(
     [changeGrid, ref.difficultyId],
   );
 
-  /** Picking a difficulty picks up the last unfinished grid you had there. */
-  const chooseDifficulty = useCallback(
-    (difficultyId: DifficultyId) => {
-      changeGrid(unfinishedGrid(difficultyId) ?? { difficultyId, seed: randomSeed() });
-    },
-    [changeGrid],
-  );
-
   const reveal = useCallback((): string | null => {
     if (!state) return null;
     // Nothing is revealed into a pause either (R36).
@@ -285,7 +277,6 @@ export function useGame(
     difficulty: difficultyById(ref.difficultyId),
     code,
     newGrid,
-    chooseDifficulty,
     playRef: changeGrid,
     submit,
     hint: useCallback(() => {

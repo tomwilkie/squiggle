@@ -112,6 +112,16 @@ export class GamePage {
     return Number(minutes) * 60 + Number(seconds);
   }
 
+  /**
+   * Deals a grid from the New game menu, at the level named — the ticked one
+   * included, which is how you ask for another grid at the level you are on
+   * (R47).
+   */
+  async newGame(difficultyId: DifficultyId): Promise<void> {
+    await this.page.click('#new-grid');
+    await this.page.click(`[data-diff="${difficultyId}"]`);
+  }
+
   /** Waits for a different grid to take over from the one on screen. */
   async waitForNewCode(previous: string): Promise<string> {
     const code = this.page.locator('#stat-code');
