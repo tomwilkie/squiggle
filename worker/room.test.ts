@@ -7,7 +7,7 @@ import { UNAIDED } from '../src/model/wire';
 import type { MatchEvent, Pause, ServerMessage } from '../src/model/wire';
 
 /* Two minutes is the grace a pause really gets before either player may lift
-   it (R36); a suite cannot wait that out, so the relay takes it from the
+   it (R40); a suite cannot wait that out, so the relay takes it from the
    environment and this is the only place that sets it. */
 const GRACE_MS = 1500;
 
@@ -294,7 +294,7 @@ describe('the endpoint itself', () => {
   });
 });
 
-describe('pausing (R36)', () => {
+describe('pausing (R40)', () => {
   it('hides the board for both of them, and says whose pause it is', async () => {
     const room = nextRoom();
     const tom = await join(room, 'tom');

@@ -28,7 +28,7 @@ import {
 
 export interface Env {
   readonly ROOMS: DurableObjectNamespace;
-  /** Only the tests set this: two minutes is too long to wait for (R36). */
+  /** Only the tests set this: two minutes is too long to wait for (R40). */
   readonly PAUSE_GRACE_MS?: string;
 }
 
@@ -39,7 +39,7 @@ const PAUSE_KEY = 'pause';
 
 /**
  * A pause as the room holds it: who, and when it started by the relay's own
- * clock. It is *not* in the event log (R36). The log is an append-only record
+ * clock. It is *not* in the event log (R40). The log is an append-only record
  * of who found what, replayed to work out the score; a pause is current state
  * that comes and goes, and putting it in the log would mean a rejoining
  * player replayed every pause of the match to find out whether one is on.
@@ -64,7 +64,7 @@ export class Room implements DurableObject {
     // Sockets hibernate, so in-memory state is gone by the next message and
     // has to be rebuilt from storage on every wake, not just on first use.
     // The pause is in there with the rest of it, or a room that dozed off
-    // while paused would wake up playing (R36).
+    // while paused would wake up playing (R40).
     void ctx.blockConcurrencyWhile(async () => {
       const stored = await ctx.storage.list<MatchEvent>({ prefix: EVENT_PREFIX });
       this.log = [...stored.values()].sort((a, b) => a.seq - b.seq);
@@ -74,7 +74,7 @@ export class Room implements DurableObject {
     });
   }
 
-  /** How long a pause is its pauser's alone (R36). The tests shorten it. */
+  /** How long a pause is its pauser's alone (R40). The tests shorten it. */
   private get graceMs(): number {
     const configured = Number(this.env.PAUSE_GRACE_MS);
     return Number.isFinite(configured) && configured >= 0 ? configured : PAUSE_GRACE_MS;
@@ -123,7 +123,7 @@ export class Room implements DurableObject {
       players: this.players,
       events: this.log.filter((event) => event.seq > from),
       // A player who dropped mid-pause comes back to a paused board, and to
-      // the same pause: whose it is, and how long it has run (R36).
+      // the same pause: whose it is, and how long it has run (R40).
       pause: this.pauseState(Date.now()),
     });
     this.broadcast({ type: 'players', players: this.players }, pair[1]);
@@ -153,7 +153,7 @@ export class Room implements DurableObject {
     // Nothing is found while the board is hidden. The relay refuses the claim
     // rather than trusting either screen to have stopped taking input: a
     // client that kept sending would otherwise bank words behind a pause it
-    // called itself (R36). The claimer is told the pause, not ignored.
+    // called itself (R40). The claimer is told the pause, not ignored.
     if (this.paused) {
       send(ws, { type: 'pause', pause: this.pauseState(Date.now()) });
       return;
@@ -182,7 +182,7 @@ export class Room implements DurableObject {
   }
 
   /**
-   * Pause and resume, decided here and nowhere else (R36).
+   * Pause and resume, decided here and nowhere else (R40).
    *
    * Two players pressing pause inside a round trip is the same problem as two
    * claiming one word, and has the same answer: the object is single-threaded,

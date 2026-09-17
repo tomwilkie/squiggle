@@ -22,7 +22,7 @@ export class GamePage {
 
   /**
    * The puzzle a fragment names. Starting a match deals a board the spec did
-   * not choose (R36), so the only way to know what is on it is to read the
+   * not choose (R41), so the only way to know what is on it is to read the
    * code back out of the URL and build it the way the page did.
    */
   static puzzleForHash(hash: string): Puzzle {

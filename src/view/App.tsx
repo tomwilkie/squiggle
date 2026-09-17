@@ -73,7 +73,7 @@ export function App() {
   const flash = useFlash(state?.feedback ?? null);
   /* Their finds play themselves out on your board, the way your own swipe
      looks — never your own words back at you, and never the backlog a
-     reconnect is handed (R36). */
+     reconnect is handed (R42). */
   const rival = useOpponentTrace({
     puzzle,
     events: match.events,
@@ -135,7 +135,7 @@ export function App() {
 
   /* A match starts on a grid neither player has seen: carrying on with the
      board player one has been staring at for ten minutes is a head start
-     nobody agreed to (R36). The new code comes back from the same "new grid"
+     nobody agreed to (R41). The new code comes back from the same "new grid"
      path the New game menu takes, and the room is hung on that.
 
      Starting a match sends the invite too, because sending it is the next

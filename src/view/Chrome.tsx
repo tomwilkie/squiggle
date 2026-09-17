@@ -310,7 +310,7 @@ interface ActionsProps {
   readonly canHint: boolean;
   readonly canReveal: boolean;
   readonly over: boolean;
-  /** In a match there is a Pause; on your own there is nothing to pause (R36). */
+  /** In a match there is a Pause; on your own there is nothing to pause (R40). */
   readonly canPause: boolean;
   readonly onTurn: (direction: 1 | -1) => void;
   readonly onHint: () => void;
@@ -333,7 +333,7 @@ export function Actions({
   return (
     <div className={styles.actions}>
       {/* One button, not a pair: turning back is rare enough to be worth a
-          modifier rather than a second target to aim at (R37). */}
+          modifier rather than a second target to aim at (R39). */}
       <button
         type="button"
         id="turn-button"
@@ -387,7 +387,7 @@ interface PausePanelProps {
 }
 
 /**
- * What stands where the board was while a match is paused (R36).
+ * What stands where the board was while a match is paused (R40).
  *
  * The board is not covered over, it is *gone*: this is rendered in its place,
  * so there are no letters in the page for either player to read out of

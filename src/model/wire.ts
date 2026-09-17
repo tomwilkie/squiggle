@@ -45,7 +45,7 @@ export interface MatchEvent extends Claim {
 }
 
 /**
- * A pause, as the relay tells it (R36).
+ * A pause, as the relay tells it (R40).
  *
  * It carries *durations*, never timestamps: the two players' wall clocks are
  * their own and the relay's is a third, so "this pause has run 4200ms" is
@@ -72,7 +72,7 @@ export type ServerMessage =
       readonly you: PlayerId;
       readonly players: readonly PlayerId[];
       readonly events: readonly MatchEvent[];
-      /** So a player who drops mid-pause comes back paused (R36). */
+      /** So a player who drops mid-pause comes back paused (R40). */
       readonly pause: Pause | null;
     }
   | { readonly type: 'events'; readonly events: readonly MatchEvent[] }
@@ -93,7 +93,7 @@ export const MAX_PLAYER_ID = 64;
 export const ROOM_FULL = 4001;
 
 /**
- * How long a pause belongs to the player who pressed it (R36). After this it
+ * How long a pause belongs to the player who pressed it (R40). After this it
  * lapses: either player may lift it, so an abandoned pause cannot hold a
  * match for ever. The relay decides, and says so in every `Pause` it sends,
  * so both screens light the button at the same moment.

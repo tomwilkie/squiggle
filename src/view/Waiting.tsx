@@ -12,7 +12,7 @@ interface Props {
 }
 
 /**
- * What the player who started a match sees until the other one arrives (R36).
+ * What the player who started a match sees until the other one arrives (R41).
  *
  * The board is not rendered behind this — there is nothing to cover, and
  * nothing to read out of the DOM. What there is instead is the link, because

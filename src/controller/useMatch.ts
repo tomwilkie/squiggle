@@ -21,7 +21,7 @@ export interface MatchController {
   readonly active: boolean;
   /**
    * In a match, and the room does not have both players yet: the board is
-   * hidden and its clock is stopped until it does (R36).
+   * hidden and its clock is stopped until it does (R41).
    */
   readonly waiting: boolean;
   readonly status: MatchStatus;
@@ -35,7 +35,7 @@ export interface MatchController {
   claim: (claim: Claim) => void;
   /**
    * Both go to the relay and wait: it decides, and the board hides or comes
-   * back when it answers, on both screens at once (R36).
+   * back when it answers, on both screens at once (R40).
    */
   askToPause: () => void;
   askToResume: () => void;

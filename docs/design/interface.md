@@ -144,7 +144,7 @@ The README's screenshot (R29) is grid `M-c28w7` with exactly half its list found
 in that both tile counts are showing, and the progress bar is honestly half full — plus one
 bonus word and a word part-traced, so the amber path and the readout are doing something.
 Retaking it means playing to the same place: every other word off the list, so no length group
-is finished off and the empty slots stay in shot. It was retaken for R36 — the trace is the
+is finished off and the empty slots stay in shot. It was retaken for R37 — the trace is the
 thing the change is about — by playing those same sixteen words and stopping the clock shot at
 the same 0:17.
 

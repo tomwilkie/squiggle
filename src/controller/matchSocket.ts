@@ -26,7 +26,7 @@ export type MatchStatus =
   | 'closed';
 
 /**
- * A pause, in this device's terms (R36).
+ * A pause, in this device's terms (R40).
  *
  * The relay talks in durations because the three clocks involved do not
  * agree; the moment one of them arrives it is turned into a local timestamp,
@@ -104,7 +104,7 @@ export class MatchSocket {
   }
 
   /**
-   * Asked for, never assumed (R36). A pause hides the board for both players,
+   * Asked for, never assumed (R40). A pause hides the board for both players,
    * so it starts when the relay says it has started and not a moment before —
    * the same rule as a claim, for the same reason.
    */

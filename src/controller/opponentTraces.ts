@@ -1,5 +1,5 @@
 /**
- * The clock that walks the other player's word across your board (R36).
+ * The clock that walks the other player's word across your board (R42).
  *
  * A plain class rather than a hook, for the same reason `matchSocket.ts` is
  * one: an animation queue is a little machine with a timer in it, and a

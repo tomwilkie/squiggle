@@ -17,7 +17,7 @@ test('two players race the same board', async ({ browser }) => {
 
   // Started the way a player starts one, rather than by a hand-built URL.
   const url = await startMatch(tom);
-  // Which board it is was decided by the page, not by this spec (R36).
+  // Which board it is was decided by the page, not by this spec (R41).
   const puzzle = GamePage.puzzleForHash(url);
 
   await beth.goto(`/${url}`);
@@ -70,7 +70,7 @@ test('two players race the same board', async ({ browser }) => {
   }
 
   /* A reload is not a new player: the room keeps a seat for whoever has one,
-     so coming back lands on the board rather than back on the wait (R36). */
+     so coming back lands on the board rather than back on the wait (R41). */
   await tom.reload();
   await new GamePage(tom).ready();
   await expect(tom.locator('#match-waiting')).toHaveCount(0);

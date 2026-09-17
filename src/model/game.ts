@@ -59,7 +59,7 @@ export interface GameState {
   /** When the clock was last started, or null if it is stopped. */
   readonly runningSince: number | null;
   /**
-   * When the match was paused, or null when play is running (R36). The clock
+   * When the match was paused, or null when play is running (R40). The clock
    * reads to this moment rather than to now, so paused time counts against
    * neither player, and nothing that changes the game is accepted while it is
    * set.
@@ -391,7 +391,7 @@ export function foundCount(state: GameState): number {
 export function elapsedSeconds(state: GameState, now: number): number {
   if (state.runningSince === null) return state.elapsed;
   // A pause freezes the face where it stood: the reading is taken at the
-  // moment the pause began, so the wait costs neither player (R36). A
+  // moment the pause began, so the wait costs neither player (R40). A
   // countdown freezes it the same way, at the moment it runs out — which is
   // where the clock starts from, so the face holds still through it (R49).
   const at =

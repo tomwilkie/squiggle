@@ -323,7 +323,7 @@
   }
 }
 
-/* Stands where the board was while a match is paused (R36). Roughly a board's
+/* Stands where the board was while a match is paused (R40). Roughly a board's
    height, so lifting the pause does not throw the page about. */
 .paused {
   display: grid;

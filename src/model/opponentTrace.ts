@@ -1,5 +1,5 @@
 /**
- * The other player's words, played out on your board (R36).
+ * The other player's words, played out on your board (R42).
  *
  * A find crosses the wire as an index (see `wire.ts`), so the screen it lands
  * on knows the word, and knows a route through the grid that spells it: both

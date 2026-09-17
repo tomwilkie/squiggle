@@ -570,7 +570,7 @@ test.describe('sharing and saving', () => {
 
     /* A match deals a board of its own rather than carrying on with the one
        being studied, and keeps it hidden until the other player arrives — so
-       there is no grid on screen here, only the link to send (R36). This
+       there is no grid on screen here, only the link to send (R41). This
        project has no relay beside it, so the wait is a permanent one. */
     await page.click('#share-button');
     await page.click('#start-match');

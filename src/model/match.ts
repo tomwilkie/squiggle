@@ -32,7 +32,7 @@ export interface MatchState {
 export const emptyMatch: MatchState = { seq: 0, owners: new Map(), aids: new Map() };
 
 /**
- * Whether the board is open to both players yet (R36).
+ * Whether the board is open to both players yet (R41).
  *
  * A match starts on a grid neither player has seen, and it stays hidden — and
  * its clock stopped — until the room has both of them, so whoever sent the
