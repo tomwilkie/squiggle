@@ -41,7 +41,7 @@ export function DevMenu({ canUndo, inMatch, onUndo, onClose }: Props) {
             ? 'Undoes the last word, reveal, turn or give-up.'
             : 'Nothing to step back to yet.'}
       </p>
-      <p className={styles.note}>Ctrl+Alt+D closes this.</p>
+      <p className={styles.note}>Close shuts this.</p>
     </div>
   );
 }
