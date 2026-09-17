@@ -163,6 +163,33 @@ test.describe('tracing', () => {
     await page.waitForTimeout(600);
     expect(await game.flashed()).toBe(0);
   });
+
+  test('flashes a word already found amber, not red', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const word = puzzle.required[0];
+
+    await game.type(word);
+    // Let the find's own flash go out, so what is on screen is the second try.
+    await page.waitForTimeout(600);
+    await game.type(word);
+
+    await expect(game.note).toContainText('Already found');
+    expect(await game.flashedAs('known')).toBe(word.length);
+    expect(await game.flashedAs('miss')).toBe(0);
+  });
+
+  test('keeps red for a word the player got wrong', async ({ page }) => {
+    const game = new GamePage(page);
+    const puzzle = await game.open('medium', SEED);
+    const tooShort = puzzle.required[0].slice(0, 3);
+
+    await game.type(tooShort);
+
+    await expect(game.note).toContainText('Too short');
+    expect(await game.flashedAs('miss')).toBe(tooShort.length);
+    expect(await game.flashedAs('known')).toBe(0);
+  });
 });
 
 test.describe('turning the board', () => {

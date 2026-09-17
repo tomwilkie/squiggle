@@ -14,6 +14,7 @@ import { useToast } from '../controller/useToast';
 import { canHint, foundCount, help, revealableWords, tileInfo } from '../model/game';
 import { applyEvents, emptyMatch, scoreboard } from '../model/match';
 import { formatGridCode, formatRoomCode, parseGridCode, type GridRef } from '../model/code';
+import { verdictOf } from '../model/verdict';
 import { Scoreboard } from './Scoreboard';
 import { Board } from './Board';
 import {
@@ -28,7 +29,7 @@ import {
 } from './Chrome';
 import { HelpDialog } from './HelpDialog';
 import { Waiting } from './Waiting';
-import { IDLE_NOTE, OUTCOME_MESSAGES } from './messages';
+import { IDLE_NOTE, OUTCOME_NOTES } from './messages';
 import { WordPanel } from './WordPanel';
 import styles from './App.module.css';
 
@@ -127,8 +128,11 @@ export function App() {
     }
     const feedback = state?.feedback;
     if (feedback) {
-      const message = OUTCOME_MESSAGES[feedback.outcome];
-      return { word: feedback.word, note: message.note, tone: message.tone };
+      return {
+        word: feedback.word,
+        note: OUTCOME_NOTES[feedback.outcome],
+        tone: verdictOf(feedback.outcome),
+      };
     }
     return { word: '', note: IDLE_NOTE, tone: null };
   }

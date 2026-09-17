@@ -27,6 +27,7 @@ interface live here — see [DESIGN.md](../../DESIGN.md) for the other three tab
 | R38 | The letters must turn in step with the squares, rather than snapping upright after the squares have stopped           | F24    |
 | R39 | One turn button, turning clockwise, with shift-click for the other way                                                | F24    |
 | R42 | A word the other player finds plays itself out across your board, almost as if you had swiped it in yourself          | F27    |
+| R44 | Red is for a word you got wrong; a word already found flashes amber instead                                           | F30    |
 
 ## Input
 
@@ -74,11 +75,34 @@ within a degree of upright while the stage passes 45°.
 ## Presentation
 
 Newsreader for the wordmark over an Archivo UI on cool newsprint. Navy is for anything you
-operate, so green, orange and violet stay meaningful: green found, violet bonus, amber the
-live trace. The other player's word playing itself out across the board is grey and dashed
-rather than a sixth hue (R42) — see _Their word playing itself out_. Both themes are defined
-token-first, covering all three viewer states (explicit light, explicit dark, and the unstamped
-system default).
+operate, so the other hues stay meaningful: green found, violet bonus, amber both the live
+trace and a word that does not count, red a word you got wrong. The other player's word
+playing itself out across the board is grey and dashed rather than a hue of their own (R42) —
+see _Their word playing itself out_. Both themes are defined token-first, covering all three
+viewer states (explicit light, explicit dark, and the unstamped system default).
+
+**Amber is for a word that does not count; red is for a word you got wrong (R44).** Every
+outcome that did not score flashed the tiles red, which put a word you had already found, a
+word the other player reached first, and a word too rare for the list in the colour of a
+mistake. Three of the eight outcomes are the player getting it wrong — too short, not on the
+grid, not a word — and those keep the red. The other three are real words that score nothing,
+and they flash amber. One classification decides both the tiles and the readout: `verdictOf`
+in the model calls an outcome found, bonus, known or wrong, the tiles collapse found and bonus
+into the one green, and the readout colours its word by the same verdict. The readout used to
+carry a `dupe` tone of its own, over those same three outcomes but printed grey, which is two
+classifications of one thing waiting to drift apart. A unit test pins all eight outcomes to
+their verdict and to the flash that follows from it, and the tiles carry the kind as
+`data-flash` for two browser specs: a word already found flashes amber, and a word too short
+to play flashes red.
+
+**The warning amber is a token of its own.** `--warn` is `#b4690e` in the light theme and
+`#d5832a` in the dark, deeper than the `--trace` amber rather than the same value. The flash
+lands as the trace clears, over the squares the trace was drawn on, so a verdict in the trace's
+own colour reads as a swipe still running rather than an answer. Deeper also puts it between
+the trace and the red in lightness, which is what tells the three apart. Measured against what
+each has to carry: the tile letters on a flashed tile at 4.2:1 in the light theme and 6.5:1 in
+the dark; the flashed tile against an unlit one at 4.1:1 and 5.6:1; and the readout's word,
+20px and up and bold, against the page at 3.6:1 and 6.3:1.
 
 The toggle (R17) cycles through those same three states — follows your device, light, dark —
 rather than flipping between two, so "let the machine decide" stays reachable. It stamps

@@ -95,6 +95,11 @@ export class GamePage {
     return this.page.locator('[data-flash]').count();
   }
 
+  /** Tiles flashing one particular verdict: a hit, a known word, or a miss. */
+  async flashedAs(kind: 'hit' | 'known' | 'miss'): Promise<number> {
+    return this.page.locator(`[data-flash="${kind}"]`).count();
+  }
+
   async foundCount(): Promise<number> {
     const text = (await this.found.textContent()) ?? '0/0';
     return Number(text.split('/')[0]);
