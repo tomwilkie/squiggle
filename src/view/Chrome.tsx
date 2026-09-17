@@ -329,7 +329,7 @@ export function Actions({
   return (
     <div className={styles.actions}>
       {/* One button, not a pair: turning back is rare enough to be worth a
-          modifier rather than a second target to aim at (UX-14). */}
+          modifier rather than a second target to aim at (UX-3). */}
       <button
         type="button"
         id="turn-button"

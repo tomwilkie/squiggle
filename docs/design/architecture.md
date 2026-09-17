@@ -12,12 +12,22 @@ onwards for the rounds of feedback that followed. Only the requirements about st
 live here, numbered `ARCH-1` upwards — see [DESIGN.md](../../DESIGN.md) for the other three tables
 and for how the numbering works.
 
-| #      | Requirement                                                                                                            | Source |
-| ------ | ---------------------------------------------------------------------------------------------------------------------- | ------ |
-| ARCH-1 | One self-contained page that can be opened straight from disk                                                          | Brief  |
-| ARCH-2 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout | F6     |
-| ARCH-3 | A hidden developer menu that steps the game back a turn, so a bug can be screenshotted rather than described           | F37    |
-| ARCH-4 | A way into that menu on a device with no keyboard, since a bug on a phone is the one worth screenshotting              | F38    |
+| #      | Requirement                                                                                                                               | Source     |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| ARCH-1 | One self-contained page that opens straight from disk and plays through with no network; a match (PLAY-16) is the one mode that needs one | Brief, F17 |
+| ARCH-2 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout                    | F6         |
+| ARCH-3 | A hidden developer menu that steps the game back a turn, so a bug can be screenshotted rather than described                              | F37        |
+| ARCH-4 | A way into that menu on a device with no keyboard, since a bug on a phone is the one worth screenshotting                                 | F38        |
+
+**ARCH-1 was narrowed when the match arrived (F17), and the row says so.** The opening ask was a
+page with no network and no backend, and the game on your own is still that page: the dictionary,
+the definitions and the generator all ship in the bundle, and `npm run build:single` writes the
+lot as one file. Two devices agreeing on who found a word first cannot be done without something
+between them, so a match is the one mode that opens a socket — to the relay under _The match
+relay_ — and no room on the fragment means no socket at all. The row used to read as the opening
+ask, with the narrowing carried as a footnote in _Two players, one board_ in
+[gameplay.md](gameplay.md); a requirement its own prose has to contradict is two requirements, so
+the row was rewritten to the one that holds (see _Requirements_ in [DESIGN.md](../../DESIGN.md)).
 
 ## Structure (ARCH-2)
 
@@ -148,8 +158,8 @@ _Sharing a board_ in [interface.md](interface.md)), a new grid starting clean (P
 grid starts clean_ in [gameplay.md](gameplay.md)), and a clock that never reads backwards (UX-11,
 see _Presentation_ in [interface.md](interface.md)).
 
-Every grid has a code — `medium-c28w2` — that is difficulty plus seed in base 36. Clicking it
-sends a link (`…#medium-c28w2`): into the device's own share sheet where there is one (UX-17,
+Every grid has a code — `medium-c28w2` — that is difficulty plus seed in base 36. **Share**
+sends a link to it (`…#medium-c28w2`): into the device's own share sheet where there is one (UX-17,
 see _Sharing a board_ in [interface.md](interface.md)), and otherwise to the clipboard; where
 the clipboard is blocked, as it is in a sandboxed frame, it falls back to `execCommand` and
 then to a selectable field in the help dialog. That dialog also takes a bare code, because a

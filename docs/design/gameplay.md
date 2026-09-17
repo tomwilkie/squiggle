@@ -29,14 +29,14 @@ the numbering works.
 | PLAY-14 | Hard and Expert boards hold longer words                                                                                                                        | F11                                                 |
 | PLAY-15 | A new grid starts clean: the clock back to zero, and nothing carried over from the grid before it                                                               | F13                                                 |
 | PLAY-16 | Two players race the same board live, each on their own device, the first to find a word taking it                                                              | F17                                                 |
-| PLAY-17 | Words score by length, and a hint halves a word while a reveal voids it — but no word counts twice, whatever its length                                         | F17, F20                                            |
+| PLAY-17 | Words score by length, and a word _Reveal a word_ hands over is worth nothing — but no word counts twice, whatever its length                                   | F17, F20, F37                                       |
 | PLAY-18 | The start counts on the tiles sum to the number of words left to find, not more                                                                                 | F22                                                 |
 | PLAY-19 | A match can be paused: it hides the grid for both players, and only the player who paused it can start it again                                                 | F25                                                 |
 | PLAY-20 | Starting a match deals a new grid, hidden from both players until the second one joins, so neither gets a head start                                            | F26                                                 |
 | PLAY-21 | Words found after the list starts showing the openings are worth half, so waiting for the clues and then taking the long words cannot pay                       | F29                                                 |
 | PLAY-22 | A match counts itself in before the board appears, when it starts and when a pause lifts                                                                        | F34                                                 |
 | PLAY-23 | **Reveal a word** hands over one word a grid and no more                                                                                                        | F37                                                 |
-| PLAY-24 | Get rid of the hint: the help a player gets is the tiers the board unlocks on its own, and the one word _Reveal a word_ hands over                              | F37                                                 |
+| PLAY-24 | Get rid of the hint: the tiers (PLAY-5–PLAY-7) and _Reveal a word_ (PLAY-4) are the whole of the help                                                           | F37                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -331,10 +331,11 @@ re-derive than to write down. All of it is built to them.
   halves of that are a head start. So _Start a match_ mints a fresh grid down the same
   path the _New game_ menu takes, hangs the room on that, and shows the waiting screen
   instead of the board until the room has two players.
-- **This narrows ARCH-1.** "No network at runtime" cannot hold for a mode whose entire point is
-  two devices agreeing, so it narrows to single-player: the game still opens from disk and
-  still plays through with no network, and multiplayer is the one mode that needs one. That is
-  a deliberate narrowing rather than a dropped requirement.
+- **A match is the one mode that needs a network.** "No network at runtime" cannot hold for a
+  mode whose entire point is two devices agreeing, so the game on your own still opens from disk
+  and plays through with no network, and a match is the exception. ARCH-1 says so in its own
+  row — see _Requirements_ in [architecture.md](architecture.md) — rather than being contradicted
+  from here.
 
 ### Pausing (PLAY-19)
 
@@ -456,6 +457,7 @@ _Scoring_ (F20).
 
 **There is no hint any more either** (PLAY-24). A per-letter hint was one of the things met along
 the way rather than asked for, so it has no row of its own to retire; _Help you ask for_ says why
-it went. What it does retire is half of PLAY-17, which asked that a hint halve a word as well as a
-reveal voiding one — that half no longer applies, and the row stands as the record of what was
-asked for.
+it went. PLAY-17 used to ask that a hint halve a word as well as a reveal voiding one; that half
+went with the hint, and the row was rewritten to the rule that holds, with F37 beside its sources
+(see _Requirements_ in [DESIGN.md](../../DESIGN.md)). _Scoring_ keeps the account of what the hint
+cost while it was there.
