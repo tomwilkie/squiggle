@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => {
        * today's measured numbers rounded down to whole percent, so `npm test`
        * — and therefore CI, which runs it — fails the moment coverage drops.
        * They are raised as coverage improves and never lowered to turn a red
-       * build green; see _Testing_ in DESIGN.md.
+       * build green; see _Coverage_ in docs/design/workflow.md.
        */
       coverage: {
         provider: 'v8',

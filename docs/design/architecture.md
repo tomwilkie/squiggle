@@ -1,0 +1,282 @@
+# Systems and code structure
+
+How the game is put together: the layers, what generates a grid, what is persisted, and the
+relay two players share. The rules it all serves are in [gameplay.md](gameplay.md), what it looks
+like is in [interface.md](interface.md), and how it is built, tested and shipped is in
+[workflow.md](workflow.md).
+
+## Requirements
+
+Each requirement is tagged with where it came from: **Brief** for the opening ask, and
+**F1** onwards for the rounds of feedback that followed. Only the requirements about structure
+and systems live here — see [DESIGN.md](../../DESIGN.md) for the other three tables.
+
+| #   | Requirement                                                                                                            | Source |
+| --- | ---------------------------------------------------------------------------------------------------------------------- | ------ |
+| R1  | One self-contained page that can be opened straight from disk                                                          | Brief  |
+| R13 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout | F6     |
+
+## Structure (R13)
+
+Where everything lives:
+
+```
+src/model/               the game itself: plain TypeScript, no React and no DOM
+src/controller/          React hooks binding the model to the browser
+src/view/                presentational components and their CSS modules
+src/data/words.ts        the dictionary, generated from SCOWL
+src/data/definitions.ts  the glosses, generated from WordNet
+worker/                  the match relay: a Worker of its own, with its own config
+e2e/                     Playwright specs, run against a production build
+scripts/                 the word-list and definition builds, the single-file bundler, and
+                         the two helpers the deploy job needs
+wrangler.jsonc           the Worker that serves the built site and the relay
+docs/screenshot.png      the board mid-game, for the README
+```
+
+**Model.** The dictionary, grid generator, solver, and the game itself as a pure reducer over
+an immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`,
+`slotFor`) for everything the screen needs. `scoring.ts` is another such selector: `scoreGame`
+reads a `GameState` and adds no state of its own (R31). `match.ts` is the same idea over a
+match: a fold from an event log to owners and scores. `opponentTrace.ts` is a third: a fold
+from the same log to the queue of their words waiting to play themselves out, plus the step
+that walks one across the grid (R42). `wire.ts` is what travels, and imports
+nothing at all — see _The match relay_ for why that matters. Actions carry their own `now`, so even the clock
+is pure. Nothing here imports React or touches the DOM, and an ESLint rule enforces that, which
+is why all of it is unit-testable in milliseconds without a browser.
+
+**Controller.** React hooks for the parts that are about _this_ runtime: `useGame` (which grid
+is loaded, persistence, the URL, announcements), `useEntry` (pointer tracing, typing, the
+reveal animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what keeps the
+lapse of a pause current, R40), `useToast`, `useTheme` (R17) and `useDefinition`
+(R18, which is where the lazy import of the glosses lives), `useMatch`, `useHash`, `useRoom`
+(R30, R32) and `useOpponentTrace` (R42), plus plain modules for storage, the clipboard,
+`matchSocket` — a plain class, so reconnecting and asking only for what was missed are testable
+without a browser — and `opponentTraces`, the clock behind R42, a plain class for the same
+reason and read through `useSyncExternalStore`. The pointer maths in `hitTest.ts` is pure and separately tested — the rule that
+makes diagonals work (R5) is a unit test, not only a browser test.
+
+**View.** Components that take props and render, with CSS modules and a token file carrying
+both themes. No game logic: the closest it comes is choosing which copy goes with an outcome.
+
+A few details worth naming:
+
+- **State is derived, not synchronised.** No hook copies model state into its own state and
+  reconciles it in an effect. The flash is computed from the last feedback, the clock from
+  `useSyncExternalStore` over the wall clock, the turn animation from the difference between
+  the turn being shown and the turn asked for, and a half-entered word is tied to the grid it
+  belongs to so a new grid invalidates it for free. Whether a match is still waiting for its
+  second player is derived the same way, from the relay's own roster rather than from a flag a
+  hook sets when somebody arrives (R41). The same rule is why the loaded game and
+  the grid it came from are one value rather than two kept in step (see _Sharing and
+  persistence_), and why the other player's word playing itself out (R42) lives in a plain
+  class read through `useSyncExternalStore` rather than in a hook's state: an animation in
+  flight is an external source, not model state copied into a component. The react-hooks lint
+  rules said as much about the first cut of it, which did copy.
+- **Tiles carry `data-` attributes for their state** (`data-lit`, `data-flash`, `data-spent`,
+  `data-starts`, `data-uses`, `data-rival`), and the svg the joining line is drawn in carries
+  `data-trace`, with a `data-line` of `own` or `rival` on each of the two polylines inside it. CSS module class names are hashed, so tests need something
+  stable to hold, and the counts have to be attributes anyway to be drawn by `::before` and
+  `::after` without landing in the tile's text content. The same reasoning puts `data-status` on
+  the scoreboard, and `data-paused` on the play area with `data-paused-by` and `data-can-resume`
+  on the pause panel (R40) — a paused board has no tiles to hold on to.
+- **The word data is a generated TypeScript module**, not JSON. Every toolchain in the project
+  imports it without a loader, and the words arrive as four string literals rather than as
+  122,235 object keys.
+- **`elapsedSeconds` clamps its delta at zero (R34).** `useElapsed` floors the wall clock to
+  whole seconds so `useSyncExternalStore` has a stable snapshot, but `runningSince` keeps
+  millisecond precision from `Date.now()`, so a grid started mid-second could see the floored
+  clock read up to a second behind it — a new grid briefly showed `-1:-1` before this was
+  clamped. `formatClock` also clamps, belt-and-braces, since `Math.floor` and `%` both keep the
+  sign of a negative dividend.
+
+## Generation
+
+Given a difficulty and a seed:
+
+1. **Blank out** squares at random, rejecting any arrangement that splits the letters into
+   more than one connected blob.
+2. **Lay an anchor word** along a self-avoiding walk. Its length comes from the difficulty —
+   6–7 letters on Easy up to 12–14 on Expert (R21) — so every grid has something long running
+   through it, and how long is the lever rather than a function of the grid's size. Candidates
+   outside that range are passed over, up to 120 draws. The walk itself is bounded (20,000
+   steps) because a word that does not fit sends the search exponential.
+3. **Fill** the rest from the letter frequencies of common words.
+4. **Solve**: index the dictionary by which letters each word needs, keep only the words this
+   grid could possibly spell, and walk that trie over the board, collecting every traceable
+   word with the path that spells it. Each traceable word then falls into one of the three
+   kinds: on the list up to the ceiling, a bonus if the dictionary does not have it at all,
+   and otherwise too rare to list.
+5. **Repair**: any square that no listed word passes through gets a new letter — leaning
+   vowel when its neighbours are consonants and the other way round — and the grid is solved
+   again. Squares carrying the anchor are left alone. Up to 25 rounds.
+6. **Accept** only when nothing is stranded, the word count is inside the band, and the
+   longest word on the list is at least as long as the anchor was asked to be — an anchor whose
+   own spelling is too rare to list would leave a board with nothing long to find. Otherwise
+   start over, up to 60 times.
+7. **Detail pass**: solve the accepted grid once more, this time collecting _every_ route
+   each word has (see _Help that arrives on its own_ in [gameplay.md](gameplay.md)).
+
+Invariants a generated grid guarantees, all asserted by the tests: every listed word is
+really traceable; every live square is in at least one listed word; the three kinds of word
+never overlap; no listed word is above the ceiling, so nothing a player is asked for is one of
+the rare ones (R19); the longest listed word is as long as the difficulty promised (R21); the
+word count is inside the band (R20); and the same seed rebuilds the same grid.
+
+Cost: around 3 ms for a 3×3, 8 ms for a 4×4, 22 ms for a 5×5 and 70 ms for a 6×6. Building the
+trie dominates, so tries are cached by letter-set — a repair usually does not change which
+letters are on the board.
+
+Generation runs on the main thread behind a "building a grid" state, not in a worker. A worker
+would need its own copy of the dictionary — the main thread has to keep one anyway to tell
+"not a word" from "not on this grid" — and a megabyte twice over costs more than the 150 ms it
+would save on the hardest grid.
+
+## Sharing and persistence
+
+This is the machinery under three rules that are stated elsewhere: sharing a board (R6, see
+_Sharing a board_ in [interface.md](interface.md)), a new grid starting clean (R23, see _A new
+grid starts clean_ in [gameplay.md](gameplay.md)), and a clock that never reads backwards (R34,
+see _Presentation_ in [interface.md](interface.md)).
+
+Every grid has a code — `medium-c28w2` — that is difficulty plus seed in base 36. Clicking it
+copies a link (`…#medium-c28w2`); where the clipboard is blocked, as it is in a sandboxed
+frame, it falls back to `execCommand` and then to a selectable field in the help dialog. That
+dialog also takes a bare code, because a link cannot always carry a fragment into an embedded
+context.
+
+A link opened in a tab that already has the game running arrives as a fragment change, not a
+page load, so `hashchange` switches grids.
+
+Progress is saved **per grid code**, twelve most recent, rather than in one slot — opening
+someone else's grid must not throw your own away. Picking a difficulty resumes the last
+unfinished grid there; _New grid_ always deals a fresh one. Published as an Artifact, the page
+also hands the runtime a snapshot so a grid in progress survives a republish.
+
+A saved game is only ever written against the grid it was built from, and `useGame` holds the
+two together in one reducer value for that reason (R23). They used to be apart — the grid being
+played in one piece of state, the game in another — and moving to a new grid set the first a
+render before the second: the save ran with the new code and the old game, filing the outgoing
+clock, hints and _gave up_ under the incoming grid, which then loaded them straight back. The
+symptom reported was that the clock did not restart; the same write also carried a finished
+grid's endcard onto a fresh one, and quietly overwrote a shared grid's progress with your own
+when a link was opened in a tab already playing. The clock itself was never at fault.
+
+## The match relay (R30)
+
+The rules a match plays by are in _Two players, one board_ in [gameplay.md](gameplay.md); what
+follows is how they are carried between two devices.
+
+### How it is built
+
+`src/model/wire.ts` is what travels, and it **imports nothing**. That is the rule that keeps
+the relay small: it holds the claim, event and pause shapes, the guards that check a message
+before it is believed, and the bounds. A client may say `claim`, `pause` or `resume`; the relay
+answers with `welcome`, `events`, `players` or `pause` (R40). Pulling the dictionary in to talk to the relay would have put
+a megabyte of word list in the Worker, so `Aid` is defined here and `scoring.ts` takes it from
+here rather than the other way round. Nothing else goes in it either, so the deployed Worker
+stays a few kilobytes.
+
+`worker/index.ts` is the Durable Object, one per room, keyed by grid code and room code. It
+appends a claim only if that word is unclaimed, and hands a losing claimer **the event that
+beat them** — which is what tells their screen the word is gone _and whose it is_, in one
+message, rather than a bare refusal. Sockets are hibernated, so the in-memory log is rebuilt
+from storage on every wake rather than only at first use; events are stored a key each, so the
+log has no size ceiling to keep an eye on. A player who drops keeps their seat: rejoining is
+not joining, which is how a round survives a locked phone, and a reconnect closes the socket
+it replaces. A third player is turned away.
+
+`src/model/match.ts` is the fold over that log, and everything the game wants to know comes
+out of it: who owns what, both scores, whether the board is cleared. Two rules in it are worth
+naming. **A gap stops the fold** rather than being skipped: a hole would silently lose whoever
+owned the words inside it, and the score and the emptied slots would both be quietly wrong —
+so the caller sees the sequence fall short and asks again from there. And **an index this grid does not have still advances the sequence**, because
+refusing to would wedge the fold on one bad event for ever.
+
+A match scores each player on what they took and nothing else, so a scoreboard total is the
+sum of that player's finds — there is no longest-word bonus for either of them to hold
+(F20, see _Scoring_ in [gameplay.md](gameplay.md)). `findValue` is shared with the solo scorer
+so a match and a single game cannot drift on what a find is worth, and a test asserts they
+agree.
+
+Getting the Durable Object cleanly also meant moving the host off Cloudflare Pages, since a
+Durable Object class cannot be defined inside Pages Functions and staying would have meant two
+deploys for one app. That move is **done** — it went in on its own, with no behaviour in it,
+and _Deploying_ in [workflow.md](workflow.md) describes where the site lives.
+
+### The pause, and how it travels (R40)
+
+What a pause does to a match, and who may lift one, is in _Pausing_ in
+[gameplay.md](gameplay.md). This is how the two screens and the relay come to agree on it.
+
+**The relay decides, not the screen.** A press sends `pause` and hides nothing until the relay
+answers, the same rule as a claim and for the same reason: two players pressing inside a round
+trip is the same problem as two claiming one word, and the Durable Object is the one thing that
+can settle it. The first press in wins; the second is a no-op on a room already paused, and its
+sender is told whose pause it is. **Claims are refused while paused**, by the relay rather than
+by the screen — a client that kept sending would otherwise bank words behind a pause it called
+itself.
+
+**The pause is room state, not an event.** It is stored under its own key rather than appended
+to the log: the log is an append-only record of who found what, replayed to work out the score,
+while a pause comes and goes, and putting it in there would mean a rejoining player replayed
+every pause of the match to discover whether one is on. It is persisted beside `players`, and
+rebuilt in the same `blockConcurrencyWhile` on every wake — sockets hibernate, and a room that
+dozed off paused has to wake up paused. A player who drops mid-pause comes back paused, from
+their `welcome`, and is still barred from resuming if it was not theirs.
+
+**What crosses the wire is a duration, never a timestamp.** Three clocks are involved — two
+players and the relay — and none of them agree. A `Pause` carries `forMs`, how long it has run
+at the moment of sending, which each side turns into a local time by counting back from its own
+`Date.now()`. A timestamp would have been wrong on arrival by whatever the two clocks differ
+by, which on a phone left un-synced is minutes.
+
+**The clock stops where it stood.** `GameState` gains `pausedSince`, and `elapsedSeconds` reads
+to that moment rather than to now, so the wait costs neither player. Resuming pushes
+`runningSince` forward by exactly the length of the pause rather than banking whole seconds, so
+ten pauses do not shave ten seconds off; and never past `now`, which is what a player rejoining
+mid-pause needs, since the pause began before their own clock did and the shift would otherwise
+land in the future and stall them. R34 still holds: the delta is clamped at zero.
+`useElapsed` stops ticking altogether while paused — there is nothing to tick for.
+
+The grace an abandoned pause lapses after is the one thing the relay takes from its environment
+(`PAUSE_GRACE_MS`), because a test suite cannot wait two minutes out; nothing else reads it and
+the deployed Worker does not set it.
+
+### The hidden board, and the held clock (R41)
+
+**The new grid comes off the existing path.** `useGame.newGrid` is what the _New grid_ button
+already calls; it returns the code it moved to, so `startMatch` can hang the room on that
+board in the same gesture — `rooms.start(game.newGrid())`. Minting a seed a second way in
+`useRoom` would have been the obvious mistake, and would have put half of _Sharing and
+persistence_ in two places.
+
+**`matchOpen` is the whole of the reveal rule**, and it lives in the model with the rest of the
+match: `players.length >= MAX_PLAYERS || events.length > 0`. The relay keeps a seat for good —
+rejoining is not joining — so its roster only ever grows, which is what makes this survive a
+locked phone and a reload: every later `welcome` still names both players, and nobody is sent
+back to the waiting screen mid-match. The event log is the second way in, for the case where
+the roster is not to hand but words have plainly been claimed on this board. `useMatch` derives
+`waiting` from it, and the App derives everything else from `waiting`: no hook holds a "have
+they arrived yet" flag of its own. What this costs is a beat: a page that has been
+reloaded knows nothing about the roster until the relay's `welcome` lands, so it shows
+_Connecting…_ on the waiting screen for that round trip before the board comes back. Guessing
+otherwise would mean showing the letters to somebody the relay has not yet said is in a match,
+which is the thing this is for.
+
+**The clock is held, not restarted.** A match whose timer had been running while one player
+stared at a hidden board is wrong for both of them, so the reducer takes a `clock` action —
+running or not, with its own `now` like every other action — and `useGame` asks for `running:
+!match.waiting`. It is idempotent on purpose: the effect says what it wants every render rather
+than tracking what it last said, and pausing banks what has run instead of losing it. A
+finished grid's clock is left alone, because that is the time it took. This is the same
+`elapsed`/`runningSince` pair R34 clamps, and the clamp is what keeps a clock started
+mid-second from reading `-1:-1` (see _Structure_).
+
+## Not built
+
+The relay accepts a socket from any origin, since a room code is the only thing guarding it,
+which is proportionate for a game two people play against each other and would not be for
+anything else. No routing library: one screen, and the grid code lives in the fragment. No
+state-management library either — a reducer in the model and a handful of hooks around it is
+the whole of it.

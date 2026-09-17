@@ -10,8 +10,9 @@ difficulties, grids generated on demand rather than drawn from a puzzle bank.
 them, a word part-traced in amber across the letters, and the counts each tile has picked up
 along the way.](docs/screenshot.png)
 
-Built as a React + TypeScript single-page app. See [DESIGN.md](DESIGN.md) for the
-requirements this was built to and the decisions behind it.
+Built as a React + TypeScript single-page app. See [DESIGN.md](DESIGN.md), and the four
+documents it indexes in [docs/design/](docs/design/), for the requirements this was built to
+and the decisions behind it.
 
 ```sh
 npm install
@@ -50,12 +51,12 @@ though it still clears its slot.
 Click any word you have found to see what it means and where it was on the grid — definitions
 ship with the game, so they work with no network at all.
 
-## Playing against someone
+## Two players, one board
 
-Two of you, two devices, one board. Click the board's code above the grid and choose **Start a
+Two of you, two devices, one board. Click the board's code and choose **Start a
 match** — the invite link is copied for you. Send it to the other player: it carries the board
 and the room together, so joining is opening it. The same menu copies a plain link to the board
-if you only want to share the puzzle, and offers a way out of a match once you are in one.
+if you only want to share the puzzle, and offers a way out of a match after you are in one.
 
 A match deals a **new** grid, not the one you have been staring at, and keeps it hidden until
 the other player joins — the clock only starts then, so neither of you gets a head start. While
@@ -85,6 +86,9 @@ The letters ride round with the squares and stay upright the whole time, but wor
 missing downwards start reading across. The ◐ button cycles the theme between following your
 device, light and dark.
 
+The four difficulties are a grid size, a number of blanked-out squares and the sitting they
+work out to:
+
 | Difficulty | Grid          | Words to find | Longest word |
 | ---------- | ------------- | ------------- | ------------ |
 | Easy       | 3×3           | 8–16          | 6+           |
@@ -92,12 +96,14 @@ device, light and dark.
 | Hard       | 5×5, 6 blanks | 32–50         | 10+          |
 | Expert     | 6×6, 9 blanks | 50–80         | 12+          |
 
-Grids are seeded. Click the grid code beside the board to copy a link that rebuilds that
+Grids are seeded. Click the board's code to copy a link that rebuilds that
 exact grid, and paste a bare code into the box in _How to play_ if you are handed one on its
 own. Progress is kept per grid, so wandering off to another and coming back does not throw a
 session away.
 
 ## Layout
+
+The tree, one line each:
 
 ```
 src/model/       the game itself: plain TypeScript, no React and no DOM
@@ -106,7 +112,7 @@ src/view/        presentational components and their CSS modules
 src/data/        the dictionary, generated from SCOWL
 e2e/             Playwright specs, run against a production build
 scripts/         the word-list build, and the single-file bundler
-docs/            the screenshot above
+docs/            the screenshot in this file
 ```
 
 The model is where the puzzle lives: the dictionary, the grid generator, the solver, and a
@@ -117,6 +123,8 @@ pointer and keyboard input, persistence, the URL, the clipboard, timers — and 
 renders what it is given.
 
 ## Commands
+
+Everything `package.json` offers:
 
 |                                   |                                                                 |
 | --------------------------------- | --------------------------------------------------------------- |
@@ -132,7 +140,7 @@ renders what it is given.
 `npm run test:e2e` needs browsers: `npx playwright install chromium`. The pinned Playwright
 version matches the Chromium available in the environment this was developed in.
 
-Node 24 (the current LTS) is what CI runs, and `@types/node` tracks it.
+Node 24 is what CI runs — the LTS release, not the newest — and `@types/node` tracks it.
 
 ## Deploying
 
