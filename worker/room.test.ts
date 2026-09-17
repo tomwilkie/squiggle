@@ -52,6 +52,8 @@ interface Client {
   oneMore(): Promise<ServerMessage[]>;
   claim(index: number, kind?: 'listed' | 'bonus'): void;
   say(type: 'pause' | 'resume' | 'concede'): void;
+  /** Offers a board to play next, which the relay settles (PLAY-27). */
+  rematch(code: string): void;
 }
 
 async function join(room: string, player: string, since = 0): Promise<Client> {
@@ -92,6 +94,9 @@ async function join(room: string, player: string, since = 0): Promise<Client> {
     say(type) {
       socket.send(JSON.stringify({ type }));
     },
+    rematch(code) {
+      socket.send(JSON.stringify({ type: 'rematch', code }));
+    },
   };
 }
 
@@ -128,6 +133,20 @@ const concessionIn = (inbox: readonly ServerMessage[]): Concession | null | unde
   return last;
 };
 
+/** The board the relay has settled the room's rematch on, if it has (PLAY-27). */
+const rematchIn = (inbox: readonly ServerMessage[]): string | null | undefined => {
+  let last: string | null | undefined;
+  for (const message of inbox) {
+    if (message.type === 'rematch') last = message.code;
+    if (message.type === 'welcome') last = message.rematch;
+  }
+  return last;
+};
+
+/** Every board the relay has named, so a room that changed its mind shows up. */
+const rematchesIn = (inbox: readonly ServerMessage[]): string[] =>
+  inbox.flatMap((message) => (message.type === 'rematch' ? [message.code] : []));
+
 const eventsIn = (inbox: readonly ServerMessage[]): MatchEvent[] =>
   inbox.flatMap((message) =>
     message.type === 'events' || message.type === 'welcome' ? [...message.events] : [],
@@ -144,6 +163,7 @@ describe('joining a room', () => {
       events: [],
       pause: null,
       conceded: null,
+      rematch: null,
     });
 
     const beth = await join(room, 'beth');
@@ -515,5 +535,93 @@ describe('conceding a match (PLAY-26)', () => {
     const again = await join(room, 'tom');
     await again.settle(1);
     expect(again.inbox[0]).toMatchObject({ type: 'welcome', conceded: { by: 'beth' } });
+  });
+});
+
+/**
+ * A rematch is a new board in the same room (PLAY-27), and a room is keyed by
+ * the grid code as well as the room code — so the board both players move to
+ * is the one thing the relay has to settle, and these are what say it does.
+ */
+describe('a rematch (PLAY-27)', () => {
+  it('tells both players which board to move to', async () => {
+    const { tom, beth } = await joinBoth();
+
+    tom.rematch('easy-7');
+    await tom.oneMore();
+    await beth.oneMore();
+
+    // The presser is told as well as the other player: one answer, one board.
+    expect(rematchIn(tom.inbox)).toBe('easy-7');
+    expect(rematchIn(beth.inbox)).toBe('easy-7');
+  });
+
+  it('settles two rematches inside a round trip on the first one in', async () => {
+    const { tom, beth } = await joinBoth();
+
+    tom.rematch('easy-7');
+    beth.rematch('easy-8');
+    await tom.settle(3);
+    await beth.settle(3);
+
+    const agreed = rematchIn(tom.inbox);
+    expect(agreed).toMatch(/^easy-[78]$/);
+    // Whichever won, it is the only board either of them is ever told about:
+    // a room that agreed one and then another would send the two players to
+    // different boards, since the first of them has already moved.
+    const named = new Set([...rematchesIn(tom.inbox), ...rematchesIn(beth.inbox)]);
+    expect([...named]).toEqual([agreed]);
+  });
+
+  it('sends a player who was away for it after the other one', async () => {
+    const { room, tom, beth } = await joinBoth();
+
+    beth.socket.close();
+    await wait(50);
+    tom.rematch('easy-7');
+    await tom.oneMore();
+
+    const again = await join(room, 'beth');
+    await again.settle(1);
+    expect(again.inbox[0]).toMatchObject({ type: 'welcome', rematch: 'easy-7' });
+  });
+
+  /* A conceded match is exactly the finished match a rematch is for, and a
+     conceded room answers everything else with the concession — so this is
+     the one message it still acts on (PLAY-26, PLAY-27). */
+  it('still takes one after the match has been conceded', async () => {
+    const { tom, beth } = await joinBoth();
+
+    beth.say('concede');
+    await tom.settle(2);
+    tom.rematch('easy-7');
+    await tom.oneMore();
+    await beth.oneMore();
+
+    expect(rematchIn(tom.inbox)).toBe('easy-7');
+    expect(rematchIn(beth.inbox)).toBe('easy-7');
+  });
+
+  it('refuses one while the board is hidden, and says why', async () => {
+    const { tom, beth } = await joinBoth();
+
+    beth.say('pause');
+    await tom.settle(2);
+    tom.rematch('easy-7');
+    await tom.settle(3);
+
+    // Told the pause rather than moved: a rematch would take the board out
+    // from under the player who is away from their screen (PLAY-19).
+    expect(rematchIn(tom.inbox)).toBe(null);
+    expect(pauseIn(tom.inbox)).toMatchObject({ by: 'beth' });
+  });
+
+  it('drops one that is not a grid code', async () => {
+    const { tom } = await joinBoth();
+    await tom.settle(1);
+
+    tom.rematch('../../elsewhere');
+    await wait(150);
+    expect(rematchIn(tom.inbox)).toBe(null);
   });
 });

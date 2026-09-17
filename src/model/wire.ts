@@ -88,7 +88,9 @@ export type ClientMessage =
   | { readonly type: 'pause' }
   | { readonly type: 'resume' }
   /** Giving up, which in a match concedes it (PLAY-26). */
-  | { readonly type: 'concede' };
+  | { readonly type: 'concede' }
+  /** The board a rematch would deal, offered for the relay to settle (PLAY-27). */
+  | { readonly type: 'rematch'; readonly code: string };
 
 export type ServerMessage =
   | {
@@ -100,13 +102,17 @@ export type ServerMessage =
       readonly pause: Pause | null;
       /** And a player who drops comes back to a conceded match (PLAY-26). */
       readonly conceded: Concession | null;
+      /** So a player who drops over a rematch is sent after it (PLAY-27). */
+      readonly rematch: string | null;
     }
   | { readonly type: 'events'; readonly events: readonly MatchEvent[] }
   | { readonly type: 'players'; readonly players: readonly PlayerId[] }
   /** Null is play running again: pause state, not an event, so it replaces. */
   | { readonly type: 'pause'; readonly pause: Pause | null }
   /** The match is over and whose fault it is. A concession never lifts (PLAY-26). */
-  | { readonly type: 'conceded'; readonly conceded: Concession };
+  | { readonly type: 'conceded'; readonly conceded: Concession }
+  /** The board both players move to, settled by the relay (PLAY-27). */
+  | { readonly type: 'rematch'; readonly code: string };
 
 /** Two players, which is the game this was built for. */
 export const MAX_PLAYERS = 2;
@@ -116,6 +122,8 @@ export const MAX_INDEX = 4095;
 export const MAX_MESSAGE_BYTES = 1024;
 export const MAX_EVENTS = 512;
 export const MAX_PLAYER_ID = 64;
+/** The longest grid code the room path can address (PLAY-27). */
+export const MAX_CODE = 32;
 
 /** Closed with this when a third player knocks. */
 export const ROOM_FULL = 4001;
@@ -158,12 +166,28 @@ export function isClaim(value: unknown): value is Claim {
   );
 }
 
+/**
+ * A grid code, checked by its shape alone (PLAY-27).
+ *
+ * A rematch is the one thing a client says that the relay hands on to the
+ * other player verbatim, and it ends up in an address bar, so it is checked
+ * on the way in as well as on the way out. What a difficulty is called lives
+ * in the model, which this module cannot import; the client parses the code
+ * properly before it goes anywhere near the URL.
+ */
+export function isGridCode(value: unknown): value is string {
+  return (
+    typeof value === 'string' && value.length <= MAX_CODE && /^[a-z]+-[0-9a-z]{1,8}$/i.test(value)
+  );
+}
+
 export function isClientMessage(value: unknown): value is ClientMessage {
   if (typeof value !== 'object' || value === null) return false;
   const message = value as Record<string, unknown>;
   if (message.type === 'pause' || message.type === 'resume' || message.type === 'concede') {
     return true;
   }
+  if (message.type === 'rematch') return isGridCode(message.code);
   return message.type === 'claim' && isClaim(message.claim);
 }
 

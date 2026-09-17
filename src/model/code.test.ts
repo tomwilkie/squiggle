@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatFragment,
   formatGridCode,
   formatRoomCode,
   parseGridCode,
   parseRoom,
   randomRoom,
   randomSeed,
+  rematchCode,
+  rematchTarget,
 } from './code';
 import { DIFFICULTIES } from './difficulties';
 
@@ -92,5 +95,60 @@ describe('a dealt seed', () => {
         seed,
       });
     }
+  });
+});
+
+describe('a rematch (PLAY-27)', () => {
+  it('deals the same difficulty with a new seed', () => {
+    expect(rematchCode({ difficultyId: 'hard', seed: 1234 }, 9999)).toBe(
+      formatGridCode({ difficultyId: 'hard', seed: 9999 }),
+    );
+  });
+
+  it('names a board other than the one just played, whatever the level', () => {
+    for (const difficulty of DIFFICULTIES) {
+      const ref = { difficultyId: difficulty.id, seed: randomSeed() };
+      const again = rematchCode(ref, randomSeed());
+      expect(again).not.toBe(formatGridCode(ref));
+      expect(parseGridCode(again)?.difficultyId).toBe(difficulty.id);
+    }
+  });
+
+  it('keeps the room, so the other player comes along', () => {
+    expect(rematchTarget('easy-7', 'easy-1', '7k3qz')).toBe('easy-7/7k3qz');
+    expect(parseRoom(rematchTarget('easy-7', 'easy-1', '7k3qz') ?? '')).toBe('7k3qz');
+  });
+
+  it('has no room to keep on a board played alone', () => {
+    expect(rematchTarget('easy-7', 'easy-1', null)).toBe('easy-7');
+  });
+
+  it('leaves the screen where it is when there is no rematch to follow', () => {
+    expect(rematchTarget(null, 'easy-1', '7k3qz')).toBe(null);
+  });
+
+  it('leaves it where it is when the rematch names the board already on screen', () => {
+    expect(rematchTarget('easy-1', 'easy-1', '7k3qz')).toBe(null);
+  });
+
+  /* The code arrives over a socket, so it is read rather than believed: only
+     something this build can turn into a grid reaches the address bar. */
+  it('refuses anything that is not a grid code', () => {
+    for (const nonsense of ['', 'rubbish', 'wizard-1', '../../elsewhere', 'https://example.com']) {
+      expect(rematchTarget(nonsense, 'easy-1', '7k3qz')).toBe(null);
+    }
+  });
+});
+
+describe('a fragment', () => {
+  it('carries the room where there is one, and the code alone where there is not', () => {
+    expect(formatFragment('medium-c28w2', '7k3qz')).toBe('medium-c28w2/7k3qz');
+    expect(formatFragment('medium-c28w2', null)).toBe('medium-c28w2');
+  });
+
+  it('reads back as the board and the room it was built from', () => {
+    const fragment = formatFragment(formatGridCode({ difficultyId: 'expert', seed: 42 }), 'ab12cd');
+    expect(parseGridCode(fragment)).toEqual({ difficultyId: 'expert', seed: 42 });
+    expect(parseRoom(fragment)).toBe('ab12cd');
   });
 });

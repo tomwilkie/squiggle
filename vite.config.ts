@@ -96,18 +96,18 @@ export default defineConfig(({ mode }) => {
           'src/controller/useToast.ts',
         ],
         thresholds: {
-          // Measured 2026-09-17: 90.51 / 89.84 / 88.13 / 91.11.
+          // Measured 2026-09-17: 90.65 / 90.52 / 88.39 / 91.2.
           statements: 90,
-          branches: 89,
+          branches: 90,
           functions: 88,
           lines: 91,
           // The model is the game and it is plain TypeScript, so it carries a
           // floor of its own well above the global one. Measured the same day:
-          // 98.01 / 94.84 / 100 / 99.29 — every function in the model is
+          // 98.05 / 95.48 / 100 / 99.3 — every function in the model is
           // covered, so that one is pinned at 100 rather than rounded down.
           'src/model/**': {
             statements: 98,
-            branches: 94,
+            branches: 95,
             functions: 100,
             lines: 99,
           },

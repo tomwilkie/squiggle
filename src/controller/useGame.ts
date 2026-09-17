@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { formatGridCode, parseGridCode, randomSeed, type GridRef } from '../model/code';
+import {
+  formatGridCode,
+  parseGridCode,
+  randomSeed,
+  rematchCode,
+  type GridRef,
+} from '../model/code';
 import { DEFAULT_DIFFICULTY, difficultyById, isDifficultyId } from '../model/difficulties';
 import {
   canUndo,
@@ -65,6 +71,13 @@ export interface GameController {
    * board in the same gesture that mints it (PLAY-20).
    */
   newGrid: (difficultyId?: DifficultyId) => string;
+  /**
+   * The board a rematch would deal — the same difficulty, a new seed — named
+   * rather than moved to (PLAY-27). In a match the other player has to be
+   * carried to it, so the relay settles it before either screen leaves the
+   * board it is on.
+   */
+  rematchCode: () => string;
   playRef: (ref: GridRef) => void;
   submit: (word: string, cells: readonly Cell[]) => void;
   /** Picks a word to give away and returns it, so the view can trace it out. */
@@ -307,6 +320,10 @@ export function useGame(
     [changeGrid, ref.difficultyId],
   );
 
+  /* The seed is dealt the way `newGrid` deals one, and the difficulty is the
+     one being played: a rematch is this game again rather than another one. */
+  const nextCode = useCallback(() => rematchCode(ref, randomSeed()), [ref]);
+
   const reveal = useCallback((): string | null => {
     if (!state) return null;
     // Nothing is revealed into a pause either (PLAY-19).
@@ -359,6 +376,7 @@ export function useGame(
     difficulty: difficultyById(ref.difficultyId),
     code,
     newGrid,
+    rematchCode: nextCode,
     playRef: changeGrid,
     submit,
     reveal,

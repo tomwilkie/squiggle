@@ -544,3 +544,106 @@ test('concedes the match when one of the players gives up', async ({ browser }) 
   await expect(beth.locator('#status-panel')).toContainText('Grid revealed');
   await expect(beth.locator('#countdown')).toHaveCount(0);
 });
+
+/* A rematch is a fresh board in the same room (PLAY-27), and the room is where
+   the other player is: the relay room is keyed by the grid code as well as the
+   room code, so the player who pressed nothing has to be told where the game
+   went. That is what this drives — one player presses, both land. */
+test('takes both players to the same new board', async ({ browser }) => {
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
+
+  const url = await startMatch(tomBoard);
+  const puzzle = GamePage.puzzleForHash(url);
+  const [played, room] = url.slice(1).split('/');
+
+  await beth.goto(`/${url}`);
+  await tomBoard.ready();
+  await bethBoard.ready();
+
+  // Tom takes a word, so the player about to give up is the one in the lead.
+  const word = puzzle.required[0];
+  await tomBoard.type(word);
+  await expect(beth.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([word]);
+
+  /* The button says what it costs and asks twice: the first press arms it and
+     changes nothing on either board. */
+  const giveUp = tom.locator('#giveup-button');
+  await giveUp.click();
+  await expect(giveUp).toHaveAttribute('data-arming', 'yes');
+  await expect(giveUp).toHaveText('Concede the match?');
+  await expect(tom.locator('#finish')).toHaveCount(0);
+  await expect(beth.locator('#finish')).toHaveCount(0);
+
+  await giveUp.click();
+
+  // Both boards end, and both lists open: there is nothing left to hunt.
+  for (const page of [tom, beth]) {
+    await expect(page.locator('#status-panel')).toContainText('Grid revealed');
+    await expect(page.locator('[data-slot="exposed"]')).toHaveCount(puzzle.required.length - 1);
+  }
+
+  // The win goes to whoever did not give up, though they were behind on points.
+  const [his, hers] = [tom.locator('#finish'), beth.locator('#finish')];
+  await expect(his).toHaveAttribute('data-result', 'lost');
+  await expect(his).toHaveAttribute('data-how', 'conceded');
+  await expect(hers).toHaveAttribute('data-result', 'won');
+  await expect(hers).toHaveAttribute('data-how', 'conceded');
+  await expect(his).toContainText('They win');
+  await expect(his).toContainText('You gave up');
+  await expect(hers).toContainText('You win');
+  await expect(hers).toContainText('They gave up');
+  const won = Number(await beth.locator('#tally-you').getAttribute('data-score'));
+  const lost = Number(await beth.locator('#tally-them').getAttribute('data-score'));
+  // Beth won it on the concession rather than on the points.
+  expect(won).toBeLessThan(lost);
+
+  // Neither board takes another word after it.
+  await bethBoard.type(puzzle.required[1]);
+  await expect(beth.locator('[data-slot="found"]')).toHaveCount(1);
+
+  /* And a player who comes back comes back to a match that is over, the way
+     they come back to a paused one: the relay holds the concession. */
+  await beth.reload();
+  await expect(beth.locator('#finish')).toHaveAttribute('data-result', 'won');
+  await expect(beth.locator('#status-panel')).toContainText('Grid revealed');
+  await expect(beth.locator('#countdown')).toHaveCount(0);
+  // Cleared between them, so there is a finished match to play again.
+  const words = puzzle.required;
+  for (const word of words.slice(0, -1)) await tomBoard.type(word);
+  await bethBoard.type(words[words.length - 1]);
+  for (const page of [tom, beth]) await expect(page.locator('#finish')).toBeVisible();
+
+  // Tom presses it; Beth presses nothing and comes along all the same.
+  await tom.click('#share-button');
+  await tom.click('#rematch');
+
+  /* Both screens leave the finished board, and Beth's leaves it because the
+     relay told it where the game went rather than because she pressed
+     anything. One board, not two: the same code on both. */
+  const again = await tomBoard.waitForNewCode(played);
+  expect(again).toMatch(/^easy-/);
+  expect(await bethBoard.waitForNewCode(played)).toBe(again);
+
+  // The room is kept, which is the whole of how she was carried along.
+  for (const page of [tom, beth]) {
+    await expect(page).toHaveURL(new RegExp(`#${again}/${room}$`));
+  }
+
+  for (const board of [tomBoard, bethBoard]) await board.ready(again);
+  expect(await tomBoard.boardLetters()).toBe(await bethBoard.boardLetters());
+
+  // Both seated on it, with nothing of the board they finished carried over.
+  const dealt = GamePage.puzzleFor('easy', Number.parseInt(again.split('-')[1], 36));
+  for (const board of [tomBoard, bethBoard]) {
+    await expect(board.page.locator('#status-panel')).toHaveAttribute('data-status', 'live');
+    await expect(board.page.locator('#finish')).toHaveCount(0);
+    await board.expectFound(0, dealt.required.length);
+  }
+
+  // And it plays: a word Tom takes lands on Beth's screen as his.
+  await tomBoard.type(dealt.required[0]);
+  await expect(beth.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([
+    dealt.required[0],
+  ]);
+});

@@ -10,13 +10,13 @@ import { useGame } from '../controller/useGame';
 import { useHash } from '../controller/useHash';
 import { useMatch } from '../controller/useMatch';
 import { useOpponentTrace } from '../controller/useOpponentTrace';
-import { useRoom } from '../controller/useRoom';
+import { useRematch, useRoom } from '../controller/useRoom';
 import { useTheme } from '../controller/useTheme';
 import { useToast } from '../controller/useToast';
 import { canReveal, help, revealSpent, tileInfo } from '../model/game';
 import { applyEvents, emptyMatch } from '../model/match';
 import { progress } from '../model/progress';
-import { formatGridCode, formatRoomCode, parseGridCode, type GridRef } from '../model/code';
+import { formatFragment, formatGridCode, parseGridCode, type GridRef } from '../model/code';
 import { verdictOf } from '../model/verdict';
 import { Status } from './Status';
 import { Board } from './Board';
@@ -41,7 +41,11 @@ export function App() {
   const rooms = useRoom();
   const room = rooms.room;
   const hashRef = parseGridCode(hash);
-  const match = useMatch(hashRef ? formatGridCode(hashRef) : '', room);
+  const hashCode = hashRef ? formatGridCode(hashRef) : '';
+  const match = useMatch(hashCode, room);
+  /* A rematch moves both screens onto one new board, and the relay is what
+     settles which: this is where hearing so becomes going there (PLAY-27). */
+  useRematch(hashCode, room, match.rematch);
   const game = useGame(toast.show, match);
   const theme = useTheme();
   const definition = useDefinition();
@@ -105,7 +109,10 @@ export function App() {
   const open = state ? help(state) : { starts: false, uses: false, opens: false, next: null };
 
   const readout = describeReadout();
-  const link = shareUrl(room ? formatRoomCode(game.code, room) : game.code);
+  const link = shareUrl(formatFragment(game.code, room));
+  /* Cleared, given up on, or conceded (PLAY-26): a finished board is what a
+     rematch is for, and the only time the menu offers one (UX-24). */
+  const over = state !== null && state.status !== 'playing';
 
   const matchState = useMemo(
     () => (puzzle && match.active ? applyEvents(emptyMatch, puzzle, match.events) : emptyMatch),
@@ -139,6 +146,20 @@ export function App() {
 
   function leaveMatch(): void {
     rooms.leave(game.code);
+  }
+
+  /* A rematch is this game again: the same difficulty, a new board (PLAY-27). In
+     a match the room is kept and the relay is asked, so both players are
+     carried onto the board it settles on rather than one of them being left
+     on a finished grid. On your own there is no room to keep and nobody to
+     agree with, so it is the fresh grid the New game menu deals, down the
+     same path (UX-24). */
+  function rematch(): void {
+    if (match.active) {
+      match.askForRematch(game.rematchCode());
+      return;
+    }
+    game.newGrid();
   }
 
   function describeReadout(): { word: string; note: string; tone: string | null } {
@@ -208,6 +229,7 @@ export function App() {
         theme={theme}
         inMatch={match.active}
         sharing={sharing}
+        over={over}
         onNewGame={(id) => {
           game.newGrid(id);
         }}
@@ -218,6 +240,7 @@ export function App() {
         onSendLink={() => void share(match.active ? 'invite' : 'board')}
         onStartMatch={startMatch}
         onLeaveMatch={leaveMatch}
+        onRematch={rematch}
       />
 
       <div className={styles.game}>

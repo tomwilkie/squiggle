@@ -11,6 +11,7 @@
  */
 import {
   MAX_PLAYER_ID,
+  isGridCode,
   type Claim,
   type Concession,
   type MatchEvent,
@@ -74,6 +75,13 @@ export interface MatchSnapshot {
 
   /** Null until somebody gives up, which ends the match (PLAY-26). */
   readonly conceded: ConcessionSnapshot | null;
+
+  /**
+   * The board the room has agreed to play next, or null while it is playing
+   * this one (PLAY-27). Both players are told the same code by the relay, and
+   * each moves itself onto it.
+   */
+  readonly rematch: string | null;
 }
 
 const EMPTY: MatchSnapshot = {
@@ -83,6 +91,7 @@ const EMPTY: MatchSnapshot = {
   history: 0,
   pause: null,
   conceded: null,
+  rematch: null,
 };
 
 /** Backing off rather than hammering a relay that is down. */
@@ -146,6 +155,16 @@ export class MatchSocket {
    */
   concede(): void {
     this.socket?.send(JSON.stringify({ type: 'concede' }));
+  }
+
+  /**
+   * Asked for, never assumed, for the reason a pause is not (PLAY-27). A
+   * rematch takes both players off the board they are on, so the relay is
+   * what settles which board they land on: this screen moves when the answer
+   * comes back, the same as the other one.
+   */
+  rematch(code: string): void {
+    this.socket?.send(JSON.stringify({ type: 'rematch', code }));
   }
 
   close(): void {
@@ -228,6 +247,10 @@ export class MatchSocket {
       // A welcome carries the concession too, so a player who dropped before
       // one comes back to a match that is over (PLAY-26).
       const conceded = welcome ? given(body.conceded) : this.snapshot.conceded;
+      // A welcome carries the rematch too, so a player who dropped over one
+      // is sent after the other player rather than left on a board nobody
+      // else is on (PLAY-27).
+      const rematch = welcome ? code(body.rematch) : this.snapshot.rematch;
       this.update({
         status: 'live',
         players,
@@ -235,6 +258,7 @@ export class MatchSocket {
         history,
         pause,
         conceded,
+        rematch,
       });
       return;
     }
@@ -248,6 +272,10 @@ export class MatchSocket {
     }
     if (body.type === 'conceded') {
       this.update({ conceded: given(body.conceded) });
+      return;
+    }
+    if (body.type === 'rematch') {
+      this.update({ rematch: code(body.code) });
     }
   }
 
@@ -258,6 +286,7 @@ export class MatchSocket {
       next.players === this.snapshot.players &&
       next.events === this.snapshot.events &&
       next.history === this.snapshot.history &&
+      next.rematch === this.snapshot.rematch &&
       samePause(next.pause, this.snapshot.pause) &&
       sameConcession(next.conceded, this.snapshot.conceded)
     ) {
@@ -266,6 +295,11 @@ export class MatchSocket {
     this.snapshot = next;
     for (const listener of this.listeners) listener();
   }
+}
+
+/** A grid code as the relay sent it, or null for anything that is not one. */
+function code(value: unknown): string | null {
+  return isGridCode(value) ? value : null;
 }
 
 /** A relay pause in local terms, or null for one that is not on. */

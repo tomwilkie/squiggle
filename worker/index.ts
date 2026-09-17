@@ -38,6 +38,7 @@ const EVENT_PREFIX = 'e:';
 const PLAYERS_KEY = 'players';
 const PAUSE_KEY = 'pause';
 const CONCEDED_KEY = 'conceded';
+const REMATCH_KEY = 'rematch';
 
 /**
  * A pause as the room holds it: who, and when it started by the relay's own
@@ -71,6 +72,8 @@ export class Room implements DurableObject {
   private players: PlayerId[] = [];
   private paused: Paused | null = null;
   private conceded: Conceded | null = null;
+  /** The board this room has agreed to move to, if it has (PLAY-27). */
+  private rematch: string | null = null;
   private seq = 0;
 
   constructor(
@@ -88,6 +91,7 @@ export class Room implements DurableObject {
       this.paused = (await ctx.storage.get<Paused>(PAUSE_KEY)) ?? null;
       // A match conceded before the room dozed off is still conceded (PLAY-26).
       this.conceded = (await ctx.storage.get<Conceded>(CONCEDED_KEY)) ?? null;
+      this.rematch = (await ctx.storage.get<string>(REMATCH_KEY)) ?? null;
       this.seq = this.log.at(-1)?.seq ?? 0;
     });
   }
@@ -156,6 +160,9 @@ export class Room implements DurableObject {
       // And one who dropped before a concession comes back to a match that is
       // over, rather than to a board nobody else is playing (PLAY-26).
       conceded: this.concession(),
+      // A rematch is agreed once and the room keeps saying so, which is what
+      // sends a player who was away for it after the others (PLAY-27).
+      rematch: this.rematch,
     });
     this.broadcast({ type: 'players', players: this.players }, server);
 
@@ -175,6 +182,20 @@ export class Room implements DurableObject {
 
     const player = this.ctx.getTags(ws)[0];
     if (!player) return;
+
+    /* A rematch leaves this board behind, so it is the one thing a conceded
+       room still acts on: a conceded match is over, which is exactly the
+       finished match a rematch is for, and refusing it here would leave both
+       players stranded on the board they have finished with (PLAY-27). A pause
+       stops it all the same, for the reason it stops a claim. */
+    if (parsed.type === 'rematch') {
+      if (this.paused) {
+        send(ws, { type: 'pause', pause: this.pauseState() });
+        return;
+      }
+      await this.setRematch(ws, parsed.code);
+      return;
+    }
 
     // A conceded match is over, and nothing changes it: whatever arrives, the
     // sender is told the concession rather than ignored (PLAY-26). This is ahead
@@ -278,6 +299,37 @@ export class Room implements DurableObject {
     await this.ctx.storage.put(CONCEDED_KEY, this.conceded);
     const conceded = this.concession();
     if (conceded) this.broadcast({ type: 'conceded', conceded });
+  }
+
+  /**
+   * The rematch, settled here for the reason a pause is (PLAY-27).
+   *
+   * A room is keyed by the grid code as well as the room code, so a new board
+   * is a different Durable Object and the player who pressed nothing would
+   * never hear of it. The room the two of them are already in is the one
+   * thing both sockets are on, so the code goes through it: the first one in
+   * is the board, the sender of a second is told which board won, and both
+   * screens move themselves when the broadcast lands.
+   *
+   * It is room state rather than an event, the way a pause is: the log is an
+   * append-only record of who found what on *this* board, and a board that is
+   * finished with has no more to say about it.
+   *
+   * Whether the board was really finished is the screen's to judge (UX-24).
+   * The relay knows no words, so it cannot tell a cleared grid from a fresh
+   * one; what it can settle is which of two codes the room moves to, which is
+   * the part neither client can.
+   */
+  private async setRematch(ws: WebSocket, code: string): Promise<void> {
+    if (this.rematch) {
+      send(ws, { type: 'rematch', code: this.rematch });
+      return;
+    }
+    this.rematch = code;
+    await this.ctx.storage.put(REMATCH_KEY, code);
+    // Nobody is excepted: the presser moves on the broadcast too, so one
+    // answer puts both players on the board rather than two.
+    this.broadcast({ type: 'rematch', code });
   }
 
   webSocketClose(ws: WebSocket, code: number, reason: string): void {

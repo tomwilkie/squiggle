@@ -124,6 +124,11 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
               Only whoever pressed it can start it again — unless they leave it paused for two
               minutes, after which either of you can.
             </p>
+            <p>
+              When the board is finished, the same menu offers a <b>Rematch</b>: a fresh grid at
+              this level, with both of you carried onto it, so neither of you has to send a link
+              again.
+            </p>
           </>
         ) : (
           <p>

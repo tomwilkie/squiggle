@@ -47,11 +47,14 @@ interface HeaderProps {
   readonly inMatch: boolean;
   /** Whether this browser has a share sheet, so the menu can say so (UX-17). */
   readonly sharing: boolean;
+  /** Whether the game is finished, which is when a rematch is offered (UX-24). */
+  readonly over: boolean;
   readonly onNewGame: (id: DifficultyId) => void;
   readonly onHelp: () => void;
   readonly onSendLink: () => void;
   readonly onStartMatch: () => void;
   readonly onLeaveMatch: () => void;
+  readonly onRematch: () => void;
   /**
    * Five taps on the wordmark open the developer menu, for a device with no
    * keyboard to press the chord on (ARCH-4).
@@ -74,11 +77,13 @@ export function Header({
   theme,
   inMatch,
   sharing,
+  over,
   onNewGame,
   onHelp,
   onSendLink,
   onStartMatch,
   onLeaveMatch,
+  onRematch,
   onWordmarkTap,
 }: HeaderProps) {
   return (
@@ -97,9 +102,11 @@ export function Header({
           <ShareMenu
             inMatch={inMatch}
             sharing={sharing}
+            over={over}
             onSendLink={onSendLink}
             onStartMatch={onStartMatch}
             onLeaveMatch={onLeaveMatch}
+            onRematch={onRematch}
           />
           <button type="button" className="btn" id="help-button" onClick={onHelp}>
             How to play
@@ -216,7 +223,8 @@ const SEND_LABELS = {
 } as const;
 
 /**
- * Sending the board somewhere, and playing it against somebody.
+ * Sending the board somewhere, playing it against somebody, and playing it
+ * again after it is over (UX-24).
  *
  * It used to copy a link and nothing else, which left starting a match
  * buried in the help dialog — the wrong place for the main way into the
@@ -228,15 +236,19 @@ const SEND_LABELS = {
 function ShareMenu({
   inMatch,
   sharing,
+  over,
   onSendLink,
   onStartMatch,
   onLeaveMatch,
+  onRematch,
 }: {
   readonly inMatch: boolean;
   readonly sharing: boolean;
+  readonly over: boolean;
   readonly onSendLink: () => void;
   readonly onStartMatch: () => void;
   readonly onLeaveMatch: () => void;
+  readonly onRematch: () => void;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -259,6 +271,17 @@ function ShareMenu({
 
       {menu.open && (
         <div className={styles.menu} role="menu" id="share-menu">
+          {/* First while it is there, because after a board is finished it is
+              what the menu is being opened for; and there at all only then,
+              since there is no rematching a board still being played (UX-24). */}
+          {over && (
+            <button type="button" role="menuitem" id="rematch" onClick={menu.choose(onRematch)}>
+              <b>Rematch</b>
+              <small>
+                {inMatch ? 'a new board, both of you on it' : 'a new board at this level'}
+              </small>
+            </button>
+          )}
           <button type="button" role="menuitem" id="share-link" onClick={menu.choose(onSendLink)}>
             <b>{SEND_LABELS[sharing ? 'share' : 'copy'][inMatch ? 'invite' : 'board']}</b>
             <small>

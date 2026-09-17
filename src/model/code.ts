@@ -45,3 +45,44 @@ export function randomRoom(): string {
     .padStart(6, '0')
     .slice(-6);
 }
+
+/** The fragment naming a board, with the room on the end where there is one. */
+export function formatFragment(code: string, room: string | null): string {
+  return room ? formatRoomCode(code, room) : code;
+}
+
+/**
+ * The board a rematch deals: the same difficulty, a new seed (PLAY-27).
+ *
+ * The difficulty is kept because a rematch is the game just played again, and
+ * the seed is fresh because the board just played is finished with. Nothing
+ * else of the grid it came from travels: the room a match is in rides on the
+ * fragment rather than on the code, and is added by `formatFragment`.
+ */
+export function rematchCode(ref: GridRef, seed: number): string {
+  return formatGridCode({ difficultyId: ref.difficultyId, seed });
+}
+
+/**
+ * Where a rematch the relay has settled on sends this screen, or null to leave
+ * it where it is (PLAY-27).
+ *
+ * Both players are handed the one code the relay broadcast and each works the
+ * fragment out from it, keeping the room they are already in — which is what
+ * carries the other player to the new board without anybody sending a link.
+ *
+ * The code arrives over a socket, so it is read rather than believed: anything
+ * that is not a grid code this build can build, and the board already on
+ * screen, both leave the screen where it is.
+ */
+export function rematchTarget(
+  agreed: string | null,
+  code: string,
+  room: string | null,
+): string | null {
+  if (!agreed) return null;
+  const ref = parseGridCode(agreed);
+  if (!ref) return null;
+  const target = formatGridCode(ref);
+  return target === code ? null : formatFragment(target, room);
+}
