@@ -1,7 +1,7 @@
 /* Docked to the foot of the viewport, never floated over the middle of it:
    the grid is at the top of the column on a phone and in the left column on a
    desktop, so the bottom edge is the one place clear of the trace the same
-   click draws (UX-22). */
+   click draws (UX-23). */
 .dialog {
   position: fixed;
   z-index: 30;

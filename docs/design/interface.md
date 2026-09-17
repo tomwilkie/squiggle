@@ -34,7 +34,7 @@ how the numbering works.
 | UX-19 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
 | UX-20 | The serif is the wordmark's alone; the rest of the interface is one sans-serif face                                   | F37    |
 | UX-21 | One row of chrome beside the wordmark — new game, share, how to play, theme — with no grid code and no level line     | F37    |
-| UX-22 | Clicking a word for its definition brings it up as a dialog, hand-built from HTML and CSS rather than the native one  | F37    |
+| UX-23 | Clicking a word for its definition brings it up as a dialog, hand-built from HTML and CSS rather than the native one  | F37    |
 
 ## Input
 
@@ -520,7 +520,7 @@ names are hashed and the browser specs need something stable to hold — the sam
 tiles carry their state as `data-` attributes. The countdown itself, what it is for and what it
 hides while it runs, is _Counting a match in_ in [gameplay.md](gameplay.md).
 
-## What a word means (UX-22)
+## What a word means (UX-23)
 
 Clicking a word you have found does two things at once, and they pull against each other: it
 says what the word means (PLAY-11), and it traces the word out across the grid. The definition

@@ -170,7 +170,7 @@ board can only fade as the list empties.
 ## Definitions (PLAY-11)
 
 Clicking a word you have found does two things: traces it on the board, as it always did, and
-says what it means, in a dialog placed clear of the grid (UX-22).
+says what it means, in a dialog placed clear of the grid (UX-23).
 
 The definitions ship with the game. An API would have been less work, but the page runs in
 contexts that block outbound requests entirely, and a feature that only works on some

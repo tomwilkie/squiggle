@@ -18,7 +18,7 @@ function glossOf(found: Definition | null | undefined): string {
 }
 
 /**
- * What a word means, in a dialog that keeps off the board (UX-22). The click
+ * What a word means, in a dialog that keeps off the board (UX-23). The click
  * that opens it also traces the word out across the grid, so there is no
  * backdrop and no focus trap: the definition sits beside the answer rather
  * than over it, and play carries on underneath.

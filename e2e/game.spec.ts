@@ -440,7 +440,7 @@ test.describe('definitions', () => {
     expect(await game.lit()).toBeGreaterThan(0); // traced on the board as well
 
     /* The click that opens it draws the word across the grid, so the dialog
-       must leave the grid alone (UX-22). */
+       must leave the grid alone (UX-23). */
     await page.locator('[data-cell]').first().scrollIntoViewIfNeeded();
     expect(await coversTheBoard(page)).toBe(false);
 

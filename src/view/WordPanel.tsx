@@ -79,7 +79,7 @@ export function WordPanel({ state, owners, me, definition, onShowWord }: Props) 
       )}
 
       {/* Out of the flow of the panel: it is placed against the viewport, so
-          where it sits in the markup is only where it reads (UX-22). */}
+          where it sits in the markup is only where it reads (UX-23). */}
       <DefinitionDialog definition={definition} />
     </aside>
   );
