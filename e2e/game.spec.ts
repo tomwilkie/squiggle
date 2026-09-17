@@ -363,6 +363,16 @@ test.describe('help', () => {
     expect(puzzle.required).toContain(given);
     await game.expectFound(1, puzzle.required.length);
     await expect(page.locator('#progress-label')).toContainText('1 revealed');
+
+    // One word a grid: the button spends itself, and says why rather than
+    // reading as broken (PLAY-23).
+    const reveal = page.locator('#reveal-button');
+    await expect(reveal).toBeDisabled();
+    await expect(reveal).toHaveAttribute('title', 'You have had your one reveal on this grid');
+    await reveal.click({ force: true });
+    await page.waitForTimeout(170);
+    await expect(page.locator('[data-slot="given"]')).toHaveCount(1);
+    await game.expectFound(1, puzzle.required.length);
   });
 
   test('gives a letter of the word you are closest to', async ({ page }) => {
