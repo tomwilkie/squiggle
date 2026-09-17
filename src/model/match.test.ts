@@ -11,7 +11,7 @@ import {
   type MatchEvent,
   type MatchState,
 } from './match';
-import { findValue, wordScore, type Aid } from './scoring';
+import { findValue, UNAIDED, wordScore, type Aid } from './scoring';
 import { isClientMessage } from './wire';
 import { buildPuzzle } from './testFixtures';
 
@@ -19,9 +19,13 @@ const puzzle = buildPuzzle('medium', 20260231);
 const TOM = 'tom';
 const BETH = 'beth';
 const BOTH = [TOM, BETH];
+/** A find a hint was spent on, with the list giving nothing away yet. */
+const HINTED: Aid = { asked: 'hinted', opened: false };
+/** A find made cold, but with the list already showing the openings (R44). */
+const OPENED: Aid = { asked: 'none', opened: true };
 
 let seq = 0;
-const event = (player: string, word: string, aid: Aid = 'none'): MatchEvent => {
+const event = (player: string, word: string, aid: Aid = UNAIDED): MatchEvent => {
   const claim = claimFor(puzzle, word, aid);
   if (!claim) throw new Error(`${word} is not on this grid`);
   return { ...claim, seq: ++seq, player, at: 1_700_000_000_000 + seq };
@@ -35,7 +39,7 @@ describe('what crosses the wire', () => {
   it('sends an index the other side can look back up', () => {
     reset();
     for (const word of [...puzzle.required, ...puzzle.bonus]) {
-      const claim = claimFor(puzzle, word, 'none');
+      const claim = claimFor(puzzle, word, UNAIDED);
       if (!claim) throw new Error(`no claim for ${word}`);
       expect(wordAt(puzzle, claim.kind, claim.index)).toBe(word);
     }
@@ -48,7 +52,7 @@ describe('what crosses the wire', () => {
   });
 
   it('has nothing to send for a word this grid does not hold', () => {
-    expect(claimFor(puzzle, 'zzzz', 'none')).toBeNull();
+    expect(claimFor(puzzle, 'zzzz', UNAIDED)).toBeNull();
   });
 
   it('reads nothing back from an index off the end', () => {
@@ -119,7 +123,7 @@ describe('folding the log', () => {
     const bad: MatchEvent = {
       kind: 'listed',
       index: 9999,
-      aid: 'none',
+      aid: UNAIDED,
       seq: 1,
       player: TOM,
       at: 0,
@@ -148,17 +152,42 @@ describe('the scoreboard', () => {
     const state = log(event(TOM, 'excels'), event(TOM, 'clive'));
     const [tom] = scoreboard(puzzle, state, [TOM]);
     expect(tom.total).toBe(
-      findValue('listed', 'excels', 'none') + findValue('bonus', 'clive', 'none'),
+      findValue('listed', 'excels', UNAIDED) + findValue('bonus', 'clive', UNAIDED),
     );
   });
 
   it('charges the player who took the help, not the other one', () => {
     reset();
-    const state = log(event(TOM, 'exclusive', 'hinted'), event(BETH, 'excels'));
+    const state = log(event(TOM, 'exclusive', HINTED), event(BETH, 'excels'));
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
 
     expect(tom.total).toBe(Math.ceil(wordScore(9) / 2));
     expect(beth.total).toBe(wordScore(6));
+  });
+
+  it('halves a find the openings had already helped, whoever made it (R44)', () => {
+    reset();
+    const state = log(event(TOM, 'exclusive', OPENED), event(BETH, 'seclusive'));
+    const [tom, beth] = scoreboard(puzzle, state, BOTH);
+
+    expect(tom.total).toBe(Math.ceil(wordScore(9) / 2));
+    expect(beth.total).toBe(wordScore(9));
+  });
+
+  it('quarters a word hinted and taken after the openings showed (R44)', () => {
+    reset();
+    const aid: Aid = { asked: 'hinted', opened: true };
+    const [tom] = scoreboard(puzzle, log(event(TOM, 'exclusive', aid)), [TOM]);
+    expect(tom.total).toBe(Math.ceil(wordScore(9) / 4));
+  });
+
+  /* Both boards have moved on by the time anybody looks at the score, so what
+     the list was showing has to come off the log rather than off the board. */
+  it('keeps the whole stamp on the log, for both sides to score from', () => {
+    reset();
+    const state = log(event(TOM, 'exclusive', OPENED));
+    expect(state.aids.get('exclusive')).toEqual(OPENED);
+    expect(scoreboard(puzzle, applyEvents(emptyMatch, puzzle, []), BOTH)[0].total).toBe(0);
   });
 
   it('counts bonus words apart from the list', () => {
@@ -192,16 +221,16 @@ describe('nothing counts twice (F20)', () => {
       event(TOM, 'exclusive'),
       event(TOM, 'aces'),
       event(TOM, 'clive'),
-      event(BETH, 'excels', 'hinted'),
+      event(BETH, 'excels', HINTED),
     );
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
 
     expect(tom.total).toBe(
-      findValue('listed', 'exclusive', 'none') +
-        findValue('listed', 'aces', 'none') +
-        findValue('bonus', 'clive', 'none'),
+      findValue('listed', 'exclusive', UNAIDED) +
+        findValue('listed', 'aces', UNAIDED) +
+        findValue('bonus', 'clive', UNAIDED),
     );
-    expect(beth.total).toBe(findValue('listed', 'excels', 'hinted'));
+    expect(beth.total).toBe(findValue('listed', 'excels', HINTED));
   });
 
   it('leaves two players who tie on length level with each other', () => {

@@ -6,6 +6,7 @@ import {
   isClientMessage,
   isPlayerId,
   roomPath,
+  UNAIDED,
   type Claim,
 } from './wire';
 
@@ -15,7 +16,7 @@ import {
  * they are checked here rather than only through a live Worker.
  */
 
-const claim: Claim = { kind: 'listed', index: 3, aid: 'none' };
+const claim: Claim = { kind: 'listed', index: 3, aid: UNAIDED };
 
 describe('a player id', () => {
   it('takes the letters, digits and dashes an id is made of', () => {
@@ -40,7 +41,10 @@ describe('a claim', () => {
   it('is an index and the help it was found with, never a word', () => {
     expect(isClaim(claim)).toBe(true);
     expect(isClaim({ ...claim, kind: 'bonus' })).toBe(true);
-    for (const aid of ['none', 'hinted', 'given']) expect(isClaim({ ...claim, aid })).toBe(true);
+    for (const asked of ['none', 'hinted', 'given']) {
+      expect(isClaim({ ...claim, aid: { asked, opened: false } })).toBe(true);
+      expect(isClaim({ ...claim, aid: { asked, opened: true } })).toBe(true);
+    }
   });
 
   it('takes an index anywhere inside the bound, and nothing outside it', () => {
@@ -56,8 +60,12 @@ describe('a claim', () => {
   it('refuses a kind or an aid the game does not have', () => {
     expect(isClaim({ ...claim, kind: 'unlisted' })).toBe(false);
     expect(isClaim({ ...claim, kind: 4 })).toBe(false);
-    expect(isClaim({ ...claim, aid: 'revealed' })).toBe(false);
+    expect(isClaim({ ...claim, aid: { asked: 'revealed', opened: false } })).toBe(false);
     expect(isClaim({ ...claim, aid: null })).toBe(false);
+    // The openings are half the aid, and a claim without them is not one.
+    expect(isClaim({ ...claim, aid: 'none' })).toBe(false);
+    expect(isClaim({ ...claim, aid: { asked: 'none' } })).toBe(false);
+    expect(isClaim({ ...claim, aid: { asked: 'none', opened: 'yes' } })).toBe(false);
   });
 
   it('refuses anything that is not a claim-shaped object', () => {

@@ -47,8 +47,10 @@ faded away entirely. **Hint** gives one more letter of the word you are closest 
 
 Finish a grid — or give up on one — and it totals up what you scored. Longer words are worth
 disproportionately more (a nine is worth eight fours) and a bonus word is worth a flat 2. Help
-costs: a word you took a hint on is worth half, and a word the game revealed is worth nothing,
-though it still clears its slot.
+costs: a word found after the list starts showing the openings is worth half, a word you took a
+hint on is worth half again, and a word the game revealed is worth nothing, though it still
+clears its slot. So hanging back until the clues arrive and then taking the long words does not
+pay.
 
 Click any word you have found to see what it means and where it was on the grid — definitions
 ship with the game, so they work with no network at all.

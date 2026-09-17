@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { claimFor, type MatchEvent } from '../model/match';
+import { UNAIDED } from '../model/scoring';
 import { buildPuzzle } from '../model/testFixtures';
 import { OpponentTraces } from './opponentTraces';
 
@@ -10,7 +11,7 @@ const words = puzzle.required;
 
 let seq = 0;
 const event = (player: string, word: string): MatchEvent => {
-  const claim = claimFor(puzzle, word, 'none');
+  const claim = claimFor(puzzle, word, UNAIDED);
   if (!claim) throw new Error(`${word} is not on this grid`);
   return { ...claim, seq: ++seq, player, at: 1_700_000_000_000 + seq };
 };

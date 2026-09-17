@@ -13,7 +13,7 @@ import {
   type GameState,
 } from '../model/game';
 import { claimFor, wordAt } from '../model/match';
-import { aidFor } from '../model/scoring';
+import { aidNow } from '../model/scoring';
 import type { MatchController } from './useMatch';
 import { HELP_TIERS } from '../model/help';
 import { generate } from '../model/generator';
@@ -226,7 +226,7 @@ export function useGame(
       if (current && match.active && current.status === 'playing') {
         const outcome = classify(current, word);
         if (outcome === 'found' || outcome === 'bonus') {
-          const claim = claimFor(current.puzzle, word, aidFor(current, word));
+          const claim = claimFor(current.puzzle, word, aidNow(current, word));
           if (claim) {
             traced.current.set(word, cells);
             match.claim(claim);
@@ -269,7 +269,7 @@ export function useGame(
     // In a match even a given word goes through the relay, or the other
     // player would never see the slot close.
     if (match.active) {
-      const claim = claimFor(state.puzzle, word, 'given');
+      const claim = claimFor(state.puzzle, word, { asked: 'given', opened: help(state).opens });
       if (claim) {
         match.claim(claim);
         return word;

@@ -9,7 +9,7 @@
  */
 import type { Puzzle } from './types';
 import { findValue } from './scoring';
-import { MAX_PLAYERS } from './wire';
+import { MAX_PLAYERS, UNAIDED } from './wire';
 import type { Aid, Claim, MatchEvent, PlayerId, WordKind } from './wire';
 
 export type { Aid, Claim, MatchEvent, PlayerId, WordKind };
@@ -22,7 +22,9 @@ export interface MatchState {
   /**
    * Word to what help it was found with. It has to come off the log rather
    * than out of local state, because half of it is the *other* player's help
-   * and this side never sees their hints.
+   * and this side never sees their hints — and because what the openings were
+   * showing is a fact about the moment the word went in (R44), which neither
+   * side can reconstruct from a board that has moved on.
    */
   readonly aids: ReadonlyMap<string, Aid>;
 }
@@ -139,7 +141,7 @@ function taken(puzzle: Puzzle, state: MatchState): Taken[] {
     for (const word of wordsOf(puzzle, kind)) {
       const player = state.owners.get(word);
       if (player !== undefined) {
-        found.push({ word, kind, aid: state.aids.get(word) ?? 'none', player });
+        found.push({ word, kind, aid: state.aids.get(word) ?? UNAIDED, player });
       }
     }
   }

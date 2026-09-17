@@ -12,7 +12,13 @@ export interface HelpTier {
 export const HELP_TIERS: readonly HelpTier[] = [
   { key: 'starts', at: 1 / 3, note: 'the board shows how many words start on each letter' },
   { key: 'uses', at: 1 / 2, note: 'the board shows how many words run through each letter' },
-  { key: 'opens', at: 2 / 3, note: 'the list shows how each remaining word opens' },
+  {
+    key: 'opens',
+    at: 2 / 3,
+    // The halving comes with the tier, so the warning comes with the note it
+    // is announced by and counted down to (R44).
+    note: 'the list shows how each remaining word opens — and finds are worth half from then on',
+  },
 ];
 
 export interface HelpState extends Record<HelpTierKey, boolean> {

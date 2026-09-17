@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join as joinPath } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { unstable_dev, type Unstable_DevWorker } from 'wrangler';
+import { UNAIDED } from '../src/model/wire';
 import type { MatchEvent, Pause, ServerMessage } from '../src/model/wire';
 
 /* Two minutes is the grace a pause really gets before either player may lift
@@ -78,7 +79,7 @@ async function join(room: string, player: string, since = 0): Promise<Client> {
       return inbox;
     },
     claim(index, kind = 'listed') {
-      socket.send(JSON.stringify({ type: 'claim', claim: { kind, index, aid: 'none' } }));
+      socket.send(JSON.stringify({ type: 'claim', claim: { kind, index, aid: UNAIDED } }));
     },
     say(type) {
       socket.send(JSON.stringify({ type }));
@@ -246,11 +247,15 @@ describe('rubbish from a client', () => {
     for (const junk of [
       'not json at all',
       JSON.stringify({ type: 'claim' }),
-      JSON.stringify({ type: 'claim', claim: { kind: 'other', index: 1, aid: 'none' } }),
-      JSON.stringify({ type: 'claim', claim: { kind: 'listed', index: -1, aid: 'none' } }),
-      JSON.stringify({ type: 'claim', claim: { kind: 'listed', index: 1.5, aid: 'none' } }),
-      JSON.stringify({ type: 'claim', claim: { kind: 'listed', index: 99999, aid: 'none' } }),
+      JSON.stringify({ type: 'claim', claim: { kind: 'other', index: 1, aid: UNAIDED } }),
+      JSON.stringify({ type: 'claim', claim: { kind: 'listed', index: -1, aid: UNAIDED } }),
+      JSON.stringify({ type: 'claim', claim: { kind: 'listed', index: 1.5, aid: UNAIDED } }),
+      JSON.stringify({ type: 'claim', claim: { kind: 'listed', index: 99999, aid: UNAIDED } }),
       JSON.stringify({ type: 'claim', claim: { kind: 'listed', index: 1, aid: 'magic' } }),
+      JSON.stringify({
+        type: 'claim',
+        claim: { kind: 'listed', index: 1, aid: { asked: 'none' } },
+      }),
       JSON.stringify({ type: 'resign' }),
     ]) {
       tom.socket.send(junk);
