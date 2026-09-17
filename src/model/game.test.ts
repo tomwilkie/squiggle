@@ -281,3 +281,43 @@ describe('the clock', () => {
     expect(elapsedSeconds(state, T0)).toBe(0);
   });
 });
+
+/* A match deals a hidden board and holds its clock until the second player
+   arrives, so the timer measures the race rather than the wait (R36). */
+describe('holding the clock (R36)', () => {
+  const clock = (state: GameState, running: boolean, now: number) =>
+    gameReducer(state, { type: 'clock', running, now });
+
+  it('stops it where it stands, and it stays stopped however long the wait', () => {
+    const held = clock(createGame(puzzle, T0), false, T0);
+    expect(held.runningSince).toBeNull();
+    expect(elapsedSeconds(held, T0 + 600_000)).toBe(0);
+  });
+
+  it('starts it from zero when the second player arrives', () => {
+    const held = clock(createGame(puzzle, T0), false, T0);
+    const started = clock(held, true, T0 + 600_000);
+    expect(elapsedSeconds(started, T0 + 600_000)).toBe(0);
+    expect(elapsedSeconds(started, T0 + 600_000 + 90_000)).toBe(90);
+  });
+
+  it('is idempotent, so a caller can say what it wants every render', () => {
+    const running = createGame(puzzle, T0);
+    expect(clock(running, true, T0 + 5_000)).toBe(running);
+    const held = clock(running, false, T0);
+    expect(clock(held, false, T0 + 5_000)).toBe(held);
+  });
+
+  it('banks what has already run rather than losing it', () => {
+    const held = clock(createGame(puzzle, T0), false, T0 + 30_000);
+    expect(elapsedSeconds(held, T0 + 90_000)).toBe(30);
+    const again = clock(held, true, T0 + 90_000);
+    expect(elapsedSeconds(again, T0 + 100_000)).toBe(40);
+  });
+
+  it("leaves a finished grid's clock alone: it is the time it took", () => {
+    const done = playAll(createGame(puzzle, T0), puzzle.required);
+    expect(done.status).toBe('cleared');
+    expect(clock(done, true, T0 + 60_000)).toBe(done);
+  });
+});

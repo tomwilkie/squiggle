@@ -357,17 +357,28 @@ test.describe('sharing and saving', () => {
     await expect(page.locator('#share-menu')).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`#medium-${SEED.toString(36)}$`));
 
+    /* A match deals a board of its own rather than carrying on with the one
+       being studied, and keeps it hidden until the other player arrives — so
+       there is no grid on screen here, only the link to send (R36). This
+       project has no relay beside it, so the wait is a permanent one. */
     await page.click('#share-button');
     await page.click('#start-match');
-    await expect(page).toHaveURL(new RegExp(`#medium-${SEED.toString(36)}/[a-z0-9]+$`));
-    await expect(page.locator('#scoreboard')).toBeVisible();
+    await expect(page).toHaveURL(/#medium-[a-z0-9]+\/[a-z0-9]+$/);
+    await expect(page).not.toHaveURL(new RegExp(`#medium-${SEED.toString(36)}/`));
+    await expect(page.locator('#match-waiting')).toBeVisible();
+    await expect(page.locator('[data-cell]')).toHaveCount(0);
+    const dealt = (await page.locator('#stat-code').textContent()) ?? '';
+    expect(dealt).not.toBe(GamePage.label('medium', SEED));
 
     // In a match the menu offers the way out instead of the way in.
     await page.click('#share-button');
     await expect(page.locator('#leave-match')).toBeVisible();
     await expect(page.locator('#start-match')).toHaveCount(0);
     await page.click('#leave-match');
-    await expect(page).toHaveURL(new RegExp(`#medium-${SEED.toString(36)}$`));
+    // The room goes; the board it dealt stays, to play on your own.
+    await expect(page).toHaveURL(/#medium-[a-z0-9]+$/);
+    await game.ready(dealt);
+    await expect(page.locator('#match-waiting')).toHaveCount(0);
     await expect(page.locator('#scoreboard')).toHaveCount(0);
   });
 

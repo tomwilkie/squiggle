@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { formatGridCode } from '../src/model/code';
+import { formatGridCode, parseGridCode } from '../src/model/code';
 import { difficultyById } from '../src/model/difficulties';
 import { generate } from '../src/model/generator';
 import type { Cell, DifficultyId, Puzzle } from '../src/model/types';
@@ -16,6 +16,17 @@ export class GamePage {
     this.bonus = page.locator('#stat-bonus');
     this.note = page.locator('#readout-note');
     this.word = page.locator('#readout-word');
+  }
+
+  /**
+   * The puzzle a fragment names. Starting a match deals a board the spec did
+   * not choose (R36), so the only way to know what is on it is to read the
+   * code back out of the URL and build it the way the page did.
+   */
+  static puzzleForHash(hash: string): Puzzle {
+    const ref = parseGridCode(hash);
+    if (!ref) throw new Error(`no grid code in ${hash}`);
+    return GamePage.puzzleFor(ref.difficultyId, ref.seed);
   }
 
   static puzzleFor(difficultyId: DifficultyId, seed: number): Puzzle {

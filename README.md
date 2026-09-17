@@ -57,11 +57,15 @@ match** — the invite link is copied for you. Send it to the other player: it c
 and the room together, so joining is opening it. The same menu copies a plain link to the board
 if you only want to share the puzzle, and offers a way out of a match once you are in one.
 
+A match deals a **new** grid, not the one you have been staring at, and keeps it hidden until
+the other player joins — the clock only starts then, so neither of you gets a head start. While
+you wait, the screen is the invite link and little else; if nobody turns up, one button hands
+you the board to play on your own.
+
 Whoever finds a word first takes it. The other sees which word went — greyed rather than green,
 but still spelled out, so neither of you keeps hunting a slot that has already closed. Scores
-run as they do on your own (longer words worth disproportionately more, the longest word found
-cold counting twice), and the round runs until the board is cleared, so the hard words at the
-end belong to whoever can find them.
+run as they do on your own, longer words worth disproportionately more, and the round runs
+until the board is cleared, so the hard words at the end belong to whoever can find them.
 
 A dropped connection is not a lost game: your phone locking, or a reload, comes back into the
 same match with the same words. Playing on your own needs no network at all — a match is the
