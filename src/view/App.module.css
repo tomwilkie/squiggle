@@ -18,3 +18,10 @@
 .play {
   min-width: 0;
 }
+
+/* Stands in for the board before there is one to draw: the Board's own loading
+   cover needs a board to sit over. */
+.building {
+  text-align: center;
+  color: var(--muted);
+}

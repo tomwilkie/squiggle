@@ -103,8 +103,7 @@ function legacyCopy(text: string): boolean {
  * own, so prefer the address the reader actually has in their bar.
  */
 export function shareUrl(code: string): string {
-  let base = window.location.href.split('#')[0];
   const referrer = document.referrer;
-  if (referrer.startsWith('https://claude.ai/')) base = referrer.split('#')[0];
-  return `${base}#${code}`;
+  const href = referrer.startsWith('https://claude.ai/') ? referrer : window.location.href;
+  return `${href.split('#')[0]}#${code}`;
 }

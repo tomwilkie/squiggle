@@ -109,5 +109,10 @@ export function useMatch(code: string, room: string | null): MatchController {
   );
 }
 
-const noSubscribe = (): (() => void) => () => undefined;
-const idle = (): MatchSnapshot => IDLE;
+function noSubscribe(): () => void {
+  return () => undefined;
+}
+
+function idle(): MatchSnapshot {
+  return IDLE;
+}

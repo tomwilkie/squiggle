@@ -80,8 +80,11 @@ export class Room implements DurableObject {
     return Number.isFinite(configured) && configured >= 0 ? configured : PAUSE_GRACE_MS;
   }
 
-  /** The pause as it goes on the wire: a duration, never a timestamp. */
-  private pauseState(now: number): Pause | null {
+  /**
+   * The pause as it goes on the wire: a duration, never a timestamp. `now` is
+   * passed only where it has to be the same instant as the rest of the answer.
+   */
+  private pauseState(now = Date.now()): Pause | null {
     if (!this.paused) return null;
     return { by: this.paused.by, forMs: Math.max(0, now - this.paused.at), graceMs: this.graceMs };
   }
@@ -125,7 +128,7 @@ export class Room implements DurableObject {
       events: this.log.filter((event) => event.seq > from),
       // A player who dropped mid-pause comes back to a paused board, and to
       // the same pause: whose it is, and how long it has run (PLAY-19).
-      pause: this.pauseState(Date.now()),
+      pause: this.pauseState(),
     });
     this.broadcast({ type: 'players', players: this.players }, server);
 
@@ -156,7 +159,7 @@ export class Room implements DurableObject {
     // client that kept sending would otherwise bank words behind a pause it
     // called itself (PLAY-19). The claimer is told the pause, not ignored.
     if (this.paused) {
-      send(ws, { type: 'pause', pause: this.pauseState(Date.now()) });
+      send(ws, { type: 'pause', pause: this.pauseState() });
       return;
     }
 

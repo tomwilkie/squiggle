@@ -219,6 +219,12 @@ function stampOpened(state: GameState, word: string, opened: boolean): ReadonlyS
   return opened ? new Set(state.opened).add(word) : state.opened;
 }
 
+/** How a confirmed find reads: your own word, or one the other player took. */
+function claimedOutcome(mine: boolean, listed: boolean): SubmitOutcome {
+  if (!mine) return 'taken';
+  return listed ? 'found' : 'bonus';
+}
+
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'submit': {
@@ -256,7 +262,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
       const feedback: Feedback = {
         id: (state.feedback?.id ?? 0) + 1,
-        outcome: action.mine ? (listed ? 'found' : 'bonus') : 'taken',
+        outcome: claimedOutcome(action.mine, listed),
         word: action.word,
         cells: action.cells ?? [],
       };
