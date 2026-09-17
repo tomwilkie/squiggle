@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import type { PointerEvent } from 'react';
 import { DIFFICULTIES } from '../model/difficulties';
 import type { Difficulty, DifficultyId } from '../model/types';
 import { useMenu } from '../controller/useMenu';
@@ -39,10 +40,21 @@ export function GitHubCorner() {
   );
 }
 
-export function Header() {
+interface HeaderProps {
+  readonly onWordmarkTap: (event: PointerEvent) => void;
+}
+
+/**
+ * The wordmark, the tagline, and the way into the developer menu on a device
+ * with no keyboard: five quick taps on the title (ARCH-3). The handler hangs
+ * off the heading itself rather than off anything around it, so it survives
+ * the header being laid out differently, and it leaves no mark on the
+ * markup — no role, no tab stop, nothing to notice.
+ */
+export function Header({ onWordmarkTap }: HeaderProps) {
   return (
     <header className={styles.header}>
-      <h1 className={styles.title}>
+      <h1 className={styles.title} onPointerDown={onWordmarkTap}>
         Squiggle<span className={styles.badge}>GB</span>
       </h1>
       <p className={styles.tagline}>

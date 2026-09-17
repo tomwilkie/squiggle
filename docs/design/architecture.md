@@ -17,6 +17,7 @@ and for how the numbering works.
 | ARCH-1 | One self-contained page that can be opened straight from disk                                                          | Brief  |
 | ARCH-2 | React, TypeScript, model/controller/view separation, compiled and minified, modern single-page-app practice throughout | F6     |
 | ARCH-3 | A hidden developer menu that steps the game back a turn, so a bug can be screenshotted rather than described           | F37    |
+| ARCH-4 | A way into that menu on a device with no keyboard, since a bug on a phone is the one worth screenshotting              | F38    |
 
 ## Structure (ARCH-2)
 
@@ -56,8 +57,9 @@ pause current, PLAY-19), `useToast`, `useMenu` (the dropdowns, UX-18), `useTheme
 plain modules for storage, the clipboard and the platform's share sheet (UX-17, in `clipboard.ts`
 beside the copying it falls back to), `matchSocket` — a plain class, so reconnecting and asking only
 for what was missed are testable without a browser — and `opponentTraces`, the clock behind UX-15, a
-plain class for the same reason and read through `useSyncExternalStore`. `useDevMenu` listens for
-the chord that opens the developer menu and holds nothing but whether it is showing (ARCH-3). The
+plain class for the same reason and read through `useSyncExternalStore`. `useDevMenu` watches for the chord and
+counts the taps that open the developer menu, and holds nothing but whether it is showing
+(ARCH-3, ARCH-4). The
 pointer maths in `hitTest.ts` is pure and separately tested — the rule that makes diagonals work
 (UX-1) is a unit test, not only a browser test.
 
@@ -286,14 +288,41 @@ mid-second from reading `-1:-1` (see _Structure_).
 A hidden developer menu takes the game back one dispatch at a time, so a bug can be caught on the
 way past and screenshotted rather than described from memory.
 
-**One chord opens it, and nothing else does.** Ctrl+Alt+D toggles the menu. `useEntry` drops every
+**A chord opens it, and so does a gesture.** Ctrl+Alt+D toggles the menu. `useEntry` drops every
 keystroke carrying Ctrl, Alt or Meta before it looks at anything else, so the chord cannot collide
 with tracing a word, typing one or turning the board, and `useDevMenu` stops listening while the
 help dialog has the screen. It reads `event.code` rather than `event.key`, because holding Alt
 rewrites `key` on several keyboard layouts and a chord that works on one layout and not another is
 worse than no chord. With the menu shut there is nothing of it in the page — no button, no markup,
 no attribute — because it is rendered only while it is open. It stays open until it is closed,
-which is what lets it be screenshotted. A device with no keyboard has no way in.
+which is what lets it be screenshotted.
+
+**Five taps on the wordmark inside two seconds open it too (ARCH-4).** A chord wants a keyboard,
+and the bugs most worth screenshotting are the ones that happen on a phone, so the title carries
+the second way in. `useDevMenu` keeps the times of the run in a ref rather than in state — a count
+on the screen's critical path would rerender the page four times on the way to opening a menu —
+and opens the menu when five of them fall inside one two-second window. The window is measured from
+the first tap of the five rather than from one tap to the next, so drumming slowly on the title
+never adds up to the gesture however long it goes on; a tap simply drops out of the run as it ages
+past the window. Five is well clear of the two or three a heading gets from somebody reading it,
+which is what keeps a player from ever meeting the menu by accident.
+
+**It counts `pointerdown`, not `click`.** The count then follows the finger landing rather than a
+click the browser may hold back while it waits to see whether a second tap is coming, and it takes
+only the primary pointer and the left button, so a pinch on the header and a right-click on the
+title are not four fifths of the way in. The handler never calls `preventDefault`: the wordmark was
+not interactive before this and still is not, so the title can be selected, read out and scrolled
+from exactly as before. The one style it needs is `touch-action: manipulation` on the heading,
+which stops a phone reading the second tap of the five as double-tap-to-zoom, and leaves panning
+and pinching the page alone. The gesture opens the menu rather than toggling it, because the way
+back out on a phone is the panel's own **Close** button.
+
+**Neither way in is written into the page.** The handler hangs off the `<h1>` itself rather than
+off anything laid out around it, and React attaches it without leaving an attribute behind, so the
+wordmark is a heading with a class and nothing else: no role, no tab stop, no label, no `data-`
+attribute for a reader or a screenshot to notice. The e2e suite taps the title twice and asserts
+exactly that, and runs the gesture tests on the Pixel 7 project as well as the desktop one, since
+a touch device is the case they exist for.
 
 **The history is a stack of past `GameState`s, and it lives in the model** beside the reducer that
 makes it possible. Every state the reducer returns is immutable, so keeping the one from before

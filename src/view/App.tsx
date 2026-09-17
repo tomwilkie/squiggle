@@ -61,8 +61,9 @@ export function App() {
   const theme = useTheme();
   const definition = useDefinition();
   const [helpOpen, setHelpOpen] = useState(false);
-  /* Hidden behind a chord, and in the page only while it is open (ARCH-3). The
-     chord does nothing while the help dialog has the screen. */
+  /* Hidden behind a chord or five taps on the wordmark, and in the page only
+     while it is open (ARCH-3). Neither way in does anything while the help
+     dialog has the screen. */
   const dev = useDevMenu(!helpOpen);
   /* Whether this browser has a share sheet is a fact about the runtime, asked
      once and told to the view so the buttons say what pressing them does
@@ -227,7 +228,7 @@ export function App() {
   return (
     <div className={styles.wrap}>
       <GitHubCorner />
-      <Header />
+      <Header onWordmarkTap={dev.tap} />
       <Controls
         difficulty={game.difficulty}
         theme={theme}
