@@ -169,14 +169,6 @@ export function StatBar({
   );
 }
 
-interface ShareMenuProps {
-  readonly label: string;
-  readonly inMatch: boolean;
-  readonly onCopyLink: () => void;
-  readonly onStartMatch: () => void;
-  readonly onLeaveMatch: () => void;
-}
-
 /**
  * The board's code, and what you can do with it.
  *
@@ -185,7 +177,19 @@ interface ShareMenuProps {
  * thing. Both live here now, because this is where someone looks when they
  * want to play the board with somebody.
  */
-function ShareMenu({ label, inMatch, onCopyLink, onStartMatch, onLeaveMatch }: ShareMenuProps) {
+function ShareMenu({
+  label,
+  inMatch,
+  onCopyLink,
+  onStartMatch,
+  onLeaveMatch,
+}: {
+  readonly label: string;
+  readonly inMatch: boolean;
+  readonly onCopyLink: () => void;
+  readonly onStartMatch: () => void;
+  readonly onLeaveMatch: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -362,14 +366,6 @@ interface PausePanelProps {
   readonly onResume: () => void;
 }
 
-function pauseNote(mine: boolean, lapsed: boolean): string {
-  if (mine) {
-    return 'You paused the match. The board is hidden for both of you and the clock has stopped.';
-  }
-  if (lapsed) return 'They paused the match and have not come back, so you can start it again.';
-  return 'They paused the match. Only they can start it again.';
-}
-
 /**
  * What stands where the board was while a match is paused (R36).
  *
@@ -387,7 +383,13 @@ export function PausePanel({ mine, lapsed, onResume }: PausePanelProps) {
       data-can-resume={canResume ? 'yes' : 'no'}
     >
       <b>Paused</b>
-      <p id="pause-note">{pauseNote(mine, lapsed)}</p>
+      <p id="pause-note">
+        {mine
+          ? 'You paused the match. The board is hidden for both of you and the clock has stopped.'
+          : lapsed
+            ? 'They paused the match and have not come back, so you can start it again.'
+            : 'They paused the match. Only they can start it again.'}
+      </p>
       <button
         type="button"
         id="resume-button"

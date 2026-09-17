@@ -59,12 +59,11 @@ describe('picking what to play out', () => {
     // What a phone that locked mid-round comes back to: a `welcome` carrying
     // everything it missed, all of it theirs.
     const backlog = words.slice(0, 5).map((word) => event(THEM, word));
-    const last = backlog[backlog.length - 1].seq;
-    const state = take(noTrace, backlog, last);
+    const state = take(noTrace, backlog, backlog[backlog.length - 1].seq);
     expect(state.held).toEqual([]);
     expect(playing(state)).toBe(false);
     // And the sequence has moved past it, so it cannot arrive again later.
-    expect(state.seen).toBe(last);
+    expect(state.seen).toBe(backlog[backlog.length - 1].seq);
   });
 
   it('plays what arrives after the backlog, on the same pass', () => {
