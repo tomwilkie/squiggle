@@ -5,6 +5,7 @@ import {
   HISTORY_LIMIT,
   bonusSlots,
   canHint,
+  canReveal,
   canUndo,
   countdownLeft,
   createGame,
@@ -16,6 +17,7 @@ import {
   historyReducer,
   restoreGame,
   revealableWords,
+  revealSpent,
   slotFor,
   slotGroups,
   tileInfo,
@@ -40,6 +42,12 @@ const play = (state: GameState, word: string, now = T0) =>
 
 const playAll = (state: GameState, words: readonly string[]) =>
   words.reduce((current, word) => play(current, word), state);
+
+const clock = (state: GameState, running: boolean, now: number, countdown = false) =>
+  gameReducer(state, { type: 'clock', running, countdown, now });
+
+const pause = (state: GameState, now: number) => gameReducer(state, { type: 'pause', now });
+const resume = (state: GameState, now: number) => gameReducer(state, { type: 'resume', now });
 
 describe('the fixture grid', () => {
   it('is the one the tests were written against', () => {
@@ -219,6 +227,26 @@ describe('help you ask for', () => {
     expect(slotFor(next, word).kind).toBe('given');
   });
 
+  it('hands over one word a grid, and refuses a second (PLAY-23)', () => {
+    const first = revealableWords(state)[0];
+    const once = gameReducer(state, { type: 'reveal', word: first, now: T0 });
+    expect(revealSpent(once)).toBe(true);
+    const second = revealableWords(once)[0];
+    expect(second).toBeTruthy();
+    const twice = gameReducer(once, { type: 'reveal', word: second, now: T0 + 1000 });
+    expect(twice).toBe(once);
+    expect([...twice.given]).toEqual([first]);
+    expect(foundCount(twice)).toBe(1);
+  });
+
+  it('offers a reveal until one is used, and not after (PLAY-23)', () => {
+    expect(revealSpent(state)).toBe(false);
+    expect(canReveal(state)).toBe(true);
+    const word = revealableWords(state)[0];
+    expect(canReveal(gameReducer(state, { type: 'reveal', word, now: T0 }))).toBe(false);
+    expect(canReveal(gameReducer(state, { type: 'giveUp', now: T0 }))).toBe(false);
+  });
+
   it('offers a hint while there is a word left, and not once the grid is over', () => {
     expect(canHint(state)).toBe(true);
     expect(canHint(gameReducer(state, { type: 'giveUp', now: T0 }))).toBe(false);
@@ -294,13 +322,12 @@ describe('help that arrives on its own', () => {
 
   it('counts only the words still to find, and fades letters when done with them', () => {
     const before = tileInfo(state);
+    const startsBefore = before.starts.reduce((a, b) => a + b, 0);
     expect(before.spent.some(Boolean)).toBe(false);
-    expect(before.starts.reduce((a, b) => a + b, 0)).toBe(puzzle.required.length);
+    expect(startsBefore).toBe(puzzle.required.length);
 
     const after = tileInfo(playAll(state, [puzzle.required[0]]));
-    expect(after.starts.reduce((a, b) => a + b, 0)).toBe(
-      before.starts.reduce((a, b) => a + b, 0) - 1,
-    );
+    expect(after.starts.reduce((a, b) => a + b, 0)).toBe(startsBefore - 1);
   });
 
   it('counts a word with more than one route once, at its canonical start', () => {
@@ -360,6 +387,8 @@ describe('snapshots', () => {
     const restored = restoreGame(puzzle, toSnapshot(revealed, T0), T0);
     expect([...restored.given]).toEqual([word]);
     expect(slotFor(restored, word).kind).toBe('given');
+    // A reload does not hand back the one reveal a grid gets (PLAY-23).
+    expect(canReveal(restored)).toBe(false);
   });
 
   it('remember that a grid was given up on', () => {
@@ -396,9 +425,6 @@ describe('the clock', () => {
 /* A match deals a hidden board and holds its clock until the second player
    arrives, so the timer measures the race rather than the wait (PLAY-20). */
 describe('holding the clock (PLAY-20)', () => {
-  const clock = (state: GameState, running: boolean, now: number, countdown = false) =>
-    gameReducer(state, { type: 'clock', running, countdown, now });
-
   it('stops it where it stands, and it stays stopped however long the wait', () => {
     const held = clock(createGame(puzzle, T0), false, T0);
     expect(held.runningSince).toBeNull();
@@ -434,14 +460,11 @@ describe('holding the clock (PLAY-20)', () => {
 });
 
 describe('a pause and the held clock together (PLAY-19, PLAY-20)', () => {
-  const clock = (state: GameState, running: boolean, now: number, countdown = false) =>
-    gameReducer(state, { type: 'clock', running, countdown, now });
-
   it('survives the clock request the board makes on every render', () => {
     // The waiting rule (PLAY-20) asks for `running: !waiting` every render, and a
     // live match is not waiting — so a paused board is asked to run. The pause
     // must outlast that, or a paused player's clock would restart underneath.
-    const paused = gameReducer(createGame(puzzle, T0), { type: 'pause', now: T0 + 10_000 });
+    const paused = pause(createGame(puzzle, T0), T0 + 10_000);
     const asked = clock(paused, true, T0 + 60_000);
     expect(asked).toBe(paused);
     expect(asked.pausedSince).toBe(T0 + 10_000);
@@ -449,16 +472,13 @@ describe('a pause and the held clock together (PLAY-19, PLAY-20)', () => {
   });
 
   it('banks the frozen time, not the wall time, if the clock is held while paused', () => {
-    const paused = gameReducer(createGame(puzzle, T0), { type: 'pause', now: T0 + 10_000 });
+    const paused = pause(createGame(puzzle, T0), T0 + 10_000);
     const held = clock(paused, false, T0 + 600_000);
     expect(elapsedSeconds(held, T0 + 900_000)).toBe(10);
   });
 });
 
 describe('a paused match (PLAY-19)', () => {
-  const pause = (state: GameState, now: number) => gameReducer(state, { type: 'pause', now });
-  const resume = (state: GameState, now: number) => gameReducer(state, { type: 'resume', now });
-
   it('stops the clock where it stood, however long the pause runs', () => {
     const state = pause(createGame(puzzle, T0), T0 + 30_000);
     expect(elapsedSeconds(state, T0 + 30_000)).toBe(30);
@@ -535,10 +555,6 @@ describe('a paused match (PLAY-19)', () => {
 /* A match counts itself in when it starts and when a pause lifts, so neither
    player is handed a board they were not looking at (PLAY-22). */
 describe('the countdown a match opens behind (PLAY-22)', () => {
-  const clock = (state: GameState, running: boolean, now: number, countdown = false) =>
-    gameReducer(state, { type: 'clock', running, countdown, now });
-  const pause = (state: GameState, now: number) => gameReducer(state, { type: 'pause', now });
-  const resume = (state: GameState, now: number) => gameReducer(state, { type: 'resume', now });
   const held = () => clock(createGame(puzzle, T0), false, T0);
 
   it('starts one when the second player arrives', () => {

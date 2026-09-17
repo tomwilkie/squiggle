@@ -161,9 +161,7 @@ function Tally({
         {solo && <span className={styles.who}>found</span>}
       </b>
       <em>
-        <span id={share.mine ? 'score' : undefined}>
-          {share.score} point{share.score === 1 ? '' : 's'}
-        </span>
+        <span id={share.mine ? 'score' : undefined}>{counted(share.score, 'point')}</span>
         {share.bonus > 0 && (
           <>
             {' · '}
@@ -177,6 +175,11 @@ function Tally({
   );
 }
 
+/** "1 hint", "2 hints" — the count and its noun, which this panel says a lot. */
+function counted(howMany: number, noun: string): string {
+  return `${String(howMany)} ${noun}${howMany === 1 ? '' : 's'}`;
+}
+
 function detail(
   found: number,
   total: number,
@@ -185,7 +188,7 @@ function detail(
   halfPoints: boolean,
 ): string {
   const parts = [`${String(found)} of ${String(total)}`];
-  if (hints > 0) parts.push(`${String(hints)} hint${hints === 1 ? '' : 's'}`);
+  if (hints > 0) parts.push(counted(hints, 'hint'));
   if (revealed > 0) parts.push(`${String(revealed)} revealed`);
   // The openings are out, so what is left is worth half (PLAY-21).
   if (halfPoints) parts.push('half points');
@@ -219,9 +222,10 @@ function finishNote(
   }
 
   const help: string[] = [];
-  if (hints > 0) help.push(`${String(hints)} hint${hints === 1 ? '' : 's'}`);
-  if (revealed > 0) help.push(`${String(revealed)} word${revealed === 1 ? '' : 's'} revealed`);
-  const bonus = mine.bonus;
+  if (hints > 0) help.push(counted(hints, 'hint'));
+  if (revealed > 0) help.push(`${counted(revealed, 'word')} revealed`);
 
-  return `All ${String(reading.total)} words in ${clock}${help.length > 0 ? `, with ${help.join(' and ')}` : ''}${bonus > 0 ? `, plus ${String(bonus)} bonus word${bonus === 1 ? '' : 's'}` : ''}.`;
+  const helped = help.length > 0 ? `, with ${help.join(' and ')}` : '';
+  const aside = mine.bonus > 0 ? `, plus ${counted(mine.bonus, 'bonus word')}` : '';
+  return `All ${String(reading.total)} words in ${clock}${helped}${aside}.`;
 }

@@ -19,7 +19,7 @@ import { useOpponentTrace } from '../controller/useOpponentTrace';
 import { useRoom } from '../controller/useRoom';
 import { useTheme } from '../controller/useTheme';
 import { useToast } from '../controller/useToast';
-import { canHint, help, revealableWords, tileInfo } from '../model/game';
+import { canHint, canReveal, help, revealSpent, tileInfo } from '../model/game';
 import { applyEvents, emptyMatch } from '../model/match';
 import { progress } from '../model/progress';
 import { formatGridCode, formatRoomCode, parseGridCode, type GridRef } from '../model/code';
@@ -187,9 +187,18 @@ export function App() {
     await copyTo(payload.url, note);
   }
 
-  const shareBoard = () => sendLink({ ...SHARE_MESSAGES.board, url: link }, 'Link copied');
-  const shareInvite = () => sendLink({ ...SHARE_MESSAGES.invite, url: link }, INVITE);
-  const shareFromMenu = () => (match.active ? shareInvite() : shareBoard());
+  function shareBoard(): Promise<void> {
+    return sendLink({ ...SHARE_MESSAGES.board, url: link }, 'Link copied');
+  }
+
+  function shareInvite(): Promise<void> {
+    return sendLink({ ...SHARE_MESSAGES.invite, url: link }, INVITE);
+  }
+
+  /* In a match the same control carries the invite rather than the board. */
+  function shareFromMenu(): Promise<void> {
+    return match.active ? shareInvite() : shareBoard();
+  }
 
   async function copyTo(target: string, note: string): Promise<void> {
     if (await copyText(target)) {
@@ -289,7 +298,8 @@ export function App() {
                 <Readout word={readout.word} note={readout.note} tone={readout.tone} />
                 <Actions
                   canHint={canHint(state)}
-                  canReveal={revealableWords(state).length > 0}
+                  canReveal={canReveal(state)}
+                  revealSpent={revealSpent(state)}
                   over={state.status !== 'playing'}
                   canPause={match.active}
                   onTurn={game.turn}
@@ -301,7 +311,7 @@ export function App() {
               </>
             )
           ) : (
-            <p style={{ textAlign: 'center', color: 'var(--muted)' }}>Building a grid…</p>
+            <p className={styles.building}>Building a grid…</p>
           )}
         </div>
 

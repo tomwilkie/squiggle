@@ -116,13 +116,12 @@ test.describe('tracing', () => {
     const game = new GamePage(page);
     const puzzle = await game.open('medium', SEED);
     const row = wholeRow(puzzle);
-    const start = await game.tile(row[0]).boundingBox();
-    const end = await game.tile(row[row.length - 1]).boundingBox();
-    if (!start || !end) throw new Error('no tiles');
+    const start = await game.centre(row[0]);
+    const end = await game.centre(row[row.length - 1]);
 
-    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.move(start.x, start.y);
     await page.mouse.down();
-    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2); // one event
+    await page.mouse.move(end.x, end.y); // one event
     expect(await game.lit()).toBe(row.length);
     await page.mouse.up();
   });
@@ -131,13 +130,12 @@ test.describe('tracing', () => {
     const game = new GamePage(page);
     const puzzle = await game.open('expert', SEED);
     const [topLeft, , , bottomRight] = squareOfFour(puzzle);
-    const start = await game.tile(topLeft).boundingBox();
-    const end = await game.tile(bottomRight).boundingBox();
-    if (!start || !end) throw new Error('no tiles');
+    const start = await game.centre(topLeft);
+    const end = await game.centre(bottomRight);
 
-    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.move(start.x, start.y);
     await page.mouse.down();
-    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2);
+    await page.mouse.move(end.x, end.y);
     const line = await page.evaluate(() => {
       const tile = document.querySelector<HTMLElement>('[data-cell]:not([data-lit])');
       // Two lines share the svg — yours and the other player's — so this asks
@@ -363,6 +361,16 @@ test.describe('help', () => {
     expect(puzzle.required).toContain(given);
     await game.expectFound(1, puzzle.required.length);
     await expect(page.locator('#progress-label')).toContainText('1 revealed');
+
+    // One word a grid: the button spends itself, and says why rather than
+    // reading as broken (PLAY-23).
+    const reveal = page.locator('#reveal-button');
+    await expect(reveal).toBeDisabled();
+    await expect(reveal).toHaveAttribute('title', 'You have had your one reveal on this grid');
+    await reveal.click({ force: true });
+    await page.waitForTimeout(170);
+    await expect(page.locator('[data-slot="given"]')).toHaveCount(1);
+    await game.expectFound(1, puzzle.required.length);
   });
 
   test('gives a letter of the word you are closest to', async ({ page }) => {
@@ -889,5 +897,75 @@ test.describe('the developer menu (ARCH-3)', () => {
     await game.expectFound(1, puzzle.required.length);
     await page.keyboard.press(CHORD);
     await expect(page.locator('#dev-undo')).toBeDisabled();
+  });
+});
+
+test.describe('typography', () => {
+  /**
+   * The serif belongs to the wordmark and to nothing else (UX-20). This reads
+   * the rules rather than the screen because a countdown, a waiting screen and
+   * a paused board are never on a solo grid, and the rule is where the
+   * decision lives in any case.
+   */
+  test('declares the serif for the wordmark alone', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    const serifRules = await page.evaluate(() => {
+      const selectors: string[] = [];
+      const walk = (rules: CSSRuleList): void => {
+        for (const rule of Array.from(rules)) {
+          if (rule instanceof CSSStyleRule) {
+            if (rule.style.getPropertyValue('font-family').includes('--font-display'))
+              selectors.push(rule.selectorText);
+          } else if (rule instanceof CSSGroupingRule) walk(rule.cssRules);
+        }
+      };
+      for (const sheet of Array.from(document.styleSheets)) {
+        // The web fonts arrive as a Google sheet, which is not ours to read.
+        try {
+          walk(sheet.cssRules);
+        } catch {
+          continue;
+        }
+      }
+      return selectors;
+    });
+
+    // A sweep that found nothing would pass by saying nothing.
+    expect(serifRules.length).toBeGreaterThan(0);
+    const strays = await page.evaluate(
+      (selectors) =>
+        selectors.filter((selector) => !document.querySelector('header h1')?.matches(selector)),
+      serifRules,
+    );
+    expect(strays).toEqual([]);
+  });
+
+  /**
+   * And what is on screen resolves that way too. The web fonts are attached
+   * after first paint, so these assert the stack an element resolves to rather
+   * than waiting for a face to arrive.
+   */
+  test('resolves every heading but the wordmark to the UI stack', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    await expect(page.locator('header h1')).toHaveCSS('font-family', /Newsreader/);
+    // The dotted masks only line up in a fixed-width face, so the chips keep it.
+    await expect(page.locator('[data-slot]').first()).toHaveCSS('font-family', /monospace/);
+
+    await page.click('#help-button');
+    const heading = page.locator('dialog h2');
+    await expect(heading).toHaveCSS('font-family', /Archivo/);
+    await expect(heading).not.toHaveCSS('font-family', /Newsreader/);
+    await expect(page.locator('dialog code')).toHaveCSS('font-family', /monospace/);
+    await page.click('#help-close');
+
+    // A finished board announces itself in the status head (UX-19).
+    await page.click('#giveup-button');
+    const announcement = page.locator('#progress-title');
+    await expect(announcement).toHaveCSS('font-family', /Archivo/);
+    await expect(announcement).not.toHaveCSS('font-family', /Newsreader/);
   });
 });

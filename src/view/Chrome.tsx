@@ -309,6 +309,9 @@ export function Readout({ word, note, tone }: ReadoutProps) {
 interface ActionsProps {
   readonly canHint: boolean;
   readonly canReveal: boolean;
+  /** True when this grid's one reveal has been used, so the button can say so
+      rather than read as broken (PLAY-23). */
+  readonly revealSpent: boolean;
   readonly over: boolean;
   /** In a match there is a Pause; on your own there is nothing to pause (PLAY-19). */
   readonly canPause: boolean;
@@ -322,6 +325,7 @@ interface ActionsProps {
 export function Actions({
   canHint,
   canReveal,
+  revealSpent,
   over,
   canPause,
   onTurn,
@@ -354,7 +358,11 @@ export function Actions({
         id="reveal-button"
         className="btn"
         disabled={!canReveal}
-        title="Trace out one word you have not found, six letters or fewer"
+        title={
+          revealSpent
+            ? 'You have had your one reveal on this grid'
+            : 'Trace out one word you have not found, six letters or fewer — one to a grid'
+        }
         onClick={onReveal}
       >
         Reveal a word
@@ -403,13 +411,7 @@ export function PausePanel({ mine, lapsed, onResume }: PausePanelProps) {
       data-can-resume={canResume ? 'yes' : 'no'}
     >
       <b>Paused</b>
-      <p id="pause-note">
-        {mine
-          ? 'You paused the match. The board is hidden for both of you and the clock has stopped.'
-          : lapsed
-            ? 'They paused the match and have not come back, so you can start it again.'
-            : 'They paused the match. Only they can start it again.'}
-      </p>
+      <p id="pause-note">{pauseNote(mine, lapsed)}</p>
       <button
         type="button"
         id="resume-button"
@@ -421,6 +423,15 @@ export function PausePanel({ mine, lapsed, onResume }: PausePanelProps) {
       </button>
     </div>
   );
+}
+
+/** Whose pause it is, and whether this player is allowed to lift it yet. */
+function pauseNote(mine: boolean, lapsed: boolean): string {
+  if (mine) {
+    return 'You paused the match. The board is hidden for both of you and the clock has stopped.';
+  }
+  if (lapsed) return 'They paused the match and have not come back, so you can start it again.';
+  return 'They paused the match. Only they can start it again.';
 }
 
 export function Toast({ message }: { readonly message: string | null }) {

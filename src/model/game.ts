@@ -1,5 +1,5 @@
 import { dictionary } from './dictionary';
-import { helpState, maskWord, opening, type HelpTierKey } from './help';
+import { helpState, maskWord, opening, type HelpState, type HelpTierKey } from './help';
 import { turnBy } from './grid';
 import type { Cell, Puzzle, Turns } from './types';
 import type { Aid } from './wire';
@@ -219,6 +219,12 @@ function stampOpened(state: GameState, word: string, opened: boolean): ReadonlyS
   return opened ? new Set(state.opened).add(word) : state.opened;
 }
 
+/** How a confirmed find reads: your own word, or one the other player took. */
+function claimedOutcome(mine: boolean, listed: boolean): SubmitOutcome {
+  if (!mine) return 'taken';
+  return listed ? 'found' : 'bonus';
+}
+
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'submit': {
@@ -256,7 +262,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
       const feedback: Feedback = {
         id: (state.feedback?.id ?? 0) + 1,
-        outcome: action.mine ? (listed ? 'found' : 'bonus') : 'taken',
+        outcome: claimedOutcome(action.mine, listed),
         word: action.word,
         cells: action.cells ?? [],
       };
@@ -319,6 +325,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'reveal': {
       if (state.status !== 'playing' || state.pausedSince !== null) return state;
+      // One word a grid: the second ask is refused rather than granted quietly
+      // (PLAY-23).
+      if (revealSpent(state)) return state;
       if (!state.puzzle.paths.has(action.word)) return state;
       return settle(
         {
@@ -472,7 +481,7 @@ export function countdownLeft(state: GameState, now: number): number {
   return left <= 0 ? 0 : Math.min(COUNTDOWN_SECONDS, Math.ceil(left / 1000));
 }
 
-export function help(state: GameState) {
+export function help(state: GameState): HelpState {
   return helpState(foundCount(state), state.puzzle.required.length, state.status !== 'playing');
 }
 
@@ -499,6 +508,16 @@ function nextHintWord(state: GameState): string | null {
 
 export function canHint(state: GameState): boolean {
   return state.status === 'playing' && nextHintWord(state) !== null;
+}
+
+/** True after this grid's one reveal has been used (PLAY-23). */
+export function revealSpent(state: GameState): boolean {
+  return state.given.size > 0;
+}
+
+/** A grid gives one word away and no more, so the button spends itself (PLAY-23). */
+export function canReveal(state: GameState): boolean {
+  return !revealSpent(state) && revealableWords(state).length > 0;
 }
 
 /** Words short enough to be given away: the long ones are the puzzle. */

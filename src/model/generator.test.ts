@@ -96,8 +96,9 @@ describe.each(DIFFICULTIES)('$label grids', (difficulty) => {
   });
 
   it('never asks for a word too rare to be worth asking for', () => {
+    const dict = dictionary();
     const tierOf = new Map<string, number>();
-    dictionary().words.forEach((word, i) => tierOf.set(word, dictionary().tiers[i]));
+    dict.words.forEach((word, i) => tierOf.set(word, dict.tiers[i]));
     for (const puzzle of puzzles) {
       for (const word of puzzle.required) {
         expect(tierOf.get(word), word).toBeLessThanOrEqual(LIST_CEILING);
