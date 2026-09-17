@@ -190,10 +190,25 @@ export function useGame(
     }
   }, [loaded, match.active, match.events, match.me]);
 
+  /* A pause is the relay's to call, and arrives here the way a confirmed find
+     does: the game applies it, rather than the screen dressing itself up as
+     paused while the clock runs on (R36). `match.pause.since` is when it began
+     by this device's clock, counted back from how long the relay said it had
+     run — so a player who rejoins mid-pause banks none of it either. */
+  const paused = loaded?.state.pausedSince ?? null;
+  const relayPause = match.active ? match.pause : null;
+  useEffect(() => {
+    if (!loaded) return;
+    if (relayPause && paused === null) dispatch({ type: 'pause', now: relayPause.since });
+    else if (!relayPause && paused !== null) dispatch({ type: 'resume', now: Date.now() });
+  }, [loaded, relayPause, paused]);
+
   /** In a match nothing commits locally: it is sent, and the relay decides. */
   const submit = useCallback(
     (word: string, cells: readonly Cell[]) => {
       const current = loaded?.state;
+      // Nothing is sent into a pause: the relay would refuse it anyway (R36).
+      if (current && current.pausedSince !== null) return;
       if (current && match.active && current.status === 'playing') {
         const outcome = classify(current, word);
         if (outcome === 'found' || outcome === 'bonus') {
@@ -227,6 +242,8 @@ export function useGame(
 
   const reveal = useCallback((): string | null => {
     if (!state) return null;
+    // Nothing is revealed into a pause either (R36).
+    if (state.pausedSince !== null) return null;
     const pool = revealableWords(state);
     if (!pool.length) {
       announceRef.current('No short words left to reveal');

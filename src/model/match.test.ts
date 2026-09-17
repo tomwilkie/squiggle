@@ -11,6 +11,7 @@ import {
   type MatchState,
 } from './match';
 import { findValue, wordScore, type Aid } from './scoring';
+import { isClientMessage } from './wire';
 import { buildPuzzle } from './testFixtures';
 
 const puzzle = buildPuzzle('medium', 20260231);
@@ -230,5 +231,19 @@ describe('the end of a round', () => {
   it('does not count bonus words towards it', () => {
     reset();
     expect(cleared(puzzle, log(event(TOM, 'clive')))).toBe(false);
+  });
+});
+
+describe('what a client may say (R36)', () => {
+  it('takes a pause and a resume, which carry nothing of their own', () => {
+    expect(isClientMessage({ type: 'pause' })).toBe(true);
+    expect(isClientMessage({ type: 'resume' })).toBe(true);
+  });
+
+  it('still refuses anything else, pause-shaped or not', () => {
+    expect(isClientMessage({ type: 'unpause' })).toBe(false);
+    expect(isClientMessage({ type: 'claim' })).toBe(false);
+    expect(isClientMessage('pause')).toBe(false);
+    expect(isClientMessage(null)).toBe(false);
   });
 });

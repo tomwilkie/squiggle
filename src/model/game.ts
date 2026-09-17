@@ -45,6 +45,13 @@ export interface GameState {
   readonly elapsed: number;
   /** When the clock was last started, or null if it is stopped. */
   readonly runningSince: number | null;
+  /**
+   * When the match was paused, or null when play is running (R36). The clock
+   * reads to this moment rather than to now, so paused time counts against
+   * neither player, and nothing that changes the game is accepted while it is
+   * set.
+   */
+  readonly pausedSince: number | null;
   readonly helpSeen: ReadonlySet<HelpTierKey>;
   readonly feedback: Feedback | null;
 }
@@ -72,6 +79,14 @@ export type GameAction =
       readonly now: number;
     }
   | { readonly type: 'hint' }
+  /**
+   * The relay's word on a pause, which is the only thing that starts or ends
+   * one: both screens hide and come back on the same message (R36). `now` is
+   * when the pause began *by this device's clock* — a player who rejoins
+   * mid-pause is told how long it has run and counts back from that.
+   */
+  | { readonly type: 'pause'; readonly now: number }
+  | { readonly type: 'resume'; readonly now: number }
   | { readonly type: 'reveal'; readonly word: string; readonly now: number }
   | { readonly type: 'turn'; readonly direction: 1 | -1 }
   | { readonly type: 'giveUp'; readonly now: number }
@@ -100,6 +115,7 @@ export function createGame(puzzle: Puzzle, now: number): GameState {
     status: 'playing',
     elapsed: 0,
     runningSince: now,
+    pausedSince: null,
     helpSeen: new Set(),
     feedback: null,
   };
@@ -155,7 +171,7 @@ export function classify(state: GameState, word: string): SubmitOutcome {
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'submit': {
-      if (state.status !== 'playing') return state;
+      if (state.status !== 'playing' || state.pausedSince !== null) return state;
       const outcome = classify(state, action.word);
       const feedback: Feedback = {
         id: (state.feedback?.id ?? 0) + 1,
@@ -204,7 +220,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'hint': {
-      if (state.status !== 'playing') return state;
+      if (state.status !== 'playing' || state.pausedSince !== null) return state;
       const target = nextHintWord(state);
       if (!target) return state;
       // Count from what the list already gives away, so a hint always shows
@@ -218,7 +234,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'reveal': {
-      if (state.status !== 'playing' || !state.puzzle.paths.has(action.word)) return state;
+      if (state.status !== 'playing' || state.pausedSince !== null) return state;
+      if (!state.puzzle.paths.has(action.word)) return state;
       return settle(
         {
           ...state,
@@ -227,6 +244,24 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         },
         action.now,
       );
+    }
+
+    case 'pause': {
+      if (state.status !== 'playing' || state.pausedSince !== null) return state;
+      return { ...state, pausedSince: action.now };
+    }
+
+    case 'resume': {
+      if (state.pausedSince === null) return state;
+      /* The clock picks up where it stopped: the start is pushed forward by
+         however long the pause lasted, so the seconds in between are nobody's.
+         Never past `now`, which is what a player rejoining mid-pause needs —
+         their clock started after the pause did, so the shift would otherwise
+         land in the future and stall them for the rest of it. */
+      const shift = Math.max(0, action.now - state.pausedSince);
+      const runningSince =
+        state.runningSince === null ? null : Math.min(action.now, state.runningSince + shift);
+      return { ...state, pausedSince: null, runningSince };
     }
 
     case 'turn':
@@ -259,10 +294,13 @@ export function foundCount(state: GameState): number {
 
 export function elapsedSeconds(state: GameState, now: number): number {
   if (state.runningSince === null) return state.elapsed;
+  // A pause freezes the face where it stood: the reading is taken at the
+  // moment the pause began, so the wait costs neither player (R36).
+  const at = state.pausedSince ?? now;
   // now is floored to whole seconds by useElapsed but runningSince is not, so
   // a grid started mid-second can see `now` fall a second behind it: a
   // running clock still never reads less than what was already banked.
-  return state.elapsed + Math.max(0, Math.floor((now - state.runningSince) / 1000));
+  return state.elapsed + Math.max(0, Math.floor((at - state.runningSince) / 1000));
 }
 
 export function help(state: GameState) {
