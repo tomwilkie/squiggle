@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { findPath } from '../model/solver';
 import type { Cell, Puzzle } from '../model/types';
 import {
@@ -46,9 +46,9 @@ interface Options {
 
 const EMPTY = { cells: [], typed: '', showing: null } as const;
 
-/** What a traced path spells out on a grid. */
-function spell(puzzle: Puzzle, cells: readonly Cell[]): string {
-  return cells.map((cell) => puzzle.grid[cell] ?? '').join('');
+/** What is being entered: the typed letters win over what the trace spells. */
+function textOf(puzzle: Puzzle, entry: EntryState): string {
+  return entry.typed || entry.cells.map((cell) => puzzle.grid[cell] ?? '').join('');
 }
 
 function entryMode(entry: EntryState): EntryMode {
@@ -75,11 +75,7 @@ export function useEntry({ puzzle, enabled, onSubmit, onTurn }: Options): Entry 
     live.current = { puzzle, enabled, onSubmit, onTurn, entry };
   });
 
-  const word = useMemo(() => {
-    if (entry.typed) return entry.typed;
-    if (!puzzle) return '';
-    return spell(puzzle, entry.cells);
-  }, [entry.cells, entry.typed, puzzle]);
+  const word = puzzle ? textOf(puzzle, entry) : entry.typed;
 
   const set = useCallback((next: Omit<EntryState, 'puzzle'>) => {
     setStored({ puzzle: live.current.puzzle, ...next });
@@ -141,7 +137,7 @@ export function useEntry({ puzzle, enabled, onSubmit, onTurn }: Options): Entry 
   const submit = useCallback(() => {
     const { puzzle: grid, entry: current, onSubmit: send } = live.current;
     if (!grid) return;
-    const text = current.typed || spell(grid, current.cells);
+    const text = textOf(grid, current);
     if (!text) return;
     send(text, current.cells);
     set(EMPTY);
@@ -201,7 +197,7 @@ export function useEntry({ puzzle, enabled, onSubmit, onTurn }: Options): Entry 
       const { puzzle: grid, enabled: on, onTurn: turn, entry: current } = live.current;
       if (!grid || !on || event.ctrlKey || event.metaKey || event.altKey) return;
 
-      const typedNow = current.typed || spell(grid, current.cells);
+      const typedNow = textOf(grid, current);
       const withText = (text: string): void => {
         set({
           cells: text ? (findPath(grid.grid, grid.size, grid.neighbours, text) ?? []) : [],

@@ -37,21 +37,20 @@ export function punchHoles(size: number, holes: number, rng: Rng): boolean[] {
     );
     for (const cell of order.slice(0, holes)) live[cell] = false;
 
+    /* Flood out from one live square; the array iterator picks up the squares
+       pushed onto the end of the queue as it goes. */
     const around = neighbours(size, live);
-    const start = live.indexOf(true);
-    const seen = new Set<Cell>([start]);
-    const stack = [start];
-    while (stack.length) {
-      const cell = stack.pop();
-      if (cell === undefined) break;
+    const queue = [live.indexOf(true)];
+    const seen = new Set<Cell>(queue);
+    for (const cell of queue) {
       for (const next of around[cell]) {
         if (!seen.has(next)) {
           seen.add(next);
-          stack.push(next);
+          queue.push(next);
         }
       }
     }
-    if (seen.size === live.filter(Boolean).length) return live;
+    if (seen.size === count - holes) return live;
   }
   return live;
 }

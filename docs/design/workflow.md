@@ -182,10 +182,10 @@ port still held fails the run and names itself.
 CI needed no new step for it — the `check` job already runs `npm test`, and the thresholds in
 `vite.config.ts` are what fails it.
 
-Measured on 2026-09-17, over everything the unit suite is answerable for: **89.44% of
-statements, 88.60% of branches, 86.53% of functions and 90.60% of lines**. `src/model/**` on its
-own is 97.47 / 93.44 / 100 / 99.44. The thresholds are those figures rounded down to whole
-percent — 89 / 88 / 86 / 90 overall, and a floor of its own for the model at 97 / 93 / 100 / 99,
+Measured on 2026-09-17, over everything the unit suite is answerable for: **90.51% of
+statements, 89.84% of branches, 88.13% of functions and 91.11% of lines**. `src/model/**` on its
+own is 98.01 / 94.84 / 100 / 99.29. The thresholds are those figures rounded down to whole
+percent — 90 / 89 / 88 / 91 overall, and a floor of its own for the model at 98 / 94 / 100 / 99,
 because the model is the game and it is plain TypeScript with no excuse for a gap. Both gates
 were run against a threshold raised above the real number to confirm they fail.
 

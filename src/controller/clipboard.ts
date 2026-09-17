@@ -55,12 +55,9 @@ export async function shareLink(payload: SharePayload): Promise<ShareOutcome> {
        anything, so this must not become a toast or a fall through to the
        clipboard. Anything else — a permissions policy barring it inside a
        cross-origin frame, as an Artifact is — is a real refusal. */
-    return isDismissal(error) ? 'dismissed' : 'unavailable';
+    const dismissed = error instanceof Error && error.name === 'AbortError';
+    return dismissed ? 'dismissed' : 'unavailable';
   }
-}
-
-function isDismissal(error: unknown): boolean {
-  return error instanceof Error && error.name === 'AbortError';
 }
 
 /**
