@@ -94,7 +94,7 @@ describe('what a find is worth', () => {
   });
 });
 
-describe('the openings halve what comes after them (R44)', () => {
+describe('the openings halve what comes after them (R45)', () => {
   /* Goal hanging is the thing this stops: waiting for the list to show what
      the long words begin with, and then taking them at full price. */
   it('pays a find made before the openings show in full', () => {
@@ -177,7 +177,7 @@ describe('the openings halve what comes after them (R44)', () => {
   });
 });
 
-describe('the stamp a claim carries (R30, R44)', () => {
+describe('the stamp a claim carries (R30, R45)', () => {
   /* In a match nothing is recorded until the relay says whose the word is, so
      the stamp is read off the board as the word is traced. */
   it('reads the openings off the board, not off a find that has not landed', () => {
@@ -222,7 +222,7 @@ describe('through the reducer', () => {
      helped. This one goes through the Hint button, so the wiring is checked
      too: with only the two nine-letter words left, Hint takes the first. With
      that much of the list gone the openings are showing as well, so it is
-     both halvings through the reducer at once (R44). */
+     both halvings through the reducer at once (R45). */
   it('follows a hint the game chose for itself', () => {
     const rest = puzzle.required.filter((word) => word.length < 9);
     const hinted = gameReducer(playAll(fresh(), rest), { type: 'hint' });
