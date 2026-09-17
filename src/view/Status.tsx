@@ -8,7 +8,6 @@ interface Props {
   /** The clock, already formatted; at the end it is the finishing time. */
   readonly clock: string;
   readonly outcome: GameStatus;
-  readonly hints: number;
   /** Words handed over by Reveal a word. */
   readonly revealed: number;
   /** Whether the openings are out, which halves what a find is worth (PLAY-21). */
@@ -25,15 +24,7 @@ interface Props {
  * match disagreed about what they were counting. The figures are the model's
  * (`model/progress.ts`); what is left here is which words go with them.
  */
-export function Status({
-  progress,
-  clock,
-  outcome,
-  hints,
-  revealed,
-  halfPoints,
-  matchStatus,
-}: Props) {
+export function Status({ progress, clock, outcome, revealed, halfPoints, matchStatus }: Props) {
   const { found, total, shares } = progress;
   const note = matchStatus ? SOCKET_NOTES[matchStatus] : undefined;
 
@@ -48,7 +39,7 @@ export function Status({
       <div className={styles.head}>
         <b id="progress-title">{TITLES[outcome]}</b>
         <span id="progress-label">
-          {detail(found, total, hints, revealed, halfPoints && outcome === 'playing')}
+          {detail(found, total, revealed, halfPoints && outcome === 'playing')}
         </span>
       </div>
 
@@ -98,7 +89,7 @@ export function Status({
       )}
       {outcome !== 'playing' && (
         <p className={styles.finish} id="finish">
-          {finishNote(progress, outcome, clock, hints, revealed)}
+          {finishNote(progress, outcome, clock, revealed)}
         </p>
       )}
     </section>
@@ -175,20 +166,13 @@ function Tally({
   );
 }
 
-/** "1 hint", "2 hints" — the count and its noun, which this panel says a lot. */
+/** "1 word", "2 words" — the count and its noun, which this panel says a lot. */
 function counted(howMany: number, noun: string): string {
   return `${String(howMany)} ${noun}${howMany === 1 ? '' : 's'}`;
 }
 
-function detail(
-  found: number,
-  total: number,
-  hints: number,
-  revealed: number,
-  halfPoints: boolean,
-): string {
+function detail(found: number, total: number, revealed: number, halfPoints: boolean): string {
   const parts = [`${String(found)} of ${String(total)}`];
-  if (hints > 0) parts.push(counted(hints, 'hint'));
   if (revealed > 0) parts.push(`${String(revealed)} revealed`);
   // The openings are out, so what is left is worth half (PLAY-21).
   if (halfPoints) parts.push('half points');
@@ -204,7 +188,6 @@ function finishNote(
   reading: Progress,
   outcome: GameStatus,
   clock: string,
-  hints: number,
   revealed: number,
 ): string {
   const [mine, theirs] = reading.shares;
@@ -221,11 +204,7 @@ function finishNote(
     return `A draw at ${String(mine.score)} points each, in ${clock}.`;
   }
 
-  const help: string[] = [];
-  if (hints > 0) help.push(counted(hints, 'hint'));
-  if (revealed > 0) help.push(`${counted(revealed, 'word')} revealed`);
-
-  const helped = help.length > 0 ? `, with ${help.join(' and ')}` : '';
+  const helped = revealed > 0 ? `, with ${counted(revealed, 'word')} revealed` : '';
   const aside = mine.bonus > 0 ? `, plus ${counted(mine.bonus, 'bonus word')}` : '';
   return `All ${String(reading.total)} words in ${clock}${helped}${aside}.`;
 }

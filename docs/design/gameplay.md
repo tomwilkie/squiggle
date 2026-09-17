@@ -36,12 +36,13 @@ the numbering works.
 | PLAY-21 | Words found after the list starts showing the openings are worth half, so waiting for the clues and then taking the long words cannot pay                       | F29                                                 |
 | PLAY-22 | A match counts itself in before the board appears, when it starts and when a pause lifts                                                                        | F34                                                 |
 | PLAY-23 | **Reveal a word** hands over one word a grid and no more                                                                                                        | F37                                                 |
+| PLAY-24 | Get rid of the hint: the help a player gets is the tiers the board unlocks on its own, and the one word _Reveal a word_ hands over                              | F37                                                 |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
-punished), a per-letter hint, give up, a timer, saved progress, and a
-way to play a board code that arrives without a working link (UX-2 cannot rely on the fragment
-surviving every context — see _Sharing and persistence_ in [architecture.md](architecture.md)).
+punished), give up, a timer, saved progress, and a way to play a board code that arrives without
+a working link (UX-2 cannot rely on the fragment surviving every context — see _Sharing and
+persistence_ in [architecture.md](architecture.md)).
 
 ## The game
 
@@ -74,8 +75,8 @@ entirely. A faded letter still works — a bonus word may want it.
 
 ## A new grid starts clean (PLAY-15)
 
-_New game_ deals a grid with nothing of the last one on it: the clock back to zero, no hints
-spent, no _gave up_, no finishing line, and none of the words you found on the board you have left.
+_New game_ deals a grid with nothing of the last one on it: the clock back to zero, no _gave up_,
+no finishing line, and none of the words you found on the board you have left.
 
 **Picking a level was the one exception, and is not any more** (UX-18). It resumed the last
 unfinished grid at that difficulty, on the reading that a difficulty is where you left off
@@ -188,14 +189,13 @@ single-file one.
 
 ## Help you ask for
 
-- **Hint** — one more letter of the word you are closest to.
 - **Reveal a word** (PLAY-4) — picks an unfound word of **six letters or fewer** and walks it
   across the board a letter at a time, tiles lighting in order while the readout spells it
   out. The long words are the puzzle, so they are never given away. A grid hands over one word
   and no more (PLAY-23): the reducer refuses a second ask, and the button disables itself and
   says why rather than stopping dead with the same tooltip it had when it worked. The cap is
-  `canReveal` in the model, beside `canHint`, so the reducer, the button and the announcement
-  read one rule rather than the view counting `given` for itself. It rides on `given`, which
+  `canReveal` in the model, so the reducer, the button and the announcement read one rule
+  rather than the view counting `given` for itself. It rides on `given`, which
   the snapshot already holds, so a reloaded grid comes back with its reveal spent. A revealed
   word counts towards the total but is drawn hollow in the list and reported separately at the
   end, so a cleared grid still says how it was cleared. Clicking any word in the list traces
@@ -205,6 +205,15 @@ single-file one.
   reveal leaves your opponent theirs. Scoring is untouched — a word handed over is worth
   nothing, capped or not (PLAY-17).
 - **Give up** — ends the grid and lists everything, each word clickable to see where it hid.
+
+**There was a Hint button, and it has been taken out (PLAY-24).** It put one more letter of the
+word you were closest to on the list, one press at a time. It went because it was a second route to
+what the tiers already do: the openings (PLAY-7) write leading letters onto the same slots on a
+schedule, the list showed whichever of the two had given more away, and so a press amounted to
+bringing that tier forward for one word. Paying for it cost a scoring rule of its own — a halving
+that stacked with the openings' halving to a quarter — and a paragraph on the help screen to
+explain the stack. What is left is the tiers, which arrive unasked, and _Reveal a word_, which
+hands over a whole word and says so.
 
 ## Two players, one board (PLAY-16, PLAY-17)
 
@@ -229,13 +238,17 @@ table: `(n−3)²` (1, 4, 9, 16, 25, 36) let a single long word decide the eveni
 `n−3` (1, 2, 3, 4, 5, 6) turned the game into a hunt for quantity, which is the opposite of
 the rule being encoded.
 
-Points are the currency, so **help costs**, and two kinds of help cost. A word found after the list
-has started showing how each remaining word opens (PLAY-7) is worth half (PLAY-21), and a word a
-hint was spent on is worth half as well. The two stack, so a hinted word found after the openings
-came out is worth a quarter. A word handed over by _Reveal a word_ is worth nothing at all either
-way, though it still clears its slot and still counts towards the grid. Each halving rounds up
-rather than down, which keeps help a penalty rather than a forfeit, and the side effect is that a
-four-letter word is too cheap to halve and comes out unscathed.
+Points are the currency, so **help costs**. A word found after the list has started showing how
+each remaining word opens (PLAY-7) is worth half (PLAY-21). A word handed over by _Reveal a word_ is
+worth nothing at all, though it still clears its slot and still counts towards the grid. The
+halving rounds up rather than down, which keeps help a penalty rather than a forfeit, and the
+side effect is that a four-letter word is too cheap to halve and comes out unscathed.
+
+A find used to be halved a second time for a hint spent on it, and the two stacked to a quarter.
+Hints are gone (PLAY-24), so nothing on this side stamps a find that way any more. The stamp stays
+in the protocol and `findValue` still halves for it, because a claim sent by a build that still
+had hints would otherwise fail the guard in `wire.ts`, and a match in flight across a deploy
+would drop the other player's finds on the floor.
 
 **The automatic opening used not to count as help, and now it does (F29).** The first cut of the
 scoring reasoned that the tier arrives on its own and is the same for everybody, so it taints
@@ -265,11 +278,11 @@ worth eight fours, which is the house rule in the only place it needs to live. S
 worth what it is worth, once, and the arithmetic is something a player can do in their head
 from the word list alone.
 
-The model already held most of what the scorer needs. `given` (revealed) and `hinted` (per
-word) have been tracked separately from `found` since long before there was a score, so
-`scoreGame` is a pure function of an existing `GameState`. The openings asked for one thing
-more — `opened`, the words found after that tier came out — because it is the only part of what
-a find was worth that a finished grid cannot be asked for. It is saved with the rest of the
+The model already held most of what the scorer needs. `given` (revealed) has been tracked
+separately from `found` since long before there was a score, so `scoreGame` is a pure function of
+an existing `GameState`. The openings asked for one thing more — `opened`, the words found after
+that tier came out — because it is the only part of what a find was worth that a finished grid
+cannot be asked for. It is saved with the rest of the
 grid, so a resumed game scores what it scored before; a grid saved before finds were stamped
 has none, and scores its old finds in full rather than docking them for a tier they may have
 been found under.
@@ -289,8 +302,8 @@ re-derive than to write down. All of it is built to them.
   early lead settles the result while there is still board to clear.
 - **The help tiers count both players.** PLAY-5–PLAY-7 fire at a third, a half and two thirds
   _found_, and the tile counts are already about the words that are left — on a shared board
-  "left" is the union, so the existing selectors are right as they stand. One consequence: a
-  hint costs the player who takes it and unlocks a tier for both.
+  "left" is the union, so the existing selectors are right as they stand. One consequence: a word
+  either player finds unlocks a tier for both.
 - **`found` becomes the union, with an `owners` map beside it.** This is the choice that keeps
   the blast radius small. Every existing selector — `tileInfo`, `slotGroups`, `help`, the
   PLAY-8 fade, the tier thresholds — asks "what is left on this board", which is a union
@@ -440,3 +453,9 @@ _Them_), no more than two players, no rematch button, and no spectating.
 The help tiers are not adjustable; the word list is fixed at build time. And there is no
 longest-word bonus any more: one was built and then taken out again, for the reasons under
 _Scoring_ (F20).
+
+**There is no hint any more either** (PLAY-24). A per-letter hint was one of the things met along
+the way rather than asked for, so it has no row of its own to retire; _Help you ask for_ says why
+it went. What it does retire is half of PLAY-17, which asked that a hint halve a word as well as a
+reveal voiding one — that half no longer applies, and the row stands as the record of what was
+asked for.

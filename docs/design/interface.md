@@ -309,8 +309,8 @@ the board, so they left and it stayed.
 
 **A finished board says so where the figures are.** The heading over the bar becomes _Grid
 cleared_ or _Grid revealed_, in the display face, and a line under the tiles says what it
-cost: on your own, every word and the time it took, with any hints and revealed words and
-bonus words named; in a match, the standing — who won and by how much — because a match ends
+cost: on your own, every word and the time it took, with any revealed words and bonus words
+named; in a match, the standing — who won and by how much — because a match ends
 on the scores and the scores are what two players argue about. Giving up says how many you
 had and points at the list, which is where the rest of the words are.
 

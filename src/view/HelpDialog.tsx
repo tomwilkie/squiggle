@@ -89,11 +89,9 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
         <p>
           Help costs points, and the openings are help: a word found after the list has started
           showing them is worth half. That is what stops a player sitting on the long words waiting
-          for the list to open up, and it stacks with the rest — a word you took a hint on after
-          that is worth a quarter.
+          for the list to open up.
         </p>
         <p>
-          <b className={styles.tag}>Hint</b> reveals one more letter of the word you are closest to.{' '}
           <b className={styles.tag}>Reveal a word</b> traces out a whole word you have missed, as
           long as it is {MAX_REVEAL_LENGTH} letters or fewer — the long ones are the puzzle, so you
           keep those. You get one reveal a grid, and the button spends itself. Words given to you

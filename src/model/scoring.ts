@@ -22,11 +22,11 @@ export function wordScore(length: number): number {
 export const BONUS_WORD_SCORE = 2;
 
 /**
- * What help a word was found with: help asked for — `none` found cold,
- * `hinted` worth half, `given` (handed over by _Reveal a word_) worth nothing
- * though it still clears its slot — and whether the list was already showing
- * how each remaining word opens when the find landed (PLAY-21). Defined with the
- * protocol, because a match sends it.
+ * What help a word was found with: help asked for — `none` found cold, `given`
+ * (handed over by _Reveal a word_) worth nothing though it still clears its
+ * slot — and whether the list was already showing how each remaining word opens
+ * when the find landed (PLAY-21). Defined with the protocol, because a match
+ * sends it.
  */
 export type { Aid };
 export { UNAIDED };
@@ -45,11 +45,11 @@ export interface Scorecard {
 }
 
 /**
- * The help a find was made with. Pressing Hint counts, and so does the list
- * already showing how each remaining word opens (PLAY-21) — which is why `opened`
- * is a set on the game rather than something read off the board at the end:
- * by the time a grid is scored the openings are showing for every word, and
- * what the score turns on is what was showing when the word went in.
+ * The help a find was made with: the list already showing how each remaining
+ * word opens (PLAY-21) — which is why `opened` is a set on the game rather than
+ * something read off the board at the end: by the time a grid is scored the
+ * openings are showing for every word, and what the score turns on is what was
+ * showing when the word went in.
  */
 export function aidFor(state: GameState, word: string): Aid {
   return { asked: askedFor(state, word), opened: state.opened.has(word) };
@@ -66,10 +66,11 @@ export function aidNow(state: GameState, word: string): Aid {
   return { asked: askedFor(state, word), opened: help(state).opens };
 }
 
+/* Nothing here stamps a find `hinted` any more (PLAY-24). The value survives in
+   the protocol, and `findValue` still halves for it, so a claim already in a
+   room when the removal shipped keeps the score it was sent with. */
 function askedFor(state: GameState, word: string): AskedHelp {
-  if (state.given.has(word)) return 'given';
-  if (state.hinted.has(word)) return 'hinted';
-  return 'none';
+  return state.given.has(word) ? 'given' : 'none';
 }
 
 /**
@@ -82,8 +83,9 @@ export function findValue(kind: ScoredWord['kind'], word: string, aid: Aid): num
   let points = wordScore(word.length);
   // Each halving rounds up, so help never leaves a word worth nothing — it is
   // a penalty, not a forfeit. A four-letter word is too cheap to halve and
-  // comes out unscathed either way. The two stack, so a hinted word found
-  // after the openings showed is worth a quarter (PLAY-21).
+  // comes out unscathed either way. The two stack, so a word stamped `hinted`
+  // by a build that still had hints and found after the openings showed is
+  // worth a quarter (PLAY-21, PLAY-24).
   if (aid.opened) points = Math.ceil(points / 2);
   if (aid.asked === 'hinted') points = Math.ceil(points / 2);
   return points;

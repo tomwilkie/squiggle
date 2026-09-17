@@ -18,7 +18,7 @@ import { useOpponentTrace } from '../controller/useOpponentTrace';
 import { useRoom } from '../controller/useRoom';
 import { useTheme } from '../controller/useTheme';
 import { useToast } from '../controller/useToast';
-import { canHint, canReveal, help, revealSpent, tileInfo } from '../model/game';
+import { canReveal, help, revealSpent, tileInfo } from '../model/game';
 import { applyEvents, emptyMatch } from '../model/match';
 import { progress } from '../model/progress';
 import { formatGridCode, formatRoomCode, parseGridCode, type GridRef } from '../model/code';
@@ -238,7 +238,6 @@ export function App() {
               progress={reading}
               clock={formatClock(elapsed)}
               outcome={state.status}
-              hints={state.hints}
               revealed={state.given.size}
               halfPoints={open.opens}
               matchStatus={match.active ? match.status : null}
@@ -280,13 +279,11 @@ export function App() {
                 />
                 <Readout word={readout.word} note={readout.note} tone={readout.tone} />
                 <Actions
-                  canHint={canHint(state)}
                   canReveal={canReveal(state)}
                   revealSpent={revealSpent(state)}
                   over={state.status !== 'playing'}
                   canPause={match.active}
                   onTurn={game.turn}
-                  onHint={game.hint}
                   onReveal={onReveal}
                   onGiveUp={game.giveUp}
                   onPause={match.askToPause}

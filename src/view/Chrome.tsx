@@ -291,7 +291,6 @@ export function Readout({ word, note, tone }: ReadoutProps) {
 }
 
 interface ActionsProps {
-  readonly canHint: boolean;
   readonly canReveal: boolean;
   /** True when this grid's one reveal has been used, so the button can say so
       rather than read as broken (PLAY-23). */
@@ -300,20 +299,17 @@ interface ActionsProps {
   /** In a match there is a Pause; on your own there is nothing to pause (PLAY-19). */
   readonly canPause: boolean;
   readonly onTurn: (direction: 1 | -1) => void;
-  readonly onHint: () => void;
   readonly onReveal: () => void;
   readonly onGiveUp: () => void;
   readonly onPause: () => void;
 }
 
 export function Actions({
-  canHint,
   canReveal,
   revealSpent,
   over,
   canPause,
   onTurn,
-  onHint,
   onReveal,
   onGiveUp,
   onPause,
@@ -333,9 +329,6 @@ export function Actions({
         }}
       >
         ↻
-      </button>
-      <button type="button" id="hint-button" className="btn" disabled={!canHint} onClick={onHint}>
-        Hint
       </button>
       <button
         type="button"
