@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   applyEvents,
   bonusOrder,
@@ -24,7 +24,10 @@ const HINTED: Aid = { asked: 'hinted', opened: false };
 /** A find made cold, but with the list already showing the openings (PLAY-21). */
 const OPENED: Aid = { asked: 'none', opened: true };
 
+/** Numbers the events as they are made, so a log reads 1, 2, 3 in every test. */
 let seq = 0;
+beforeEach(() => (seq = 0));
+
 const event = (player: string, word: string, aid: Aid = UNAIDED): MatchEvent => {
   const claim = claimFor(puzzle, word, aid);
   if (!claim) throw new Error(`${word} is not on this grid`);
@@ -33,11 +36,8 @@ const event = (player: string, word: string, aid: Aid = UNAIDED): MatchEvent => 
 
 const log = (...events: MatchEvent[]): MatchState => applyEvents(emptyMatch, puzzle, events);
 
-const reset = () => (seq = 0);
-
 describe('what crosses the wire', () => {
   it('sends an index the other side can look back up', () => {
-    reset();
     for (const word of [...puzzle.required, ...puzzle.bonus]) {
       const claim = claimFor(puzzle, word, UNAIDED);
       if (!claim) throw new Error(`no claim for ${word}`);
@@ -63,7 +63,6 @@ describe('what crosses the wire', () => {
 
 describe('folding the log', () => {
   it('gives a word to whoever claimed it first', () => {
-    reset();
     const state = log(event(TOM, 'exclusive'), event(BETH, 'excels'));
     expect(state.owners.get('exclusive')).toBe(TOM);
     expect(state.owners.get('excels')).toBe(BETH);
@@ -71,14 +70,12 @@ describe('folding the log', () => {
   });
 
   it('keeps the first claim when the same word arrives twice', () => {
-    reset();
     const first = event(TOM, 'exclusive');
-    const second = { ...event(BETH, 'exclusive') };
+    const second = event(BETH, 'exclusive');
     expect(log(first, second).owners.get('exclusive')).toBe(TOM);
   });
 
   it('ignores events it has already applied, so a replayed tail is harmless', () => {
-    reset();
     const one = event(TOM, 'exclusive');
     const two = event(BETH, 'excels');
     const once = log(one, two);
@@ -87,7 +84,6 @@ describe('folding the log', () => {
   });
 
   it('sorts a batch that arrives out of order', () => {
-    reset();
     const one = event(TOM, 'exclusive');
     const two = event(BETH, 'excels');
     expect(log(two, one).owners.get('exclusive')).toBe(TOM);
@@ -96,7 +92,6 @@ describe('folding the log', () => {
   /* A hole would silently lose whoever owned the words inside it, and the
      score and the emptied slots would both be quietly wrong. */
   it('stops at a gap rather than carrying a hole', () => {
-    reset();
     const one = event(TOM, 'exclusive');
     seq++; // the event that went missing
     const three = event(BETH, 'excels');
@@ -107,7 +102,6 @@ describe('folding the log', () => {
   });
 
   it('resumes once the missing event turns up', () => {
-    reset();
     const one = event(TOM, 'exclusive');
     const two = event(TOM, 'slices');
     const three = event(BETH, 'excels');
@@ -119,7 +113,6 @@ describe('folding the log', () => {
   });
 
   it('steps over an index this grid does not have rather than wedging', () => {
-    reset();
     const bad: MatchEvent = {
       kind: 'listed',
       index: 9999,
@@ -137,7 +130,6 @@ describe('folding the log', () => {
 
 describe('the scoreboard', () => {
   it('scores each player only for what they took', () => {
-    reset();
     const state = log(event(TOM, 'exclusive'), event(BETH, 'excels'), event(BETH, 'aces'));
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
 
@@ -148,7 +140,6 @@ describe('the scoreboard', () => {
   });
 
   it('agrees with a solo game on what a find is worth', () => {
-    reset();
     const state = log(event(TOM, 'excels'), event(TOM, 'clive'));
     const [tom] = scoreboard(puzzle, state, [TOM]);
     expect(tom.total).toBe(
@@ -157,7 +148,6 @@ describe('the scoreboard', () => {
   });
 
   it('charges the player who took the help, not the other one', () => {
-    reset();
     const state = log(event(TOM, 'exclusive', HINTED), event(BETH, 'excels'));
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
 
@@ -166,7 +156,6 @@ describe('the scoreboard', () => {
   });
 
   it('halves a find the openings had already helped, whoever made it (PLAY-21)', () => {
-    reset();
     const state = log(event(TOM, 'exclusive', OPENED), event(BETH, 'seclusive'));
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
 
@@ -175,7 +164,6 @@ describe('the scoreboard', () => {
   });
 
   it('quarters a word hinted and taken after the openings showed (PLAY-21)', () => {
-    reset();
     const aid: Aid = { asked: 'hinted', opened: true };
     const [tom] = scoreboard(puzzle, log(event(TOM, 'exclusive', aid)), [TOM]);
     expect(tom.total).toBe(Math.ceil(wordScore(9) / 4));
@@ -184,14 +172,12 @@ describe('the scoreboard', () => {
   /* Both boards have moved on by the time anybody looks at the score, so what
      the list was showing has to come off the log rather than off the board. */
   it('keeps the whole stamp on the log, for both sides to score from', () => {
-    reset();
     const state = log(event(TOM, 'exclusive', OPENED));
     expect(state.aids.get('exclusive')).toEqual(OPENED);
     expect(scoreboard(puzzle, applyEvents(emptyMatch, puzzle, []), BOTH)[0].total).toBe(0);
   });
 
   it('counts bonus words apart from the list', () => {
-    reset();
     const state = log(event(TOM, 'clive'), event(TOM, 'cecil'));
     const [tom] = scoreboard(puzzle, state, [TOM]);
     expect(tom.words).toBe(0);
@@ -199,7 +185,6 @@ describe('the scoreboard', () => {
   });
 
   it('gives a player with nothing a clean zero', () => {
-    reset();
     const [, beth] = scoreboard(puzzle, log(event(TOM, 'aces')), BOTH);
     expect(beth).toMatchObject({ words: 0, bonus: 0, total: 0 });
   });
@@ -207,7 +192,6 @@ describe('the scoreboard', () => {
 
 describe('nothing counts twice (F20)', () => {
   it('pays the longest word found cold once, and to nobody else', () => {
-    reset();
     const state = log(event(TOM, 'exclusive'), event(BETH, 'excels'));
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
 
@@ -216,7 +200,6 @@ describe('nothing counts twice (F20)', () => {
   });
 
   it('scores a match exactly as the solo scorer scores the same finds', () => {
-    reset();
     const state = log(
       event(TOM, 'exclusive'),
       event(TOM, 'aces'),
@@ -234,7 +217,6 @@ describe('nothing counts twice (F20)', () => {
   });
 
   it('leaves two players who tie on length level with each other', () => {
-    reset();
     const state = log(event(TOM, 'exclusive'), event(BETH, 'seclusive'));
     const [tom, beth] = scoreboard(puzzle, state, BOTH);
     expect(tom.total).toBe(beth.total);
@@ -243,7 +225,6 @@ describe('nothing counts twice (F20)', () => {
 
 describe('the end of a round', () => {
   it('is when every listed word has been taken, by either of them', () => {
-    reset();
     const half = puzzle.required.filter((_, i) => i % 2 === 0);
     const rest = puzzle.required.filter((_, i) => i % 2 === 1);
 
@@ -259,7 +240,6 @@ describe('the end of a round', () => {
   });
 
   it('does not count bonus words towards it', () => {
-    reset();
     expect(cleared(puzzle, log(event(TOM, 'clive')))).toBe(false);
   });
 });
@@ -282,7 +262,6 @@ describe('opening the board (PLAY-20)', () => {
   });
 
   it('opens it for a log that has claims in it, whatever the roster says', () => {
-    reset();
     expect(matchOpen([TOM], [event(TOM, puzzle.required[0])])).toBe(true);
   });
 });

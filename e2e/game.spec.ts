@@ -116,13 +116,12 @@ test.describe('tracing', () => {
     const game = new GamePage(page);
     const puzzle = await game.open('medium', SEED);
     const row = wholeRow(puzzle);
-    const start = await game.tile(row[0]).boundingBox();
-    const end = await game.tile(row[row.length - 1]).boundingBox();
-    if (!start || !end) throw new Error('no tiles');
+    const start = await game.centre(row[0]);
+    const end = await game.centre(row[row.length - 1]);
 
-    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.move(start.x, start.y);
     await page.mouse.down();
-    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2); // one event
+    await page.mouse.move(end.x, end.y); // one event
     expect(await game.lit()).toBe(row.length);
     await page.mouse.up();
   });
@@ -131,13 +130,12 @@ test.describe('tracing', () => {
     const game = new GamePage(page);
     const puzzle = await game.open('expert', SEED);
     const [topLeft, , , bottomRight] = squareOfFour(puzzle);
-    const start = await game.tile(topLeft).boundingBox();
-    const end = await game.tile(bottomRight).boundingBox();
-    if (!start || !end) throw new Error('no tiles');
+    const start = await game.centre(topLeft);
+    const end = await game.centre(bottomRight);
 
-    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.move(start.x, start.y);
     await page.mouse.down();
-    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2);
+    await page.mouse.move(end.x, end.y);
     const line = await page.evaluate(() => {
       const tile = document.querySelector<HTMLElement>('[data-cell]:not([data-lit])');
       // Two lines share the svg — yours and the other player's — so this asks

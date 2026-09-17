@@ -182,9 +182,18 @@ export function App() {
     await copyTo(payload.url, note);
   }
 
-  const shareBoard = () => sendLink({ ...SHARE_MESSAGES.board, url: link }, 'Link copied');
-  const shareInvite = () => sendLink({ ...SHARE_MESSAGES.invite, url: link }, INVITE);
-  const shareFromMenu = () => (match.active ? shareInvite() : shareBoard());
+  function shareBoard(): Promise<void> {
+    return sendLink({ ...SHARE_MESSAGES.board, url: link }, 'Link copied');
+  }
+
+  function shareInvite(): Promise<void> {
+    return sendLink({ ...SHARE_MESSAGES.invite, url: link }, INVITE);
+  }
+
+  /* In a match the same control carries the invite rather than the board. */
+  function shareFromMenu(): Promise<void> {
+    return match.active ? shareInvite() : shareBoard();
+  }
 
   async function copyTo(target: string, note: string): Promise<void> {
     if (await copyText(target)) {
@@ -294,7 +303,7 @@ export function App() {
               </>
             )
           ) : (
-            <p style={{ textAlign: 'center', color: 'var(--muted)' }}>Building a grid…</p>
+            <p className={styles.building}>Building a grid…</p>
           )}
         </div>
 

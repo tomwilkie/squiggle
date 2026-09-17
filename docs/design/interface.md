@@ -49,7 +49,7 @@ dropping the ones it jumped.
 Enter submits, Escape clears. The verdicts are distinct: not a word; a word, but not on this
 grid; a word, but too rare for this list; already found; bonus; found.
 
-**Turning (UX-3, UX-12).** One ↻ button turns the board clockwise; shift-clicking it, or `[`,
+**Turning (UX-3, UX-14).** One ↻ button turns the board clockwise; shift-clicking it, or `[`,
 turns it back. A pair of buttons was the first shape, and it was two targets to aim at for a
 move almost always wanted in one direction — so the second went and the way back became a
 modifier, named in the button's `title` and `aria-label` so it can be found at all. The

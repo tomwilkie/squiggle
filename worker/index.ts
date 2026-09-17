@@ -80,8 +80,11 @@ export class Room implements DurableObject {
     return Number.isFinite(configured) && configured >= 0 ? configured : PAUSE_GRACE_MS;
   }
 
-  /** The pause as it goes on the wire: a duration, never a timestamp. */
-  private pauseState(now: number): Pause | null {
+  /**
+   * The pause as it goes on the wire: a duration, never a timestamp. `now` is
+   * passed only where it has to be the same instant as the rest of the answer.
+   */
+  private pauseState(now = Date.now()): Pause | null {
     if (!this.paused) return null;
     return { by: this.paused.by, forMs: Math.max(0, now - this.paused.at), graceMs: this.graceMs };
   }
@@ -108,27 +111,28 @@ export class Room implements DurableObject {
     const since = Number(url.searchParams.get('since') ?? '0');
     const from = Number.isFinite(since) && since > 0 ? since : 0;
 
-    const pair = new WebSocketPair();
-    this.ctx.acceptWebSocket(pair[1], [player]);
+    // The client end goes back in the 101; the server end stays here.
+    const { 0: client, 1: server } = new WebSocketPair();
+    this.ctx.acceptWebSocket(server, [player]);
 
     // One player, one socket: a reconnect replaces the old one rather than
     // leaving it to be written to for ever.
     for (const old of this.ctx.getWebSockets(player)) {
-      if (old !== pair[1]) old.close(1000, 'replaced by a newer connection');
+      if (old !== server) old.close(1000, 'replaced by a newer connection');
     }
 
-    send(pair[1], {
+    send(server, {
       type: 'welcome',
       you: player,
       players: this.players,
       events: this.log.filter((event) => event.seq > from),
       // A player who dropped mid-pause comes back to a paused board, and to
       // the same pause: whose it is, and how long it has run (PLAY-19).
-      pause: this.pauseState(Date.now()),
+      pause: this.pauseState(),
     });
-    this.broadcast({ type: 'players', players: this.players }, pair[1]);
+    this.broadcast({ type: 'players', players: this.players }, server);
 
-    return new Response(null, { status: 101, webSocket: pair[0] });
+    return new Response(null, { status: 101, webSocket: client });
   }
 
   async webSocketMessage(ws: WebSocket, raw: ArrayBuffer | string): Promise<void> {
@@ -155,7 +159,7 @@ export class Room implements DurableObject {
     // client that kept sending would otherwise bank words behind a pause it
     // called itself (PLAY-19). The claimer is told the pause, not ignored.
     if (this.paused) {
-      send(ws, { type: 'pause', pause: this.pauseState(Date.now()) });
+      send(ws, { type: 'pause', pause: this.pauseState() });
       return;
     }
 

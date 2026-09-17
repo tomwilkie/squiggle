@@ -78,10 +78,8 @@ export function saveGrid(ref: GridRef, snapshot: GameSnapshot): void {
   write(DIFFICULTY, ref.difficultyId);
 
   const codes = [code, ...recentCodes().filter((item) => item !== code)];
-  while (codes.length > LIMIT) {
-    const stale = codes.pop();
-    if (stale) remove(PREFIX + stale);
-  }
+  /* Past the limit the oldest codes fall off, and their saved grids with them. */
+  for (const stale of codes.splice(LIMIT)) remove(PREFIX + stale);
   write(RECENT, JSON.stringify(codes));
 }
 

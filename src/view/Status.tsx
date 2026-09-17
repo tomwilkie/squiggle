@@ -152,9 +152,7 @@ function Tally({
         {solo && <span className={styles.who}>found</span>}
       </b>
       <em>
-        <span id={share.mine ? 'score' : undefined}>
-          {share.score} point{share.score === 1 ? '' : 's'}
-        </span>
+        <span id={share.mine ? 'score' : undefined}>{counted(share.score, 'point')}</span>
         {share.bonus > 0 && (
           <>
             {' · '}
@@ -166,6 +164,11 @@ function Tally({
       </em>
     </div>
   );
+}
+
+/** "1 word", "2 words" — the count and its noun, which this panel says a lot. */
+function counted(howMany: number, noun: string): string {
+  return `${String(howMany)} ${noun}${howMany === 1 ? '' : 's'}`;
 }
 
 function detail(found: number, total: number, revealed: number, halfPoints: boolean): string {
@@ -201,9 +204,7 @@ function finishNote(
     return `A draw at ${String(mine.score)} points each, in ${clock}.`;
   }
 
-  const help =
-    revealed > 0 ? `, with ${String(revealed)} word${revealed === 1 ? '' : 's'} revealed` : '';
-  const bonus = mine.bonus;
-
-  return `All ${String(reading.total)} words in ${clock}${help}${bonus > 0 ? `, plus ${String(bonus)} bonus word${bonus === 1 ? '' : 's'}` : ''}.`;
+  const helped = revealed > 0 ? `, with ${counted(revealed, 'word')} revealed` : '';
+  const aside = mine.bonus > 0 ? `, plus ${counted(mine.bonus, 'bonus word')}` : '';
+  return `All ${String(reading.total)} words in ${clock}${helped}${aside}.`;
 }
