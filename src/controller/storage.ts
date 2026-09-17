@@ -93,7 +93,7 @@ export function loadGrid(ref: GridRef): GameSnapshot | null {
     bonusFound: stored.bonusFound ?? [],
     given: stored.given ?? [],
     // A snapshot written before finds were stamped has none, so a resumed
-    // grid scores its old finds at full value rather than docking them (R44).
+    // grid scores its old finds at full value rather than docking them (R45).
     opened: stored.opened ?? [],
     hinted: stored.hinted ?? {},
     hints: stored.hints,

@@ -41,10 +41,13 @@ free number and updates its own citations.
 fails if a tag appears in two of them, if the numbering has a gap, or if prose cites a tag no
 table defines. It was run against each of those three defects to watch it fail.
 
-That has happened once, and the scar is worth keeping: `R36` was taken by two branches in
-flight, and the prose went on citing it for the fatter trace line, the turning letters and the
-pause long after the table had settled it on coverage. **The table is the authority**, and the
-citations read `R37`, `R38` and `R40`.
+It has happened more than once, and the scars are worth keeping. `R36` was taken by two
+branches in flight, and the prose went on citing it for the fatter trace line, the turning
+letters and the pause long after the table had settled it on coverage. **The table is the
+authority**, and the citations read `R37`, `R38` and `R40`. `R44` was taken twice over as well,
+by the amber flash (F30) and by the halving that follows the openings (F29); the two landed
+minutes apart, `scripts/requirements.test.ts` caught the duplicate on `main`, and the scoring
+row moved to `R45`.
 
 [CLAUDE.md](CLAUDE.md) has the rules for keeping all of this true, and for keeping it out of
 the way of concurrent work.
