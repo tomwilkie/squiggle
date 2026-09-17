@@ -18,6 +18,7 @@ workflow live here — see [DESIGN.md](../../DESIGN.md) for the other three tabl
 | R33 | Tagging `@claude` on an issue can actually finish the job: run the checks and push a branch                      | F19    |
 | R36 | Test coverage is measured, and a check stops it slipping                                                         | F23    |
 | R43 | The prose has a house style of its own, written down where it is read                                            | F28    |
+| R50 | Several checkouts can run the browser suite at once, and a run never tests a build it did not make               | F35    |
 
 ## Building
 
@@ -152,6 +153,18 @@ player nobody turns up for can drop the room and play the board on their own. Th
 spec also reloads a player mid-round, because a seat that is kept is only useful if a reload
 comes back to the board rather than to the wait. Where a check exists for
 a bug that was fixed, it has been run against the broken code to confirm it fails.
+
+**Each checkout serves on ports of its own, and no run reuses a server it did not start
+(R50).** The two servers Playwright brings up — the site, and the relay beside it — take a pair
+of ports derived from the working directory, so worktrees of this repository can run the suite
+at the same time without meeting on one; `SQUIGGLE_E2E_PORT` pins the pair where that is
+wanted. Reuse is off for both, having been on outside CI. What reuse skips is not a second
+server but the whole command, and the command is `npm run build && npm run preview`: a preview
+left running from earlier meant the suite ran against whatever was built then, and across
+worktrees against another branch altogether. Two runs during one afternoon of parallel work did
+exactly that, one of them reporting 58 failures that belonged to nobody's code — and a run that
+passes for that reason is the worse half of the bargain. With reuse off and `--strictPort`, a
+port still held fails the run and names itself.
 
 ### Coverage (R36)
 
