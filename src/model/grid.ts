@@ -13,7 +13,8 @@ export function neighbours(size: number, live: readonly boolean[]): Cell[][] {
           const r = row + dr;
           const c = col + dc;
           if (r < 0 || c < 0 || r >= size || c >= size) continue;
-          if (live[r * size + c]) around.push(r * size + c);
+          const cell = r * size + c;
+          if (live[cell]) around.push(cell);
         }
       }
       table.push(around);

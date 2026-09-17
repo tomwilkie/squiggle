@@ -46,6 +46,18 @@ interface Options {
 
 const EMPTY = { cells: [], typed: '', showing: null } as const;
 
+/** What a traced path spells out on a grid. */
+function spell(puzzle: Puzzle, cells: readonly Cell[]): string {
+  return cells.map((cell) => puzzle.grid[cell] ?? '').join('');
+}
+
+function entryMode(entry: EntryState): EntryMode {
+  if (entry.showing) return 'showing';
+  if (entry.typed) return 'typing';
+  if (entry.cells.length) return 'tracing';
+  return 'idle';
+}
+
 export function useEntry({ puzzle, enabled, onSubmit, onTurn }: Options): Entry {
   const [stored, setStored] = useState<EntryState>({ puzzle, ...EMPTY });
   const entry: EntryState = stored.puzzle === puzzle ? stored : { puzzle, ...EMPTY };
@@ -66,7 +78,7 @@ export function useEntry({ puzzle, enabled, onSubmit, onTurn }: Options): Entry 
   const word = useMemo(() => {
     if (entry.typed) return entry.typed;
     if (!puzzle) return '';
-    return entry.cells.map((cell) => puzzle.grid[cell] ?? '').join('');
+    return spell(puzzle, entry.cells);
   }, [entry.cells, entry.typed, puzzle]);
 
   const set = useCallback((next: Omit<EntryState, 'puzzle'>) => {
@@ -106,12 +118,9 @@ export function useEntry({ puzzle, enabled, onSubmit, onTurn }: Options): Entry 
       stopAnimation();
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      const finish = (): void => {
-        clear();
-      };
       if (reduced) {
         set({ cells: path, typed: '', showing: target });
-        animation.current = window.setTimeout(finish, HOLD_MS + STEP_MS);
+        animation.current = window.setTimeout(clear, HOLD_MS + STEP_MS);
         return;
       }
       const step = (upto: number): void => {
@@ -121,7 +130,7 @@ export function useEntry({ puzzle, enabled, onSubmit, onTurn }: Options): Entry 
             step(upto + 1);
           }, STEP_MS);
         } else {
-          animation.current = window.setTimeout(finish, HOLD_MS);
+          animation.current = window.setTimeout(clear, HOLD_MS);
         }
       };
       step(1);
@@ -132,7 +141,7 @@ export function useEntry({ puzzle, enabled, onSubmit, onTurn }: Options): Entry 
   const submit = useCallback(() => {
     const { puzzle: grid, entry: current, onSubmit: send } = live.current;
     if (!grid) return;
-    const text = current.typed || current.cells.map((cell) => grid.grid[cell] ?? '').join('');
+    const text = current.typed || spell(grid, current.cells);
     if (!text) return;
     send(text, current.cells);
     set(EMPTY);
@@ -192,7 +201,7 @@ export function useEntry({ puzzle, enabled, onSubmit, onTurn }: Options): Entry 
       const { puzzle: grid, enabled: on, onTurn: turn, entry: current } = live.current;
       if (!grid || !on || event.ctrlKey || event.metaKey || event.altKey) return;
 
-      const typedNow = current.typed || current.cells.map((cell) => grid.grid[cell] ?? '').join('');
+      const typedNow = current.typed || spell(grid, current.cells);
       const withText = (text: string): void => {
         set({
           cells: text ? (findPath(grid.grid, grid.size, grid.neighbours, text) ?? []) : [],
@@ -228,18 +237,10 @@ export function useEntry({ puzzle, enabled, onSubmit, onTurn }: Options): Entry 
 
   useEffect(() => stopAnimation, [stopAnimation]);
 
-  const mode: EntryMode = entry.showing
-    ? 'showing'
-    : entry.typed
-      ? 'typing'
-      : entry.cells.length
-        ? 'tracing'
-        : 'idle';
-
   return {
     cells: entry.cells,
     word,
-    mode,
+    mode: entryMode(entry),
     showing: entry.showing,
     registerTile,
     onPointerDown,

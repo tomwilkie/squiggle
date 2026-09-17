@@ -117,9 +117,10 @@ describe('progress in a match', () => {
   it('keeps a bonus word off both segments, and on its finder', () => {
     const bonus = [...puzzle.bonus].sort()[0];
     const state = log(event(BETH, bonus));
-    const [mine, theirs] = progress(fresh(), inMatch(state)).shares;
+    const reading = progress(fresh(), inMatch(state));
+    const [mine, theirs] = reading.shares;
 
-    expect(progress(fresh(), inMatch(state)).found).toBe(0);
+    expect(reading.found).toBe(0);
     expect(mine).toMatchObject({ bonus: 0, percent: 0 });
     expect(theirs).toMatchObject({
       bonus: 1,
