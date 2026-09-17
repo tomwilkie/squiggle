@@ -10,6 +10,9 @@ import type { MatchEvent, Pause, ServerMessage } from '../src/model/wire';
    environment and this is the only place that sets it. */
 const GRACE_MS = 1500;
 
+/** A beat, waited out: the relay answers on its own schedule, not on ours. */
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 let worker: Unstable_DevWorker;
 let state: string;
 
@@ -71,10 +74,10 @@ async function join(room: string, player: string, since = 0): Promise<Client> {
     async settle(count) {
       const deadline = Date.now() + 5000;
       while (inbox.length < count && Date.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
+        await wait(10);
       }
       // A beat more, so an unexpected extra message is caught rather than raced past.
-      await new Promise((resolve) => setTimeout(resolve, 60));
+      await wait(60);
       return inbox;
     },
     claim(index, kind = 'listed') {
@@ -84,6 +87,15 @@ async function join(room: string, player: string, since = 0): Promise<Client> {
       socket.send(JSON.stringify({ type }));
     },
   };
+}
+
+/** A fresh room with both players in it, the second one already welcomed. */
+async function joinBoth(): Promise<{ room: string; tom: Client; beth: Client }> {
+  const room = nextRoom();
+  const tom = await join(room, 'tom');
+  const beth = await join(room, 'beth');
+  await beth.settle(1);
+  return { room, tom, beth };
 }
 
 /** The last thing the relay said about the pause, whatever else it has said. */
@@ -133,7 +145,7 @@ describe('joining a room', () => {
     const tom = await join(room, 'tom');
     await join(room, 'beth');
     tom.socket.close();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await wait(50);
 
     // Still two players, so this is a rejoin and not a third knock.
     const again = await join(room, 'tom');
@@ -144,10 +156,7 @@ describe('joining a room', () => {
 
 describe('claiming a word', () => {
   it('gives it to the first claimer and tells both of them', async () => {
-    const room = nextRoom();
-    const tom = await join(room, 'tom');
-    const beth = await join(room, 'beth');
-    await beth.settle(1);
+    const { tom, beth } = await joinBoth();
 
     tom.claim(7);
     await tom.settle(2);
@@ -160,10 +169,7 @@ describe('claiming a word', () => {
 
   /* The decision the whole Durable Object exists to make. */
   it('settles a word both players claim, and hands the loser the winner', async () => {
-    const room = nextRoom();
-    const tom = await join(room, 'tom');
-    const beth = await join(room, 'beth');
-    await beth.settle(1);
+    const { tom, beth } = await joinBoth();
 
     tom.claim(3);
     beth.claim(3);
@@ -182,10 +188,7 @@ describe('claiming a word', () => {
   });
 
   it('numbers the log gaplessly, whoever is claiming', async () => {
-    const room = nextRoom();
-    const tom = await join(room, 'tom');
-    const beth = await join(room, 'beth');
-    await beth.settle(1);
+    const { tom, beth } = await joinBoth();
 
     for (const index of [1, 2, 3]) tom.claim(index);
     for (const index of [4, 5]) beth.claim(index);
@@ -291,10 +294,7 @@ describe('the endpoint itself', () => {
 
 describe('pausing (R36)', () => {
   it('hides the board for both of them, and says whose pause it is', async () => {
-    const room = nextRoom();
-    const tom = await join(room, 'tom');
-    const beth = await join(room, 'beth');
-    await beth.settle(1);
+    const { tom, beth } = await joinBoth();
 
     tom.say('pause');
     await tom.settle(2);
@@ -325,10 +325,7 @@ describe('pausing (R36)', () => {
   });
 
   it('lets only the player who paused lift it', async () => {
-    const room = nextRoom();
-    const tom = await join(room, 'tom');
-    const beth = await join(room, 'beth');
-    await beth.settle(1);
+    const { tom, beth } = await joinBoth();
 
     tom.say('pause');
     await beth.settle(2);
@@ -346,10 +343,7 @@ describe('pausing (R36)', () => {
   });
 
   it('settles two pauses inside a round trip on the first one in', async () => {
-    const room = nextRoom();
-    const tom = await join(room, 'tom');
-    const beth = await join(room, 'beth');
-    await beth.settle(1);
+    const { tom, beth } = await joinBoth();
 
     tom.say('pause');
     beth.say('pause');
@@ -369,15 +363,12 @@ describe('pausing (R36)', () => {
   });
 
   it('brings a player who dropped mid-pause back paused, and still not the pauser', async () => {
-    const room = nextRoom();
-    const tom = await join(room, 'tom');
-    const beth = await join(room, 'beth');
-    await beth.settle(1);
+    const { room, tom, beth } = await joinBoth();
 
     tom.say('pause');
     await beth.settle(2);
     beth.socket.close();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await wait(50);
 
     const again = await join(room, 'beth');
     await again.settle(1);
@@ -397,16 +388,13 @@ describe('pausing (R36)', () => {
      an eviction, so what this asserts is the observable half: every socket
      gone and the room still paused when one comes back. */
   it('keeps the pause when every socket has gone', async () => {
-    const room = nextRoom();
-    const tom = await join(room, 'tom');
-    const beth = await join(room, 'beth');
-    await beth.settle(1);
+    const { room, tom, beth } = await joinBoth();
 
     beth.say('pause');
     await beth.settle(2);
     tom.socket.close();
     beth.socket.close();
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await wait(100);
 
     const again = await join(room, 'tom');
     await again.settle(1);
@@ -414,16 +402,13 @@ describe('pausing (R36)', () => {
   });
 
   it('lets the other player lift a pause that has lapsed, so nobody is held', async () => {
-    const room = nextRoom();
-    const tom = await join(room, 'tom');
-    const beth = await join(room, 'beth');
-    await beth.settle(1);
+    const { tom, beth } = await joinBoth();
 
     tom.say('pause');
     await beth.settle(2);
     tom.socket.close();
 
-    await new Promise((resolve) => setTimeout(resolve, GRACE_MS + 100));
+    await wait(GRACE_MS + 100);
     beth.say('resume');
     await beth.settle(beth.inbox.length + 1);
     expect(pauseIn(beth.inbox)).toBe(null);

@@ -47,7 +47,8 @@ export interface Scorecard {
  */
 export function aidFor(state: GameState, word: string): Aid {
   if (state.given.has(word)) return 'given';
-  return state.hinted.has(word) ? 'hinted' : 'none';
+  if (state.hinted.has(word)) return 'hinted';
+  return 'none';
 }
 
 /**

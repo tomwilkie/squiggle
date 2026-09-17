@@ -133,7 +133,9 @@ export function App() {
     return { word: '', note: IDLE_NOTE, tone: null };
   }
 
-  const copyLink = () => copyTo(link, 'Link copied');
+  function copyLink(): void {
+    void copyTo(link, 'Link copied');
+  }
 
   async function copyTo(target: string, note: string): Promise<void> {
     if (await copyText(target)) {
@@ -184,7 +186,7 @@ export function App() {
             clock={formatClock(elapsed)}
             code={game.code}
             inMatch={match.active}
-            onCopyLink={() => void copyLink()}
+            onCopyLink={copyLink}
             onStartMatch={startMatch}
             onLeaveMatch={leaveMatch}
           />
@@ -269,7 +271,7 @@ export function App() {
         onClose={() => {
           setHelpOpen(false);
         }}
-        onCopy={() => void copyLink()}
+        onCopy={copyLink}
         onPlayCode={playCode}
         inMatch={match.active}
       />
