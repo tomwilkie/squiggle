@@ -11,7 +11,7 @@ interface Props {
   readonly hints: number;
   /** Words handed over by Reveal a word. */
   readonly revealed: number;
-  /** Whether the openings are out, which halves what a find is worth. */
+  /** Whether the openings are out, which halves what a find is worth (R46). */
   readonly halfPoints: boolean;
   /** The socket's state in a match, or null when playing on your own. */
   readonly matchStatus: MatchStatus | null;
@@ -165,7 +165,7 @@ function detail(
   const parts = [`${String(found)} of ${String(total)}`];
   if (hints > 0) parts.push(`${String(hints)} hint${hints === 1 ? '' : 's'}`);
   if (revealed > 0) parts.push(`${String(revealed)} revealed`);
-  // The openings are out, so what is left is worth half.
+  // The openings are out, so what is left is worth half (R46).
   if (halfPoints) parts.push('half points');
   return parts.join(' · ');
 }
