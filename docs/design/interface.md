@@ -32,6 +32,7 @@ how the numbering works.
 | UX-17 | Sharing a board or an invite opens the device's own share sheet, where it has one, rather than copying the link       | F31    |
 | UX-18 | One _New game_ control: a menu of every difficulty, with the one being played ticked, replacing the separate selector | F32    |
 | UX-19 | One progress bar above the grid, split into a segment per player, with a tile each for the words found and the score  | F33    |
+| UX-20 | Clicking a word for its definition brings it up as a dialog, hand-built from HTML and CSS rather than the native one  | F37    |
 
 ## Input
 
@@ -455,6 +456,43 @@ The element is `#countdown` and carries the number as `data-count`, because CSS 
 names are hashed and the browser specs need something stable to hold — the same reason the
 tiles carry their state as `data-` attributes. The countdown itself, what it is for and what it
 hides while it runs, is _Counting a match in_ in [gameplay.md](gameplay.md).
+
+## What a word means (UX-20)
+
+Clicking a word you have found does two things at once, and they pull against each other: it
+says what the word means (PLAY-11), and it traces the word out across the grid. The definition
+was a card at the top of the word list, which on a desktop put it a column away from the board
+and pushed the list down every time it opened. A dialog reads as the answer to the click — but
+a dialog with a backdrop over the page would cover the very trace that same click had drawn.
+
+So there is no backdrop and no focus trap: this dialog is not modal. It is a `div` carrying
+`role="dialog"` and `aria-modal="false"` rather than a `<dialog>` element, because `showModal`
+brings exactly the backdrop and the trap it has to do without. Opening it moves focus into it,
+and closing it hands focus back to the word in the list — but only where the dialog still held
+it, which is what focus falling back to the body says. It says the same three things the card
+did: the gloss, "No definition to hand for that one." where WordNet has none, and "Looking it
+up…" while the table is still arriving (PLAY-11).
+
+It is docked to the foot of the viewport rather than floated beside the word that opened it.
+The grid is the top of the single column on a phone and the left column from 900px up, so the
+bottom edge is the one place clear of it at every width: from 900px up the dialog goes to the
+bottom right, over the list it was clicked in, and narrower than that it spans the page's own
+16px gutters, capped at 420px and centred. A browser spec measures the dialog against every
+square of the grid and fails if the two boxes meet. It rises 8px and fades in over 150ms,
+which the global `prefers-reduced-motion` rule flattens along with everything else.
+
+Three things put it away, and they are one dismissal: the × in its corner, Escape, and a
+pointer anywhere outside the box. The board counts as outside, so a trace that starts on the
+grid closes the dialog and still runs — no gesture is eaten.
+
+**Escape had two jobs, and takes them in turn.** The document-level key handler in `useEntry`
+clears whatever is half-typed, and it stays live while the dialog is open, because a dialog
+that does not cover the board has no business stopping play. The dialog takes Escape in the
+capture phase and stops it there, so `useEntry` never sees that keypress and every other key
+reaches it as usual: with the dialog open Escape closes the dialog and leaves the typing
+alone, and with it closed Escape clears the typing again. The help dialog answers the same
+question the other way round — it is modal, and `entry.enabled` goes false while it is open —
+which is right for a panel you read instead of playing under.
 
 ## Not built
 

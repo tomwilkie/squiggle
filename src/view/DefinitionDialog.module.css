@@ -1,0 +1,104 @@
+/* Docked to the foot of the viewport, never floated over the middle of it:
+   the grid is at the top of the column on a phone and in the left column on a
+   desktop, so the bottom edge is the one place clear of the trace the same
+   click draws (UX-20). */
+.dialog {
+  position: fixed;
+  z-index: 30;
+  bottom: 16px;
+  left: 16px;
+  right: 16px;
+  margin-inline: auto;
+  max-width: 420px;
+  display: flex;
+  gap: 10px;
+  align-items: start;
+  padding: 11px 13px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow:
+    0 16px 40px rgb(0 0 0 / 28%),
+    var(--shadow);
+  animation: arrive 150ms ease-out;
+}
+
+/* Two columns from 900px up, with the board in the left one, so the dialog
+   goes to the bottom right and sits over the list it was clicked in. */
+@media (min-width: 900px) {
+  .dialog {
+    left: auto;
+    right: 20px;
+    bottom: 20px;
+    width: 380px;
+    max-width: calc(100vw - 40px);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Opening it moves focus here, which a pointer has no use for a ring around;
+   the keyboard still gets one from the global :focus-visible rule. */
+.dialog:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.head {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.word {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.partOfSpeech {
+  font-style: italic;
+  color: var(--muted);
+  font-size: 13px;
+  margin-left: 6px;
+}
+
+.text {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.text.missing {
+  color: var(--muted);
+}
+
+.dismiss {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.dismiss:hover {
+  color: var(--ink);
+}
