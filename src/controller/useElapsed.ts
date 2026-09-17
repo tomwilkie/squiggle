@@ -2,13 +2,14 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { elapsedSeconds, type GameState } from '../model/game';
 
 /**
- * Seconds on the clock. The wall clock is an external source, so it is read
- * through useSyncExternalStore rather than by calling Date.now() while
- * rendering: the component stays pure and the ticking stops with the game.
+ * The wall clock in whole seconds, ticking only while `running`.
+ *
+ * It is an external source, so it is read through useSyncExternalStore rather
+ * than by calling Date.now() while rendering: the component stays pure and
+ * the ticking stops with whatever is being timed. Whole seconds keep the
+ * snapshot stable between ticks.
  */
-export function useElapsed(state: GameState | null): number {
-  const running = state !== null && state.runningSince !== null;
-
+export function useWallSeconds(running: boolean): number {
   const subscribe = useCallback(
     (changed: () => void) => {
       if (!running) return () => undefined;
@@ -20,12 +21,20 @@ export function useElapsed(state: GameState | null): number {
     [running],
   );
 
-  /* Whole seconds, so the snapshot is stable between ticks. */
-  const now = useSyncExternalStore(
+  return useSyncExternalStore(
     subscribe,
     () => Math.floor(Date.now() / 1000),
     () => 0,
   );
+}
+
+/**
+ * Seconds on the clock. A paused match stops it dead (R36): there is nothing
+ * to tick for, and `elapsedSeconds` reads to the moment the pause began.
+ */
+export function useElapsed(state: GameState | null): number {
+  const running = state !== null && state.runningSince !== null && state.pausedSince === null;
+  const now = useWallSeconds(running);
 
   return state ? elapsedSeconds(state, now * 1000) : 0;
 }

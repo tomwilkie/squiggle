@@ -67,8 +67,15 @@ but still spelled out, so neither of you keeps hunting a slot that has already c
 run as they do on your own, longer words worth disproportionately more, and the round runs
 until the board is cleared, so the hard words at the end belong to whoever can find them.
 
+**Pause** stops the match for both of you. The grid and the word list come off both screens —
+they are not covered over, they are gone — and the clock stops, so the seconds cost neither
+player and neither of you can study the board while the other is away from it. Only whoever
+paused can start it again; if they leave it paused for two minutes, the other player can start
+it again too, so a match cannot be held hostage. There is no Pause on a board you are playing
+on your own: there is nobody to hide it from.
+
 A dropped connection is not a lost game: your phone locking, or a reload, comes back into the
-same match with the same words. Playing on your own needs no network at all — a match is the
+same match with the same words — and comes back paused, if that is how you left it. Playing on your own needs no network at all — a match is the
 one part that does.
 
 Turn the board with ↻ (or `]`); shift-click it, or press `[`, to turn it back the other way.

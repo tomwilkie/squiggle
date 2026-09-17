@@ -102,10 +102,18 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
           whoever can find them.
         </p>
         {inMatch ? (
-          <p>
-            You are in a match. Copy the invite link from the board code above the grid and send it
-            to the other player: it carries the board and the game together.
-          </p>
+          <>
+            <p>
+              You are in a match. Copy the invite link from the board code above the grid and send
+              it to the other player: it carries the board and the game together.
+            </p>
+            <p>
+              <b>Pause</b> stops the match for both of you: the board and the word list go off both
+              screens and the clock stops, so neither of you can get ahead while the other is away.
+              Only whoever pressed it can start it again — unless they leave it paused for two
+              minutes, after which either of you can.
+            </p>
+          </>
         ) : (
           <p>
             Click the board code above the grid and choose <b>Start a match</b>. That deals a{' '}

@@ -12,6 +12,7 @@ import {
   type MatchState,
 } from './match';
 import { findValue, wordScore, type Aid } from './scoring';
+import { isClientMessage } from './wire';
 import { buildPuzzle } from './testFixtures';
 
 const puzzle = buildPuzzle('medium', 20260231);
@@ -234,7 +235,7 @@ describe('the end of a round', () => {
   });
 });
 
-describe('opening the board (R36)', () => {
+describe('opening the board (R41)', () => {
   it('keeps it shut while the room has only the player who started it', () => {
     expect(matchOpen([], [])).toBe(false);
     expect(matchOpen([TOM], [])).toBe(false);
@@ -254,5 +255,19 @@ describe('opening the board (R36)', () => {
   it('opens it for a log that has claims in it, whatever the roster says', () => {
     reset();
     expect(matchOpen([TOM], [event(TOM, puzzle.required[0])])).toBe(true);
+  });
+});
+
+describe('what a client may say (R40)', () => {
+  it('takes a pause and a resume, which carry nothing of their own', () => {
+    expect(isClientMessage({ type: 'pause' })).toBe(true);
+    expect(isClientMessage({ type: 'resume' })).toBe(true);
+  });
+
+  it('still refuses anything else, pause-shaped or not', () => {
+    expect(isClientMessage({ type: 'unpause' })).toBe(false);
+    expect(isClientMessage({ type: 'claim' })).toBe(false);
+    expect(isClientMessage('pause')).toBe(false);
+    expect(isClientMessage(null)).toBe(false);
   });
 });

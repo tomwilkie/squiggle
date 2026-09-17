@@ -16,38 +16,74 @@ import {
   MAX_EVENTS,
   MAX_MESSAGE_BYTES,
   MAX_PLAYERS,
+  PAUSE_GRACE_MS,
   ROOM_FULL,
   isClientMessage,
   isPlayerId,
   type MatchEvent,
+  type Pause,
   type PlayerId,
   type ServerMessage,
 } from '../src/model/wire';
 
 export interface Env {
   readonly ROOMS: DurableObjectNamespace;
+  /** Only the tests set this: two minutes is too long to wait for (R36). */
+  readonly PAUSE_GRACE_MS?: string;
 }
 
 /** Events are stored one key each, so the log has no size ceiling to watch. */
 const EVENT_PREFIX = 'e:';
 const PLAYERS_KEY = 'players';
+const PAUSE_KEY = 'pause';
+
+/**
+ * A pause as the room holds it: who, and when it started by the relay's own
+ * clock. It is *not* in the event log (R36). The log is an append-only record
+ * of who found what, replayed to work out the score; a pause is current state
+ * that comes and goes, and putting it in the log would mean a rejoining
+ * player replayed every pause of the match to find out whether one is on.
+ */
+interface Paused {
+  readonly by: PlayerId;
+  readonly at: number;
+}
 
 const eventKey = (seq: number) => `${EVENT_PREFIX}${String(seq).padStart(8, '0')}`;
 
 export class Room implements DurableObject {
   private log: MatchEvent[] = [];
   private players: PlayerId[] = [];
+  private paused: Paused | null = null;
   private seq = 0;
 
-  constructor(private readonly ctx: DurableObjectState) {
+  constructor(
+    private readonly ctx: DurableObjectState,
+    private readonly env: Env,
+  ) {
     // Sockets hibernate, so in-memory state is gone by the next message and
     // has to be rebuilt from storage on every wake, not just on first use.
+    // The pause is in there with the rest of it, or a room that dozed off
+    // while paused would wake up playing (R36).
     void ctx.blockConcurrencyWhile(async () => {
       const stored = await ctx.storage.list<MatchEvent>({ prefix: EVENT_PREFIX });
       this.log = [...stored.values()].sort((a, b) => a.seq - b.seq);
       this.players = (await ctx.storage.get<PlayerId[]>(PLAYERS_KEY)) ?? [];
+      this.paused = (await ctx.storage.get<Paused>(PAUSE_KEY)) ?? null;
       this.seq = this.log.at(-1)?.seq ?? 0;
     });
+  }
+
+  /** How long a pause is its pauser's alone (R36). The tests shorten it. */
+  private get graceMs(): number {
+    const configured = Number(this.env.PAUSE_GRACE_MS);
+    return Number.isFinite(configured) && configured >= 0 ? configured : PAUSE_GRACE_MS;
+  }
+
+  /** The pause as it goes on the wire: a duration, never a timestamp. */
+  private pauseState(now: number): Pause | null {
+    if (!this.paused) return null;
+    return { by: this.paused.by, forMs: Math.max(0, now - this.paused.at), graceMs: this.graceMs };
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -86,6 +122,9 @@ export class Room implements DurableObject {
       you: player,
       players: this.players,
       events: this.log.filter((event) => event.seq > from),
+      // A player who dropped mid-pause comes back to a paused board, and to
+      // the same pause: whose it is, and how long it has run (R36).
+      pause: this.pauseState(Date.now()),
     });
     this.broadcast({ type: 'players', players: this.players }, pair[1]);
 
@@ -105,6 +144,20 @@ export class Room implements DurableObject {
 
     const player = this.ctx.getTags(ws)[0];
     if (!player) return;
+
+    if (parsed.type === 'pause' || parsed.type === 'resume') {
+      await this.setPause(ws, player, parsed.type === 'pause');
+      return;
+    }
+
+    // Nothing is found while the board is hidden. The relay refuses the claim
+    // rather than trusting either screen to have stopped taking input: a
+    // client that kept sending would otherwise bank words behind a pause it
+    // called itself (R36). The claimer is told the pause, not ignored.
+    if (this.paused) {
+      send(ws, { type: 'pause', pause: this.pauseState(Date.now()) });
+      return;
+    }
 
     const { claim } = parsed;
 
@@ -126,6 +179,43 @@ export class Room implements DurableObject {
     await this.ctx.storage.put(eventKey(event.seq), event);
 
     this.broadcast({ type: 'events', events: [event] });
+  }
+
+  /**
+   * Pause and resume, decided here and nowhere else (R36).
+   *
+   * Two players pressing pause inside a round trip is the same problem as two
+   * claiming one word, and has the same answer: the object is single-threaded,
+   * so the first message in wins and the second is a no-op on a room already
+   * paused. Only the pauser may lift it, until it has run its grace — after
+   * that either of them can, so a pauser who walks away cannot hold the match.
+   */
+  private async setPause(ws: WebSocket, player: PlayerId, wanted: boolean): Promise<void> {
+    const now = Date.now();
+
+    if (wanted) {
+      // Already paused: the first press holds, whoever sent the second.
+      if (this.paused) {
+        send(ws, { type: 'pause', pause: this.pauseState(now) });
+        return;
+      }
+      this.paused = { by: player, at: now };
+      await this.ctx.storage.put(PAUSE_KEY, this.paused);
+      this.broadcast({ type: 'pause', pause: this.pauseState(now) });
+      return;
+    }
+
+    if (!this.paused) return;
+    if (this.paused.by !== player && now - this.paused.at < this.graceMs) {
+      // Not yours to lift yet. Saying so again keeps the asker's screen right
+      // rather than leaving it to wonder whether the message arrived.
+      send(ws, { type: 'pause', pause: this.pauseState(now) });
+      return;
+    }
+
+    this.paused = null;
+    await this.ctx.storage.delete(PAUSE_KEY);
+    this.broadcast({ type: 'pause', pause: null });
   }
 
   webSocketClose(ws: WebSocket, code: number, reason: string): void {

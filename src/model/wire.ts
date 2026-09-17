@@ -28,10 +28,27 @@ export interface MatchEvent extends Claim {
   readonly at: number;
 }
 
-export interface ClientMessage {
-  readonly type: 'claim';
-  readonly claim: Claim;
+/**
+ * A pause, as the relay tells it (R36).
+ *
+ * It carries *durations*, never timestamps: the two players' wall clocks are
+ * their own and the relay's is a third, so "this pause has run 4200ms" is
+ * something every side can turn into its own local time, while "this pause
+ * began at 1.7e12" is only true on the machine that said it.
+ */
+export interface Pause {
+  /** Who pressed it. Only they may lift it, until it lapses. */
+  readonly by: PlayerId;
+  /** How long it had already run when this message was sent. */
+  readonly forMs: number;
+  /** How long it has to run before the other player may lift it too. */
+  readonly graceMs: number;
 }
+
+export type ClientMessage =
+  | { readonly type: 'claim'; readonly claim: Claim }
+  | { readonly type: 'pause' }
+  | { readonly type: 'resume' };
 
 export type ServerMessage =
   | {
@@ -39,9 +56,13 @@ export type ServerMessage =
       readonly you: PlayerId;
       readonly players: readonly PlayerId[];
       readonly events: readonly MatchEvent[];
+      /** So a player who drops mid-pause comes back paused (R36). */
+      readonly pause: Pause | null;
     }
   | { readonly type: 'events'; readonly events: readonly MatchEvent[] }
-  | { readonly type: 'players'; readonly players: readonly PlayerId[] };
+  | { readonly type: 'players'; readonly players: readonly PlayerId[] }
+  /** Null is play running again: pause state, not an event, so it replaces. */
+  | { readonly type: 'pause'; readonly pause: Pause | null };
 
 /** Two players, which is the game this was built for. */
 export const MAX_PLAYERS = 2;
@@ -54,6 +75,14 @@ export const MAX_PLAYER_ID = 64;
 
 /** Closed with this when a third player knocks. */
 export const ROOM_FULL = 4001;
+
+/**
+ * How long a pause belongs to the player who pressed it (R36). After this it
+ * lapses: either player may lift it, so an abandoned pause cannot hold a
+ * match for ever. The relay decides, and says so in every `Pause` it sends,
+ * so both screens light the button at the same moment.
+ */
+export const PAUSE_GRACE_MS = 120_000;
 
 const KINDS: readonly string[] = ['listed', 'bonus'];
 const AIDS: readonly string[] = ['none', 'hinted', 'given'];
@@ -81,6 +110,7 @@ export function isClaim(value: unknown): value is Claim {
 export function isClientMessage(value: unknown): value is ClientMessage {
   if (typeof value !== 'object' || value === null) return false;
   const message = value as Record<string, unknown>;
+  if (message.type === 'pause' || message.type === 'resume') return true;
   return message.type === 'claim' && isClaim(message.claim);
 }
 
