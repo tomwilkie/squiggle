@@ -1,9 +1,20 @@
 import { useEffect, useRef } from 'react';
+import type { Definition } from '../model/definitions';
 import type { DefinitionController } from '../controller/useDefinition';
 import styles from './DefinitionDialog.module.css';
 
 interface Props {
   readonly definition: DefinitionController;
+}
+
+/**
+ * The gloss, or why there is not one: null is a word WordNet does not have,
+ * undefined is the lazy import of the glosses still on its way.
+ */
+function glossOf(found: Definition | null | undefined): string {
+  if (found) return found.text;
+  if (found === null) return 'No definition to hand for that one.';
+  return 'Looking it up…';
 }
 
 /**
@@ -70,13 +81,7 @@ export function DefinitionDialog({ definition }: Props) {
           <span className={styles.word}>{entry.word}</span>
           {found && <span className={styles.partOfSpeech}>{found.partOfSpeech}</span>}
         </h2>
-        <p className={`${styles.text} ${found ? '' : styles.missing}`}>
-          {found
-            ? found.text
-            : found === null
-              ? 'No definition to hand for that one.'
-              : 'Looking it up…'}
-        </p>
+        <p className={`${styles.text} ${found ? '' : styles.missing}`}>{glossOf(found)}</p>
       </div>
       <button
         type="button"

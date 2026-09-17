@@ -411,13 +411,7 @@ export function PausePanel({ mine, lapsed, onResume }: PausePanelProps) {
       data-can-resume={canResume ? 'yes' : 'no'}
     >
       <b>Paused</b>
-      <p id="pause-note">
-        {mine
-          ? 'You paused the match. The board is hidden for both of you and the clock has stopped.'
-          : lapsed
-            ? 'They paused the match and have not come back, so you can start it again.'
-            : 'They paused the match. Only they can start it again.'}
-      </p>
+      <p id="pause-note">{pauseNote(mine, lapsed)}</p>
       <button
         type="button"
         id="resume-button"
@@ -429,6 +423,15 @@ export function PausePanel({ mine, lapsed, onResume }: PausePanelProps) {
       </button>
     </div>
   );
+}
+
+/** Whose pause it is, and whether this player is allowed to lift it yet. */
+function pauseNote(mine: boolean, lapsed: boolean): string {
+  if (mine) {
+    return 'You paused the match. The board is hidden for both of you and the clock has stopped.';
+  }
+  if (lapsed) return 'They paused the match and have not come back, so you can start it again.';
+  return 'They paused the match. Only they can start it again.';
 }
 
 export function Toast({ message }: { readonly message: string | null }) {

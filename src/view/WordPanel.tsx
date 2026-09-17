@@ -1,5 +1,4 @@
-import { bonusSlots, slotGroups, type GameState, type Slot } from '../model/game';
-import { help } from '../model/game';
+import { bonusSlots, help, slotGroups, type GameState, type Slot } from '../model/game';
 import type { DefinitionController } from '../controller/useDefinition';
 import { DefinitionDialog } from './DefinitionDialog';
 import styles from './WordPanel.module.css';
@@ -86,6 +85,14 @@ export function WordPanel({ state, owners, me, definition, onShowWord }: Props) 
   );
 }
 
+/** How a slot is dressed: a word still to find wears the bare slot. */
+const SLOT_CLASSES: Record<Slot['kind'], string> = {
+  found: styles.found,
+  given: styles.given,
+  exposed: styles.exposed,
+  pending: '',
+};
+
 function SlotChip({
   slot,
   mine,
@@ -96,15 +103,7 @@ function SlotChip({
   readonly mine: boolean | null;
   readonly onShowWord: (word: string) => void;
 }) {
-  const kindClass =
-    slot.kind === 'found'
-      ? styles.found
-      : slot.kind === 'given'
-        ? styles.given
-        : slot.kind === 'exposed'
-          ? styles.exposed
-          : '';
-  const className = `${styles.slot} ${kindClass} ${slot.hinted ? styles.hinted : ''}`;
+  const className = `${styles.slot} ${SLOT_CLASSES[slot.kind]} ${slot.hinted ? styles.hinted : ''}`;
 
   if (slot.kind === 'pending') {
     return (
