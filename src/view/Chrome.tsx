@@ -41,6 +41,45 @@ export function GitHubCorner() {
   );
 }
 
+/**
+ * The Union Flag, which is what the GB badge is drawn on (UX-25). The geometry
+ * is the flag's own on a 60 × 30 field: the white saltire at 6 across with the
+ * red one counterchanged at 4 inside it, then St George's cross, 10 of white
+ * under 6 of red. The clip into quadrants is what counterchanges the saltire —
+ * the red is offset to one side of the white in each quarter, turning by a
+ * quarter as you go round, which is the detail a flag drawn freehand always
+ * loses. After the Wikimedia rendering, which is public domain.
+ *
+ * The three colours are the flag's own rather than the palette's, and do not
+ * move with the theme: a flag that changed hue in the dark would be a
+ * different flag.
+ */
+function UnionFlag() {
+  return (
+    <svg
+      className={styles.flag}
+      viewBox="0 0 60 30"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <clipPath id="union-flag-quarters">
+        <path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" />
+      </clipPath>
+      <path d="M0,0 v30 h60 v-30 z" fill="#012169" />
+      <path d="M0,0 L60,30 M60,0 L0,30" stroke="#ffffff" strokeWidth="6" />
+      <path
+        d="M0,0 L60,30 M60,0 L0,30"
+        clipPath="url(#union-flag-quarters)"
+        stroke="#c8102e"
+        strokeWidth="4"
+      />
+      <path d="M30,0 v30 M0,15 h60" stroke="#ffffff" strokeWidth="10" />
+      <path d="M30,0 v30 M0,15 h60" stroke="#c8102e" strokeWidth="6" />
+    </svg>
+  );
+}
+
 interface HeaderProps {
   readonly difficulty: Difficulty;
   readonly theme: ThemeController;
@@ -95,7 +134,11 @@ export function Header({
             leaves no mark on the markup: no role, no tab stop, nothing to
             notice. */}
         <h1 className={styles.title} id="squiggle" onPointerDown={onWordmarkTap}>
-          Squiggle<span className={styles.badge}>GB</span>
+          Squiggle
+          <span className={styles.badge} id="gb-badge">
+            <UnionFlag />
+            <span className={styles.badgeLetters}>GB</span>
+          </span>
         </h1>
         <div className={styles.controls}>
           <NewGameMenu difficulty={difficulty} onNewGame={onNewGame} />

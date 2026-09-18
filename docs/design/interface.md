@@ -35,6 +35,7 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-22 | When a match finishes, make it clear who won                                                                          |
 | UX-23 | Clicking a word for its definition brings it up as a dialog, hand-built from HTML and CSS rather than the native one  |
 | UX-24 | A rematch is offered in the **Share** menu, and only after the game on screen is over                                 |
+| UX-25 | The GB badge on the end of the wordmark is drawn on the Union Flag rather than a plain navy pill                      |
 
 ## Input
 
@@ -173,7 +174,9 @@ thing the change is about — by playing those same sixteen words and stopping t
 the same 0:17, and again for UX-18 and UX-19, which replaced the controls above the board and
 the four readings under them. It was retaken again for UX-21, which put the controls on
 the wordmark's row and took the code and the level off the screen, and for PLAY-25, which
-narrowed the run-through counts the shot is far enough in to show.
+narrowed the run-through counts the shot is far enough in to show. It was retaken once more for
+UX-25, the badge being in the top left of the shot: playing the recipe again put the flag there
+and left every other pixel of the page as it was.
 
 The rest of the recipe, so the next retake is arithmetic rather than hunting: the sixteen are
 every other entry of `required` counting from the first, which is what leaves `evils` for the
@@ -238,6 +241,26 @@ any viewport narrower than 1144px. The row takes 64px of right padding from 701p
 below 701px the wordmark's own line clears the ribbon without help. A test measures the
 wordmark and the four controls against the ribbon and requires no overlap, at both the desktop
 and the phone project's width.
+
+**The GB badge flies the Union Flag (UX-25).** It was a navy pill, which made it one more thing
+in `--accent` on a page where navy means something you operate. What it carries now is the
+flag's own geometry on a 60 × 30 field — the white saltire six across with the red one
+counterchanged at four inside it, then St George's cross, 10 of white under six of red —
+rather than a stripe pattern that reads as the flag from across the room. The counterchange is
+the part a freehand Union Flag loses, and it is what tells the flag from its own mirror image at
+the size this one is drawn. Measured on 2026-09-18 in Chromium, the pill is 34.5 × 17.2px
+where the wordmark's `clamp` tops out and 28.1 × 13.4px at 320px, so it stays within 5% of the
+flag's own 2:1 and nothing is stretched to fit. It is drawn as an inline `svg` in `Chrome.tsx`
+rather than as a background image, so the geometry stays something a reader can check.
+
+**The letters are outlined; the flag is not dimmed.** "GB" lands on the white arm of St
+George's cross, which is white on white, and `--on-solid` is no help: it turns near-black under
+the dark palette, where the flag is the same flag. A scrim heavy enough to carry white letters over
+that white arm mutes the red and the blue with it, so the letters keep white and take a 1px
+outline in the flag's own navy instead — the one colour they are never sitting on. Those three colours are
+the exception to the token-first rule in _Presentation_: a flag that changed hue in the dark
+would be a different flag. A browser test reads them resolved under both themes and requires
+them to match, which is what catches a later change wiring one to a token or to `currentColor`.
 
 ## Starting a grid (UX-18)
 

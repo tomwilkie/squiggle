@@ -95,17 +95,50 @@
   touch-action: manipulation;
 }
 
+/* The badge the wordmark ends on flies the Union Flag (UX-25). It is an
+   inline-block rather than plain inline so the flag behind the letters has a
+   padding box to fill; the explicit line-height keeps the pill the shape it
+   was, since an inline-block takes its height from the line box rather than
+   from the font's own ascent and descent. */
 .badge {
+  position: relative;
+  display: inline-block;
   font-family: var(--font-ui);
   font-size: 0.3em;
   font-weight: 700;
+  line-height: 1.05;
   vertical-align: 0.85em;
   letter-spacing: 0.1em;
-  color: var(--on-solid);
-  background: var(--accent);
   border-radius: 5px;
   padding: 2px 6px;
   margin-left: 5px;
+  /* The navy the flag would have been drawn on, under it for the corner the
+     rounding takes out and for the moment before the SVG paints. */
+  background: #012169;
+}
+
+.flag {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+/* The letters ride over the flag, which puts them on the white arm of St
+   George's cross — white on white. `--on-solid` is no help either: it is
+   near-black under the dark palette, and the flag does not change with the
+   theme. So they stay white in both, outlined in the flag's own navy, which
+   is the one colour the letters can never be sitting on. */
+.badgeLetters {
+  position: relative;
+  color: #ffffff;
+  text-shadow:
+    0 0 1px #012169,
+    1px 0 0 #012169,
+    -1px 0 0 #012169,
+    0 1px 0 #012169,
+    0 -1px 0 #012169;
 }
 
 .tagline {

@@ -583,6 +583,54 @@ test.describe('the chrome across the top', () => {
     await expect(page.locator('header p')).toContainText('British spelling');
   });
 
+  test('flies the Union Flag behind the GB badge', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    const badge = page.locator('#gb-badge');
+    const flag = page.locator('#gb-badge svg');
+    await expect(badge).toHaveText('GB');
+    // The flag is what the badge is drawn on, not something it says (UX-25).
+    await expect(flag).toHaveAttribute('aria-hidden', 'true');
+
+    const pill = await badge.boundingBox();
+    const field = await flag.boundingBox();
+    if (!pill || !field) throw new Error('the badge is not on screen');
+    // It fills the pill corner to corner rather than sitting inside it.
+    for (const side of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(field[side] - pill[side]), side).toBeLessThan(0.5);
+    }
+    /* And the pill is twice as wide as it is tall, which is the flag's own
+       ratio, so what fills it is not stretched to get there. */
+    expect(pill.width / pill.height).toBeGreaterThan(1.9);
+    expect(pill.width / pill.height).toBeLessThan(2.1);
+  });
+
+  test('keeps the flag the same three colours in either theme', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    /* Every other colour on the screen comes from a token and swaps with the
+       theme. These three do not: a flag that changed hue in the dark would be
+       a different flag (UX-25). Read resolved, so wiring one to a token or to
+       `currentColor` fails here rather than passing on the source reading
+       right. */
+    const painted = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('#gb-badge svg > path')].map((path) => {
+          const style = getComputedStyle(path);
+          return `${style.fill} ${style.stroke}`;
+        }),
+      );
+
+    const light = await painted();
+    expect(light.length).toBeGreaterThan(0);
+    await page.click('#theme-toggle'); // system to light
+    await page.click('#theme-toggle'); // light to dark
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+    expect(await painted()).toEqual(light);
+  });
+
   test('says only Share on the share control, and names no grid code', async ({ page }) => {
     const game = new GamePage(page);
     await game.open('medium', SEED);
