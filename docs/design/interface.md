@@ -171,15 +171,18 @@ Retaking it means playing to the same place: every other word off the list, so n
 is finished off and the empty slots stay in shot. It was retaken for UX-12 — the trace is the
 thing the change is about — by playing those same sixteen words and stopping the clock shot at
 the same 0:17, and again for UX-18 and UX-19, which replaced the controls above the board and
-the four readings under them. It is due another retake for UX-21, which put the controls on
-the wordmark's row and took the code and the level off the screen.
+the four readings under them. It was retaken again for UX-21, which put the controls on
+the wordmark's row and took the code and the level off the screen, and for PLAY-25, which
+narrowed the run-through counts the shot is far enough in to show.
 
 The rest of the recipe, so the next retake is arithmetic rather than hunting: the sixteen are
-the even-numbered entries of `required`, the bonus word is `lucile` — the longest the grid
-allows off the list, and the only kind of word that can be one — and the part-trace is the
-first three squares of `evils`, left mid-drag so the line is drawn and the readout has
-something to say. The viewport is 1120 × 1000 at twice the scale, which is the whole page down
-to the footer with nothing clipped.
+every other entry of `required` counting from the first, which is what leaves `evils` for the
+part-trace; the bonus word is `lucile` — the longest the grid allows off the list, and the only
+kind of word that can be one — and the part-trace is that word's first three squares, left
+mid-drag so the line is drawn and the readout has something to say. The viewport is 1120 × 842
+at twice the scale, which is the whole page down to the footer with nothing clipped: the height
+is the page's own, and it came down from 1000 when UX-21 took two bands of chrome off the top
+and left the old shot a quarter empty.
 
 **The clock never counts backwards** (UX-11). It is a readout of whole seconds over a start time
 kept in milliseconds, so the first second of a grid can be arithmetically negative and once read
