@@ -35,6 +35,8 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-22 | When a match finishes, make it clear who won                                                                          |
 | UX-23 | Clicking a word for its definition brings it up as a dialog, hand-built from HTML and CSS rather than the native one  |
 | UX-24 | A rematch is offered in the **Share** menu, and only after the game on screen is over                                 |
+| UX-25 | The GB badge on the end of the wordmark is drawn on the Union Flag rather than a plain navy pill                      |
+| UX-26 | The badge's flag is drawn in pastel tints of the page's own palette, not the flag's correct colours                   |
 
 ## Input
 
@@ -173,7 +175,9 @@ thing the change is about — by playing those same sixteen words and stopping t
 the same 0:17, and again for UX-18 and UX-19, which replaced the controls above the board and
 the four readings under them. It was retaken again for UX-21, which put the controls on
 the wordmark's row and took the code and the level off the screen, and for PLAY-25, which
-narrowed the run-through counts the shot is far enough in to show.
+narrowed the run-through counts the shot is far enough in to show. It was retaken once more for
+UX-25, the badge being in the top left of the shot: playing the recipe again put the flag there
+and left every other pixel of the page as it was.
 
 The rest of the recipe, so the next retake is arithmetic rather than hunting: the sixteen are
 every other entry of `required` counting from the first, which is what leaves `evils` for the
@@ -238,6 +242,39 @@ any viewport narrower than 1144px. The row takes 64px of right padding from 701p
 below 701px the wordmark's own line clears the ribbon without help. A test measures the
 wordmark and the four controls against the ribbon and requires no overlap, at both the desktop
 and the phone project's width.
+
+**The GB badge flies the Union Flag (UX-25).** It was a navy pill, which made it one more thing
+in `--accent` on a page where navy means something you operate. What it carries now is the
+flag's own geometry on a 60 × 30 field — the white saltire six across with the red one
+counterchanged at four inside it, then St George's cross, 10 of white under six of red —
+rather than a stripe pattern that reads as the flag from across the room. The counterchange is
+the part a freehand Union Flag loses, and it is what tells the flag from its own mirror image at
+the size this one is drawn. Measured on 2026-09-18 in Chromium, the pill is 34.5 × 17.2px
+where the wordmark's `clamp` tops out and 28.1 × 13.4px at 320px, so it stays within 5% of the
+flag's own 2:1 and nothing is stretched to fit. It is drawn as an inline `svg` in `Chrome.tsx`
+rather than as a background image, so the geometry stays something a reader can check.
+
+**The three colours are pastel (UX-26), which reverses the first answer.** The flag went on in
+its own #012169, #c8102e and white, on the argument that a flag which changed hue would be a
+different flag. That is a good argument about a flag and the wrong one about a 34px badge: a
+block of saturated primaries, on a page of cool newsprint where the loudest thing until then was
+a navy button, read as something stuck onto the wordmark rather than part of it. Taking those
+three down in saturation was the next answer and only half of one — it made the badge quieter
+without making it belong. What is drawn now is tints of the page's own hues: #7e9bbd off
+`--accent`, #c98e88 off `--bad`, and #eff3f2 for the pale, a shade off `--panel`. They stay
+fixed rather than becoming tokens, for the half of the first argument that still holds: the
+badge is one thing in both themes. That is the exception to the token-first rule in
+_Presentation_, and a browser test reads the three resolved under each theme and requires them
+to match, which is what catches a later change wiring one to a token or to `currentColor`.
+
+**Pastel turns the letters over.** The first drawing put white letters over the flag outlined in
+navy, because "GB" lands on the arm of St George's cross and white on white wants holding apart.
+A pastel flag leaves them nowhere light to sit, so they are navy now — #1a3f70, a step darker
+than `--accent` — outlined in the flag's own pale rather than the other way round. `--on-solid`
+is no help in either direction: it is white under the light palette and near-black under the
+dark one, while the flag is the same flag in both. Measured on 2026-09-18, the letters reach
+3.7:1 against the field, 3.9:1 against the cross and 9.4:1 against the pale, and the outline is
+what holds them off the first two at the size the badge is drawn.
 
 ## Starting a grid (UX-18)
 
