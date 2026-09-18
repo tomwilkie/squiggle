@@ -112,9 +112,15 @@
   border-radius: 5px;
   padding: 2px 6px;
   margin-left: 5px;
-  /* The navy the flag would have been drawn on, under it for the corner the
-     rounding takes out and for the moment before the SVG paints. */
-  background: #012169;
+  /* The flag's pastel field and its pale, named here for the letters that ride
+     over them. `UnionFlag` in Chrome.tsx carries the matching literals — an
+     SVG presentation attribute takes no `var()` — and a browser spec requires
+     the field to resolve to this value, so the two cannot drift apart. */
+  --flag-navy: #7e9bbd;
+  --flag-pale: #eff3f2;
+  /* Under the flag for the corners the rounding takes out, and for the moment
+     before the SVG paints. */
+  background: var(--flag-navy);
 }
 
 .flag {
@@ -125,20 +131,23 @@
   border-radius: inherit;
 }
 
-/* The letters ride over the flag, which puts them on the white arm of St
-   George's cross — white on white. `--on-solid` is no help either: it is
-   near-black under the dark palette, and the flag does not change with the
-   theme. So they stay white in both, outlined in the flag's own navy, which
-   is the one colour the letters can never be sitting on. */
+/* Pastel leaves the letters nowhere light to sit, so they turn over: a navy
+   darker than the field, outlined in the flag's own pale rather than the other
+   way round. `--on-solid` is no help in either direction — it is white under
+   the light palette and near-black under the dark one, and the flag does not
+   change with the theme — so both are fixed. The navy is a step darker than
+   `--accent`, which puts the letters at 3.7:1 against the field, 3.9:1 against
+   the cross and 9.4:1 against the pale; the outline is what holds the first
+   two apart at this size. */
 .badgeLetters {
   position: relative;
-  color: #ffffff;
+  color: #1a3f70;
   text-shadow:
-    0 0 1px #012169,
-    1px 0 0 #012169,
-    -1px 0 0 #012169,
-    0 1px 0 #012169,
-    0 -1px 0 #012169;
+    0 0 1px var(--flag-pale),
+    1px 0 0 var(--flag-pale),
+    -1px 0 0 var(--flag-pale),
+    0 1px 0 var(--flag-pale),
+    0 -1px 0 var(--flag-pale);
 }
 
 .tagline {

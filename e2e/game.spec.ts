@@ -611,9 +611,9 @@ test.describe('the chrome across the top', () => {
     await game.open('medium', SEED);
 
     /* Every other colour on the screen comes from a token and swaps with the
-       theme. These three do not: a flag that changed hue in the dark would be
-       a different flag (UX-25). Read resolved, so wiring one to a token or to
-       `currentColor` fails here rather than passing on the source reading
+       theme. The flag's three do not, muted or otherwise: the badge is one
+       thing in both themes (UX-26). Read resolved, so wiring one to a token or
+       to `currentColor` fails here rather than passing on the source reading
        right. */
     const painted = () =>
       page.evaluate(() =>
@@ -629,6 +629,30 @@ test.describe('the chrome across the top', () => {
     await page.click('#theme-toggle'); // light to dark
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
     expect(await painted()).toEqual(light);
+  });
+
+  test('draws the badge and the flag from the same pastel field', async ({ page }) => {
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+
+    /* The field is written twice — `--flag-navy` in the stylesheet, for the
+       letters and the fallback under the drawing, and a literal on the path in
+       `UnionFlag`, because an SVG presentation attribute takes no `var()`. This
+       is what stops the two drifting apart when the badge is next re-tuned. */
+    const [named, painted] = await page.evaluate(() => {
+      const badge = document.querySelector('#gb-badge');
+      if (!badge) return ['', ''];
+      const field = badge.querySelector('svg > path');
+      const swatch = document.createElement('span');
+      swatch.style.color = getComputedStyle(badge).getPropertyValue('--flag-navy').trim();
+      badge.append(swatch);
+      const named = getComputedStyle(swatch).color;
+      swatch.remove();
+      return [named, field ? getComputedStyle(field).fill : ''];
+    });
+
+    expect(named).toMatch(/^rgb/);
+    expect(painted).toBe(named);
   });
 
   test('says only Share on the share control, and names no grid code', async ({ page }) => {

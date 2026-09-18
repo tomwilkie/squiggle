@@ -50,9 +50,13 @@ export function GitHubCorner() {
  * quarter as you go round, which is the detail a flag drawn freehand always
  * loses. After the Wikimedia rendering, which is public domain.
  *
- * The three colours are the flag's own rather than the palette's, and do not
- * move with the theme: a flag that changed hue in the dark would be a
- * different flag.
+ * The three colours are pastel rather than the flag's own: tints of the page's
+ * own navy and red — `--accent` #1f4f8b and `--bad` #ad4130 — over a pale off
+ * `--panel`, so the badge reads as part of the palette rather than a block of
+ * primaries stuck onto it. They are fixed rather than tokens, because the badge
+ * is one thing in both themes; `.badge` in Chrome.module.css names the same
+ * three for the letters and the fallback, and a browser spec pins the two
+ * together.
  */
 function UnionFlag() {
   return (
@@ -66,16 +70,16 @@ function UnionFlag() {
       <clipPath id="union-flag-quarters">
         <path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" />
       </clipPath>
-      <path d="M0,0 v30 h60 v-30 z" fill="#012169" />
-      <path d="M0,0 L60,30 M60,0 L0,30" stroke="#ffffff" strokeWidth="6" />
+      <path d="M0,0 v30 h60 v-30 z" fill="#7e9bbd" />
+      <path d="M0,0 L60,30 M60,0 L0,30" stroke="#eff3f2" strokeWidth="6" />
       <path
         d="M0,0 L60,30 M60,0 L0,30"
         clipPath="url(#union-flag-quarters)"
-        stroke="#c8102e"
+        stroke="#c98e88"
         strokeWidth="4"
       />
-      <path d="M30,0 v30 M0,15 h60" stroke="#ffffff" strokeWidth="10" />
-      <path d="M30,0 v30 M0,15 h60" stroke="#c8102e" strokeWidth="6" />
+      <path d="M30,0 v30 M0,15 h60" stroke="#eff3f2" strokeWidth="10" />
+      <path d="M30,0 v30 M0,15 h60" stroke="#c98e88" strokeWidth="6" />
     </svg>
   );
 }
