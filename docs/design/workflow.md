@@ -19,6 +19,7 @@ Only the requirements about the workflow live here, numbered `WF-1` upwards — 
 | WF-6 | The prose has a house style of its own, written down where it is read                                                              |
 | WF-7 | Several checkouts can run the browser suite at once, and a run never tests a build it did not make                                 |
 | WF-8 | Requirement numbers carry a prefix per document, so two branches writing about different parts of the game cannot collide over one |
+| WF-9 | Dependabot's pull requests get the same Claude review as anyone else's                                                             |
 
 ## Building
 
@@ -405,6 +406,14 @@ it, so the change that was asked for was reasoned about but never run. `claude_a
 deliberately _not_ pre-installed — `npx playwright install chromium` is one allowed command away
 on the runs that change behaviour, and a 174MB download is not worth paying on the ones that
 answer a question.
+
+**The review runs on Dependabot's pull requests too (WF-9).** The action refuses any run a bot
+started unless that bot is named in `allowed_bots`, so every dependency update came back with a
+red `claude-review` before it read a line. `claude-code-review.yml` names `dependabot[bot]`
+there. That is half of it: a run Dependabot starts reads Dependabot's secrets, not the
+repository's Actions secrets, so `CLAUDE_CODE_OAUTH_TOKEN` has to be stored in both places or the
+run gets past the actor check and fails on an empty token. `claude.yml` is left alone, because
+Dependabot never mentions `@claude`.
 
 ## House style (WF-6)
 
