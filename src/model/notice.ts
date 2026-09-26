@@ -1,0 +1,52 @@
+/**
+ * When a match taps a player on the shoulder (PLAY-29).
+ *
+ * A player who started a match and went to another tab while the invite was
+ * in the post, or who was paused on and went to read something, has no way to
+ * see that the board is coming back: it counts itself in (PLAY-22) on a screen
+ * they are not looking at. A system notification is what reaches them there.
+ *
+ * Which moments earn one is a rule of the match, so it lives here and is
+ * decided from two readings of the match rather than from anything the
+ * browser says. Whether the browser can show one, and has been allowed to, is
+ * the controller's business.
+ */
+
+/** What the match looked like at one moment, as far as a notice cares. */
+export interface MatchMoment {
+  /**
+   * The relay has told this screen who is in the room. Until it has, the
+   * match is not waiting on anybody — it is only connecting — so a room that
+   * turns out to be full already is a reload or a rematch, not an arrival.
+   */
+  readonly heard: boolean;
+  /** Both players are in, so the board is theirs (PLAY-20). */
+  readonly open: boolean;
+  /** A pause is on (PLAY-19). */
+  readonly paused: boolean;
+}
+
+/** The two moments a match counts itself in on (PLAY-22). */
+export type MatchNotice = 'start' | 'resume';
+
+/**
+ * Whether going from `before` to `after` is worth a notification, and which.
+ *
+ * Both are the moments a countdown starts, because the countdown is five
+ * seconds of warning that is no use to somebody on another tab. A screen being
+ * looked at is told already, by the countdown itself, so a visible page is
+ * never notified. `before` is null for the first reading of a match, which has
+ * nothing to compare with and so nothing to announce.
+ */
+export function matchNotice(
+  before: MatchMoment | null,
+  after: MatchMoment,
+  hidden: boolean,
+): MatchNotice | null {
+  if (!hidden || before === null) return null;
+  // Nothing counts in while a pause is on, so there is nothing to come back to.
+  if (!after.open || after.paused) return null;
+  if (before.heard && !before.open) return 'start';
+  if (before.open && before.paused) return 'resume';
+  return null;
+}

@@ -39,6 +39,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-26 | Giving up in a match concedes it: play ends for both players and the win goes to the other one                                                                  |
 | PLAY-27 | A finished game can be played again from the share menu: a fresh board at the same difficulty, and in a match the same two players on it                        |
 | PLAY-28 | In a match, turning the board turns it for both players, so the two of them always see it the same way up                                                       |
+| PLAY-29 | A match notifies a player who is on another tab when it starts and when a pause lifts                                                                           |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -577,6 +578,44 @@ board, which starts upright.
 the way it holds the pause and the concession, so a reload or a locked phone lands on the board
 the other player is looking at. How it travels is _The turn, and how it travels_ in
 [architecture.md](architecture.md).
+
+### Telling a player the match is on (PLAY-29)
+
+**The two moments a match counts itself in are the two it tells you about.** A player who starts
+a match and goes to another tab while the invite is in the post, or who is paused on and goes to
+read something while the other player answers the door, cannot see the countdown (PLAY-22) that
+says the board is coming. So when the second player arrives, and when a pause lifts, the game
+raises a system notification — the browser's `Notification` — and clicking it brings the game's
+window forward in time for the count. Nothing else in a match raises one: not a word taken, not
+a pause starting, not a concession. Those either need no answer or are there to read whenever you
+come back.
+
+**A page you are looking at is not notified.** The countdown is already telling you, and a
+notification on top of it is noise. So a notice goes only to a page whose `visibilityState` is
+`hidden` at the moment the news arrives. Which moments count is `matchNotice` in
+`src/model/notice.ts`, decided from two readings of the match and unit tested, and a few of its
+answers are worth naming:
+
+- **A room that is full when the screen first hears of it is not an arrival.** A reload into a
+  match in progress, and the new room a rematch moves both players into, can both find the other
+  player there already; nobody was waiting, so nobody is told.
+- **A room that fills straight into a pause waits for the resume.** There is no count to come
+  back for while the pause panel is up, so the start goes unannounced and the resume is announced
+  instead.
+- **Reconnecting mid-pause to a pause that is still on** changes nothing, so it announces nothing.
+
+**Permission is asked for once, inside a gesture, and only in a match.** A prompt on page load is
+the pattern browsers penalise and players dismiss, and on your own there is nothing to be told
+about. The player who starts a match is asked by the **Start a match** press itself, because the
+wait that press begins is when they are likeliest to wander off. The player who joins from a link
+has made no gesture by arriving, so they are asked at the first key or tap on the page while the
+match is on. That can land on the first trace of the race, which is the cost of asking inside a
+gesture at all, and it comes at most once a page.
+
+**Nothing complains when it cannot notify.** Where the API is missing, where the player said no,
+or where the browser grants permission and then refuses to raise one — Chrome on Android shows
+notifications only from a service worker, and this game has none — the match plays exactly
+as it did before. A notification is a courtesy on top of the countdown, not a replacement for it.
 
 ## Not built
 

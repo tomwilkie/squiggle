@@ -1,4 +1,4 @@
-import type { SubmitOutcome } from '../model/game';
+import { COUNTDOWN_SECONDS, type SubmitOutcome } from '../model/game';
 
 /**
  * What the readout says about a submitted word. The colour it says it in comes
@@ -54,4 +54,16 @@ export const SHARE_MESSAGES = {
     title: 'A game of Squiggle GB',
     text: 'Come and play me at Squiggle GB: one grid, both of us, and whoever finds a word first keeps it.',
   },
+} as const;
+
+/**
+ * What the system notification says when a match counts itself in on a page
+ * nobody is looking at (PLAY-29). The count is all the warning they get, so
+ * the body says how long it is rather than leaving them to guess.
+ */
+const OPENS_IN = `The board opens in ${String(COUNTDOWN_SECONDS)} seconds.`;
+
+export const MATCH_NOTICES = {
+  start: { title: 'Your match is starting', body: `They have joined. ${OPENS_IN}` },
+  resume: { title: 'Your match is back on', body: `The pause is over. ${OPENS_IN}` },
 } as const;
