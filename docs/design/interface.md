@@ -203,7 +203,10 @@ the gaps went up to 10px in the same change, which also helps the diagonal rule:
 the tiles means more room between their hit circles. A test asserts the gutters are there at phone
 width, and that the letters did not shrink to nothing in the process. The layout is two columns from
 900px up and one column narrower than that, with the board capped per grid size; no horizontal
-overflow at 390px, including halfway through a turn. All motion is skipped under
+overflow from 320px up, including halfway through a turn. A test checks every grid at 320px, the
+narrowest width worth supporting: the `svg` that draws the line is a replaced element, so with no
+size of its own it kept the 300 × 150 default box whatever the board measured, and pushed the page
+24px sideways there until it was given the board's size (#92). All motion is skipped under
 `prefers-reduced-motion`.
 
 ## The chrome across the top (UX-21)

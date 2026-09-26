@@ -1169,6 +1169,24 @@ test.describe('every difficulty', () => {
   });
 });
 
+test.describe('at the narrowest phone', () => {
+  // 320px is the narrowest width worth supporting, and narrower than either
+  // project's own viewport. The trace overlay once kept the SVG default 300px
+  // box here and pushed the page 24px sideways on every grid (#92).
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  for (const id of ['easy', 'medium', 'hard', 'expert'] as const) {
+    test(`${id} does not scroll sideways`, async ({ page }) => {
+      const game = new GamePage(page);
+      await game.open(id, 99);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
 /**
  * Taps on one element: by finger where the device has one and by mouse where it
  * has not, so the gesture is exercised the way each project would meet it.

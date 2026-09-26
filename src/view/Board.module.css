@@ -227,9 +227,14 @@
    between them — fat enough to read as one joined-up path rather than a wire
    between squares (UX-12). The width is set on the element from the tile it is
    drawn between; the value here is only a fallback. */
+/* An SVG is a replaced element, so `inset: 0` alone leaves it at the 300 × 150
+   default rather than the board's size — 300px that pushed a 320px page 24px
+   sideways (#92). The explicit size makes the box follow the board. */
 .trace {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 1;
   overflow: visible;
