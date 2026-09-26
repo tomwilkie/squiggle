@@ -295,9 +295,10 @@ from `window.location.href`, so both follow whatever origin they find themselves
 
 Deployed builds are the `NO_SOURCEMAPS=1` variant: 4.2MB rather than the 9.3MB a local build
 writes, and more to the point the source stays unpublished, which a private repository behind
-public preview URLs wants. Neither figure is what a player downloads — a cold visit is about
-467KB gzipped (the app and the word list), with the 1.07MB gzipped definitions chunk fetched
-only when a definition is asked for.
+public preview URLs wants. Neither figure is what a player downloads. Measured on 2026-09-26,
+a cold visit fetches 483 kB gzipped: the HTML, the stylesheet, the app and the word list,
+which is everything `index.html` names apart from the web fonts from Google. The 1.07 MB
+gzipped definitions chunk is fetched only when a definition is asked for.
 
 Setting this up on a fresh account is four things, done once: an API token with the Workers
 _Edit_ permission, that token and the account ID as the `CLOUDFLARE_API_TOKEN` and
