@@ -83,6 +83,16 @@ export interface Concession {
   readonly forMs: number;
 }
 
+/**
+ * Which way up the board is, in quarter turns clockwise from how it was dealt
+ * (PLAY-28). The same four values as the model's own `Turns`, spelt out here
+ * because this module imports nothing.
+ */
+export type Orientation = 0 | 1 | 2 | 3;
+
+/** A quarter turn, one way or the other: what one press of ↻ asks for (PLAY-28). */
+export type TurnDirection = 1 | -1;
+
 export type ClientMessage =
   | { readonly type: 'claim'; readonly claim: Claim }
   | { readonly type: 'pause' }
@@ -90,7 +100,12 @@ export type ClientMessage =
   /** Giving up, which in a match concedes it (PLAY-26). */
   | { readonly type: 'concede' }
   /** The board a rematch would deal, offered for the relay to settle (PLAY-27). */
-  | { readonly type: 'rematch'; readonly code: string };
+  | { readonly type: 'rematch'; readonly code: string }
+  /**
+   * A quarter turn of the board both players are looking at (PLAY-28). Asked
+   * for relative, answered absolute: see `turn` on `ServerMessage`.
+   */
+  | { readonly type: 'turn'; readonly direction: TurnDirection };
 
 export type ServerMessage =
   | {
@@ -104,6 +119,12 @@ export type ServerMessage =
       readonly conceded: Concession | null;
       /** So a player who drops over a rematch is sent after it (PLAY-27). */
       readonly rematch: string | null;
+      /**
+       * So a player who drops comes back to the board the right way up
+       * (PLAY-28). A relay built before this leaves it out, which is how a
+       * client knows to turn its board on its own (ARCH-5).
+       */
+      readonly turns?: Orientation;
     }
   | { readonly type: 'events'; readonly events: readonly MatchEvent[] }
   | { readonly type: 'players'; readonly players: readonly PlayerId[] }
@@ -112,7 +133,13 @@ export type ServerMessage =
   /** The match is over and whose fault it is. A concession never lifts (PLAY-26). */
   | { readonly type: 'conceded'; readonly conceded: Concession }
   /** The board both players move to, settled by the relay (PLAY-27). */
-  | { readonly type: 'rematch'; readonly code: string };
+  | { readonly type: 'rematch'; readonly code: string }
+  /**
+   * Which way up the board now is, for both players (PLAY-28). The whole
+   * orientation rather than the step that made it, so a screen that missed
+   * one never ends up a quarter turn out from the other.
+   */
+  | { readonly type: 'turn'; readonly turns: Orientation };
 
 /** Two players, which is the game this was built for. */
 export const MAX_PLAYERS = 2;
@@ -138,6 +165,21 @@ export const PAUSE_GRACE_MS = 120_000;
 
 const KINDS: readonly string[] = ['listed', 'bonus'];
 const ASKED: readonly string[] = ['none', 'hinted', 'given'];
+
+/** An orientation as it arrives, checked before the board is laid out by it (PLAY-28). */
+export function isOrientation(value: unknown): value is Orientation {
+  return value === 0 || value === 1 || value === 2 || value === 3;
+}
+
+/**
+ * One quarter turn from where the board stands. It lives here rather than in
+ * `grid.ts` because the relay turns the board too, and this is the only model
+ * module it can import (PLAY-28); `turnBy` in the grid is this, so the two
+ * cannot disagree about which way is clockwise.
+ */
+export function turnOrientation(turns: Orientation, direction: TurnDirection): Orientation {
+  return ((turns + (direction > 0 ? 1 : 3)) % 4) as Orientation;
+}
 
 /** Ids come from the client, so they are checked before they become a tag. */
 export function isPlayerId(value: unknown): value is PlayerId {
@@ -188,6 +230,7 @@ export function isClientMessage(value: unknown): value is ClientMessage {
     return true;
   }
   if (message.type === 'rematch') return isGridCode(message.code);
+  if (message.type === 'turn') return message.direction === 1 || message.direction === -1;
   return message.type === 'claim' && isClaim(message.claim);
 }
 

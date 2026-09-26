@@ -1,5 +1,6 @@
 import { shuffle, type Rng } from './rng';
 import type { Cell, Turns } from './types';
+import { turnOrientation } from './wire';
 
 /** Eight-way neighbours of every live square. */
 export function neighbours(size: number, live: readonly boolean[]): Cell[][] {
@@ -113,6 +114,7 @@ export function cellAtDisplay(display: number, turns: Turns, size: number): Cell
   }
 }
 
+/** A quarter turn of the board. The rule is shared with the relay (PLAY-28). */
 export function turnBy(turns: Turns, direction: 1 | -1): Turns {
-  return ((turns + (direction > 0 ? 1 : 3)) % 4) as Turns;
+  return turnOrientation(turns, direction);
 }

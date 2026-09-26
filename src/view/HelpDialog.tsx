@@ -129,6 +129,10 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
               this level, with both of you carried onto it, so neither of you has to send a link
               again.
             </p>
+            <p>
+              Turning the board turns it for both of you, whichever of you presses ↻, so you are
+              always looking at it the same way up.
+            </p>
           </>
         ) : (
           <p>

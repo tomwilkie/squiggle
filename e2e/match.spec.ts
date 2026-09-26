@@ -647,3 +647,53 @@ test('takes both players to the same new board', async ({ browser }) => {
     dealt.required[0],
   ]);
 });
+
+test('turns the board on both screens, whoever presses', async ({ browser }) => {
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
+
+  const url = await startMatch(tomBoard);
+  const puzzle = GamePage.puzzleForHash(url);
+  await beth.goto(`/${url}`);
+  await tomBoard.ready();
+  await bethBoard.ready();
+
+  const stage = (page: typeof tom) => page.locator('[data-turns]');
+  const upright = await tomBoard.boardLetters();
+  for (const page of [tom, beth]) await expect(stage(page)).toHaveAttribute('data-turns', '0');
+
+  /* Tom turns it, and Beth's board turns too — and is seen to turn, rather
+     than jumping to its new arrangement (PLAY-28). The spin is caught while it
+     plays, which is why this polls rather than waiting the turn out. */
+  await tom.click('#turn-button');
+  await expect(stage(beth)).toHaveAttribute('data-spin', 'cw');
+  for (const page of [tom, beth]) await expect(stage(page)).toHaveAttribute('data-turns', '1');
+  await expect(stage(beth)).not.toHaveAttribute('data-spin', /./);
+  expect(await bethBoard.boardLetters()).not.toBe(upright);
+  expect(await bethBoard.boardLetters()).toBe(await tomBoard.boardLetters());
+
+  // Beth turns it back, by shift-click, and Tom's board goes with it.
+  await beth.click('#turn-button', { modifiers: ['Shift'] });
+  await expect(stage(tom)).toHaveAttribute('data-spin', 'acw');
+  for (const page of [tom, beth]) await expect(stage(page)).toHaveAttribute('data-turns', '0');
+
+  // The keys are the same button: `]` twice from Beth is a half turn for both.
+  await beth.keyboard.press(']');
+  await expect(stage(tom)).toHaveAttribute('data-turns', '1');
+  await beth.keyboard.press(']');
+  for (const page of [tom, beth]) await expect(stage(page)).toHaveAttribute('data-turns', '2');
+  expect(await tomBoard.boardLetters()).toBe(await bethBoard.boardLetters());
+
+  // A turned board still plays: the words are where they always were.
+  await tomBoard.type(puzzle.required[0]);
+  await expect(beth.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([
+    puzzle.required[0],
+  ]);
+
+  /* The relay holds which way up it is, so a player who reloads comes back
+     to the board the way the other one is looking at it. */
+  await tom.reload();
+  await tomBoard.ready();
+  await expect(stage(tom)).toHaveAttribute('data-turns', '2');
+  expect(await tomBoard.boardLetters()).toBe(await bethBoard.boardLetters());
+});

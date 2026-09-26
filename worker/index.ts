@@ -20,11 +20,14 @@ import {
   ROOM_FULL,
   isClientMessage,
   isPlayerId,
+  turnOrientation,
   type Concession,
   type MatchEvent,
+  type Orientation,
   type Pause,
   type PlayerId,
   type ServerMessage,
+  type TurnDirection,
 } from '../src/model/wire';
 
 export interface Env {
@@ -39,6 +42,7 @@ const PLAYERS_KEY = 'players';
 const PAUSE_KEY = 'pause';
 const CONCEDED_KEY = 'conceded';
 const REMATCH_KEY = 'rematch';
+const TURNS_KEY = 'turns';
 
 /**
  * A pause as the room holds it: who, and when it started by the relay's own
@@ -74,6 +78,8 @@ export class Room implements DurableObject {
   private conceded: Conceded | null = null;
   /** The board this room has agreed to move to, if it has (PLAY-27). */
   private rematch: string | null = null;
+  /** Which way up the board is, for both players (PLAY-28). */
+  private turns: Orientation = 0;
   private seq = 0;
 
   constructor(
@@ -92,6 +98,8 @@ export class Room implements DurableObject {
       // A match conceded before the room dozed off is still conceded (PLAY-26).
       this.conceded = (await ctx.storage.get<Conceded>(CONCEDED_KEY)) ?? null;
       this.rematch = (await ctx.storage.get<string>(REMATCH_KEY)) ?? null;
+      // A room that dozed off turned wakes up turned (PLAY-28).
+      this.turns = (await ctx.storage.get<Orientation>(TURNS_KEY)) ?? 0;
       this.seq = this.log.at(-1)?.seq ?? 0;
     });
   }
@@ -163,6 +171,9 @@ export class Room implements DurableObject {
       // A rematch is agreed once and the room keeps saying so, which is what
       // sends a player who was away for it after the others (PLAY-27).
       rematch: this.rematch,
+      // And whichever way up the board is, so a player who rejoins sees the
+      // letters where the other player is looking at them (PLAY-28).
+      turns: this.turns,
     });
     this.broadcast({ type: 'players', players: this.players }, server);
 
@@ -194,6 +205,20 @@ export class Room implements DurableObject {
         return;
       }
       await this.setRematch(ws, parsed.code);
+      return;
+    }
+
+    /* A turn is read before the concession for the reason a rematch is: a
+       finished board is still on both screens, and still worth turning while
+       the two of them read the words off it (PLAY-28). A pause stops it, for
+       the reason it stops a claim — the board is hidden, and whoever is away
+       from their screen would come back to it moved. */
+    if (parsed.type === 'turn') {
+      if (this.paused && !this.conceded) {
+        send(ws, { type: 'pause', pause: this.pauseState() });
+        return;
+      }
+      await this.turn(parsed.direction);
       return;
     }
 
@@ -330,6 +355,28 @@ export class Room implements DurableObject {
     // Nobody is excepted: the presser moves on the broadcast too, so one
     // answer puts both players on the board rather than two.
     this.broadcast({ type: 'rematch', code });
+  }
+
+  /**
+   * A quarter turn of the board both players share, settled here (PLAY-28).
+   *
+   * The ask is relative and the answer absolute. Each press is one quarter
+   * turn, applied in the order the presses arrive, so two presses inside a
+   * round trip — one from each player, or two from one — both count, as they
+   * would on one screen. What goes out is the whole orientation, and it
+   * replaces rather than adds, so a screen that missed a message is put right
+   * by the next one rather than staying a quarter turn out.
+   *
+   * It is room state rather than an event, like the pause: the log is the
+   * record of who found what, and which way up the board is has no bearing on
+   * the score.
+   */
+  private async turn(direction: TurnDirection): Promise<void> {
+    this.turns = turnOrientation(this.turns, direction);
+    await this.ctx.storage.put(TURNS_KEY, this.turns);
+    // Nobody is excepted: the presser's board turns on the answer, the same
+    // moment as the other one.
+    this.broadcast({ type: 'turn', turns: this.turns });
   }
 
   webSocketClose(ws: WebSocket, code: number, reason: string): void {

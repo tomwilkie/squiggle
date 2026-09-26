@@ -6,8 +6,10 @@ import {
   isClaim,
   isClientMessage,
   isGridCode,
+  isOrientation,
   isPlayerId,
   roomPath,
+  turnOrientation,
   UNAIDED,
   type Claim,
 } from './wire';
@@ -89,6 +91,9 @@ describe('a message from a client', () => {
     expect(isClientMessage({ type: 'claim' })).toBe(false);
     expect(isClientMessage({ type: 'claim', claim: { ...claim, index: -1 } })).toBe(false);
     expect(isClientMessage({ type: 'resign' })).toBe(false);
+    // A quarter turn either way, which the relay turns both boards by (PLAY-28).
+    expect(isClientMessage({ type: 'turn', direction: 1 })).toBe(true);
+    expect(isClientMessage({ type: 'turn', direction: -1 })).toBe(true);
     expect(isClientMessage(null)).toBe(false);
     expect(isClientMessage('claim')).toBe(false);
   });
@@ -128,5 +133,35 @@ describe('the path a room answers on', () => {
 
   it('escapes both, so neither can reach past its own segment', () => {
     expect(roomPath('medium-c28w7/..', 'a b')).toBe('/room/medium-c28w7%2F../a%20b');
+  });
+});
+
+/**
+ * In a match one press turns the board on both screens (PLAY-28), so which way
+ * up it is travels, and the relay turns it by the same rule the game does.
+ */
+describe('turning the shared board (PLAY-28)', () => {
+  it('asks for one quarter turn, one way or the other, and nothing else', () => {
+    expect(isClientMessage({ type: 'turn', direction: 2 })).toBe(false);
+    expect(isClientMessage({ type: 'turn', direction: 0 })).toBe(false);
+    expect(isClientMessage({ type: 'turn', direction: '1' })).toBe(false);
+    expect(isClientMessage({ type: 'turn', turns: 1 })).toBe(false);
+    expect(isClientMessage({ type: 'turn' })).toBe(false);
+  });
+
+  it('believes an orientation only if it is one of the four', () => {
+    for (const turns of [0, 1, 2, 3]) expect(isOrientation(turns)).toBe(true);
+    for (const value of [4, -1, 1.5, '1', null, undefined, NaN]) {
+      expect(isOrientation(value)).toBe(false);
+    }
+  });
+
+  it('comes all the way round in four turns either way, and back in one', () => {
+    let turns = turnOrientation(0, 1);
+    expect(turns).toBe(1);
+    for (let step = 0; step < 3; step++) turns = turnOrientation(turns, 1);
+    expect(turns).toBe(0);
+    expect(turnOrientation(0, -1)).toBe(3);
+    expect(turnOrientation(turnOrientation(2, 1), -1)).toBe(2);
   });
 });

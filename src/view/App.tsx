@@ -278,7 +278,7 @@ export function App() {
               <>
                 <Board
                   puzzle={puzzle}
-                  turns={state.turns}
+                  turns={game.turns}
                   tiles={tiles}
                   showCounts={{ starts: open.starts, uses: open.uses }}
                   traced={entry.cells}

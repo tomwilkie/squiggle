@@ -114,7 +114,8 @@ one part that does.
 
 Turn the board with ↻ (or `]`); shift-click it, or press `[`, to turn it back the other way.
 The letters ride round with the squares and stay upright the whole time, but words you kept
-missing downwards start reading across. The ◐ button cycles the theme between following your
+missing downwards start reading across. In a match a turn is both players': whichever of you
+presses it, both boards go round together, so you are always looking at the grid the same way up. The ◐ button cycles the theme between following your
 device, light and dark.
 
 **New game** opens a menu of the four difficulties, with the level you are playing ticked.

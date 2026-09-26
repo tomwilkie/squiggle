@@ -99,7 +99,9 @@ A few details worth naming:
   the tally tiles under it with `data-you` and `data-player` saying whose each one is, and
   `data-status`, `data-players` and `data-outcome` on the status panel around them (UX-19), and
   `data-paused` on the play area with `data-paused-by` and `data-can-resume` on the pause panel
-  (PLAY-19) — a paused board has no tiles to hold on to.
+  (PLAY-19) — a paused board has no tiles to hold on to. The stage the tiles turn on carries
+  `data-turns`, which way up they are laid, and `data-spin`, `cw` or `acw` while it is on its way
+  round, because in a match a turn can arrive from the other player's press (PLAY-28).
 - **The word data is a generated TypeScript module**, not JSON. Every toolchain in the project
   imports it without a loader, and the words arrive as four string literals rather than as 122,235
   object keys.
@@ -201,11 +203,11 @@ follows is how they are carried between two devices.
 `src/model/wire.ts` is what travels, and it **imports nothing**. That is the rule that keeps the
 relay small: it holds the claim, event, pause and concession shapes, the guards that check a
 message before it is believed, and the bounds. A client may say `claim`, `pause`, `resume`,
-`concede` or `rematch`; the relay answers with `welcome`, `events`, `players`, `pause` (PLAY-19),
-`conceded` (PLAY-26) or `rematch` (PLAY-27). Pulling the dictionary in to talk to the relay
-would have put a megabyte of word list in the Worker, so `Aid` is defined here and `scoring.ts`
-takes it from here rather than the other way round. Nothing else goes in it either, so the deployed
-Worker stays a few kilobytes.
+`concede`, `rematch` or `turn`; the relay answers with `welcome`, `events`, `players`,
+`pause` (PLAY-19), `conceded` (PLAY-26), `rematch` (PLAY-27) or `turn` (PLAY-28). Pulling the
+dictionary in to talk to the relay would have put a megabyte of word list in the Worker, so `Aid`
+is defined here and `scoring.ts` takes it from here rather than the other way round. Nothing else
+goes in it either, so the deployed Worker stays a few kilobytes.
 
 `worker/index.ts` is the Durable Object, one per room, keyed by grid code and room code. It
 appends a claim only if that word is unclaimed, and hands a losing claimer **the event that
@@ -402,6 +404,59 @@ goes back to the finished board opens a socket to the room they left, hears the 
 and is sent forward again, which is the right answer: a room that has moved on is not somewhere
 either player can wait for the other. What it costs is an entry in the history, which is what
 starting a match and leaving one cost too.
+
+### The turn, and how it travels (PLAY-28)
+
+Why both players' boards turn together is _Turning the board in a match_ in
+[gameplay.md](gameplay.md). This is how the two screens and the relay keep them together.
+
+**The relay decides, not the screen.** A press sends `turn` and moves nothing; the relay turns the
+room's board and broadcasts where it now stands to both sockets, the sender included, and each
+board turns when that lands. That is the rule a pause and a claim are settled by: two presses
+inside a round trip are the case the Durable Object exists for, and a screen that turned first and
+asked second would disagree with the other one for as long as the two messages crossed. The cost
+is a round trip before the board moves, perhaps 20–40 ms on a home connection, which is small
+beside the 320ms the turn then takes to play.
+
+**The ask is relative and the answer is absolute.** The client sends a `direction`, 1 or −1, and the
+relay sends back `turns`, the whole orientation from 0 to 3. Asking for an absolute orientation was
+the alternative, and it loses presses: a screen that sends "make it 1" computes that from the last
+answer it heard, so a double tap inside a round trip, or a press from each player, asks for the
+same orientation twice and turns the board once. A quarter turn is what a press means, and the
+relay applying them one at a time in its one order is what makes every press count. The answer is
+absolute for the other half of the problem: it replaces rather than adds, so a screen can never
+drift a quarter turn out of step, and a message missed across a reconnect is put right by the
+`welcome`.
+
+**The orientation is room state, not an event**, stored under its own key beside `players`, the
+pause, the concession and the rematch, and rebuilt in the same `blockConcurrencyWhile` on every
+wake. The log is the record of who found what, and which way up the board is has no bearing on the
+score. Every `welcome` carries it, which is what brings a player who reloads back to the board the
+way the other one is looking at it. A rematch is a different room on the relay, so the next board
+starts upright.
+
+**The rule for a quarter turn lives in `wire.ts`.** The relay turns the board too, and `wire.ts` is
+the one model module it imports, so `turnOrientation` is there and `turnBy` in `grid.ts` calls it —
+one rule for which way is clockwise, for the reason `Aid` lives there (see _How it is built_).
+
+**The relay reads a turn before the concession, and after the pause.** A conceded room answers
+everything else with the concession (PLAY-26), but both players are still looking at the finished
+board and reading the words off it, so a turn is let through the way a rematch is. A paused room
+answers a turn with the pause, for the reason it refuses a claim.
+
+**On the screen the orientation is derived, not copied.** `useMatch` hands over the relay's
+`turns`, and `useGame` returns it as the board's orientation in a match and the game's own `turns`
+otherwise; nothing copies one into the other. The game state's own `turns` is left alone in a
+match, and the `Board` animates the difference between the orientation being shown and the one
+asked for as it always has, so the other player's press plays on this screen the way this
+player's own does (UX-3, UX-13).
+
+**A relay that has never heard of a turn leaves the board this screen's own** (ARCH-5). A relay built
+before this sends no `turns` in its `welcome` and drops a `turn` it does not recognise, so a
+client that waited on it would have a dead button — and a preview build talks to the deployed relay
+(see _Deploying_ in [workflow.md](workflow.md)). So `turns` is optional on `welcome`, the socket
+reads a missing one as null, and a null turns the board locally, the way a solo game does. A page
+built before this reads the new field and message as nothing, and keeps turning its own board.
 
 ## Stepping a turn back (ARCH-3)
 

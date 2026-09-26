@@ -38,6 +38,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-25 | Count and shade one way of making each word, so a word the grid spells twice leaves no letter lit that nothing on the list needs — any route still takes it     |
 | PLAY-26 | Giving up in a match concedes it: play ends for both players and the win goes to the other one                                                                  |
 | PLAY-27 | A finished game can be played again from the share menu: a fresh board at the same difficulty, and in a match the same two players on it                        |
+| PLAY-28 | In a match, turning the board turns it for both players, so the two of them always see it the same way up                                                       |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -540,6 +541,42 @@ at the level being played that _New game_ already deals, down that same path. Th
 dealing a grid, with a second door to it at the moment a board is finished; where that door is,
 and why it is in the share menu rather than beside the levels, is _Playing it again_ in
 [interface.md](interface.md) (UX-24).
+
+### Turning the board in a match (PLAY-28)
+
+**In a match the board is one board, and either player turns it for both.** A press of ↻, a
+shift-click or either key turns the grid on both screens, and the other player watches it go round
+the way the presser does. On your own nothing changes: the turn is yours alone, as it always was
+(UX-3).
+
+**It used to be each screen's own, and that was wrong for the way a match is played.** Two people
+racing one board are usually in one room, and the talk across it is about the board — "there is a
+long one down the left", "it is the word by the Q". With each screen turned its own way, the left
+on one phone was the bottom on the other, and a turn made to read a word across broke every
+pointer either player could give. So the orientation became part of the match, like the pause
+(PLAY-19): one state for the room, and both screens show it.
+
+**Both players may turn it, and every press counts.** A turn is a quarter turn from wherever the
+board stands, and the relay applies the presses in the order they reach it, so two presses inside
+a round trip — one from each player, or a quick double tap from one — come to a half turn, as they
+would on one screen. Only one player being allowed to turn it was considered and turned down: it
+would take away the one control a stuck player has, and a board that turns under you is the price
+of sharing it, not a new one — it is the same board the other player is already looking at.
+
+**No turn is taken while the board is hidden.** While the match waits for its second player,
+counts itself in, or is paused, there is no board on either screen and nothing to press (PLAY-19,
+PLAY-20, PLAY-22). The relay refuses a turn sent into a pause all the same, for the reason it
+refuses a claim: the player away from their screen would come back to a board that had moved.
+
+**A finished board still turns for both.** After a clear or a concession (PLAY-26) both players are
+looking at the same finished grid and clicking words on the list to see where they were, which is
+when pointing at the board matters most, so the turn stays shared until a rematch deals the next
+board, which starts upright.
+
+**A player who drops comes back to the board the right way up.** The room holds the orientation
+the way it holds the pause and the concession, so a reload or a locked phone lands on the board
+the other player is looking at. How it travels is _The turn, and how it travels_ in
+[architecture.md](architecture.md).
 
 ## Not built
 

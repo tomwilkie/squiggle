@@ -52,6 +52,8 @@ interface Client {
   oneMore(): Promise<ServerMessage[]>;
   claim(index: number, kind?: 'listed' | 'bonus'): void;
   say(type: 'pause' | 'resume' | 'concede'): void;
+  /** Asks for a quarter turn of the board both players see (PLAY-28). */
+  turn(direction: 1 | -1): void;
   /** Offers a board to play next, which the relay settles (PLAY-27). */
   rematch(code: string): void;
 }
@@ -96,6 +98,9 @@ async function join(room: string, player: string, since = 0): Promise<Client> {
     },
     rematch(code) {
       socket.send(JSON.stringify({ type: 'rematch', code }));
+    },
+    turn(direction) {
+      socket.send(JSON.stringify({ type: 'turn', direction }));
     },
   };
 }
@@ -143,6 +148,16 @@ const rematchIn = (inbox: readonly ServerMessage[]): string | null | undefined =
   return last;
 };
 
+/** Which way up the relay last said the board is (PLAY-28). */
+const turnsIn = (inbox: readonly ServerMessage[]): number | undefined => {
+  let last: number | undefined;
+  for (const message of inbox) {
+    if (message.type === 'turn') last = message.turns;
+    if (message.type === 'welcome') last = message.turns;
+  }
+  return last;
+};
+
 /** Every board the relay has named, so a room that changed its mind shows up. */
 const rematchesIn = (inbox: readonly ServerMessage[]): string[] =>
   inbox.flatMap((message) => (message.type === 'rematch' ? [message.code] : []));
@@ -164,6 +179,7 @@ describe('joining a room', () => {
       pause: null,
       conceded: null,
       rematch: null,
+      turns: 0,
     });
 
     const beth = await join(room, 'beth');
@@ -623,5 +639,100 @@ describe('a rematch (PLAY-27)', () => {
     tom.rematch('../../elsewhere');
     await wait(150);
     expect(rematchIn(tom.inbox)).toBe(null);
+  });
+});
+
+/**
+ * In a match the board is one board, turned for both players by whichever of
+ * them presses (PLAY-28). The relay holds which way up it is, so these are what
+ * say the two screens can never disagree about it.
+ */
+describe('turning the board (PLAY-28)', () => {
+  it('turns it for both players, the presser included', async () => {
+    const { tom, beth } = await joinBoth();
+
+    tom.turn(1);
+    await tom.oneMore();
+    await beth.oneMore();
+
+    expect(turnsIn(tom.inbox)).toBe(1);
+    expect(turnsIn(beth.inbox)).toBe(1);
+  });
+
+  it('counts every press inside a round trip, and says where each one left it', async () => {
+    const { tom, beth } = await joinBoth();
+
+    // Two presses of each player's at once: four quarter turns, whichever
+    // order they land in, and both screens told the same place every time.
+    tom.turn(1);
+    beth.turn(1);
+    tom.turn(1);
+    beth.turn(-1);
+    await tom.settle(tom.inbox.length + 4);
+    await beth.settle(beth.inbox.length + 4);
+
+    const said = (inbox: readonly ServerMessage[]) =>
+      inbox.flatMap((message) => (message.type === 'turn' ? [message.turns] : []));
+    expect(said(tom.inbox)).toHaveLength(4);
+    expect(said(tom.inbox)).toEqual(said(beth.inbox));
+    expect(turnsIn(tom.inbox)).toBe(2);
+  });
+
+  it('comes all the way round, and back the other way', async () => {
+    const { tom } = await joinOne();
+    await tom.settle(1);
+
+    tom.turn(-1);
+    await tom.oneMore();
+    expect(turnsIn(tom.inbox)).toBe(3);
+    for (let step = 0; step < 3; step++) {
+      tom.turn(-1);
+      await tom.oneMore();
+    }
+    expect(turnsIn(tom.inbox)).toBe(0);
+  });
+
+  it('brings a player who dropped back to the board the right way up', async () => {
+    const { room, tom, beth } = await joinBoth();
+
+    beth.socket.close();
+    await wait(50);
+    tom.turn(1);
+    await tom.oneMore();
+    tom.turn(1);
+    await tom.oneMore();
+
+    const again = await join(room, 'beth');
+    await again.settle(1);
+    expect(again.inbox[0]).toMatchObject({ type: 'welcome', turns: 2 });
+  });
+
+  it('refuses a turn while the board is hidden, and says why', async () => {
+    const { tom, beth } = await joinBoth();
+
+    beth.say('pause');
+    await tom.settle(2);
+    tom.turn(1);
+    await tom.settle(3);
+
+    // Told the pause rather than turned: whoever is away from their screen
+    // would come back to it moved (PLAY-19).
+    expect(turnsIn(tom.inbox)).toBe(0);
+    expect(pauseIn(tom.inbox)).toMatchObject({ by: 'beth' });
+  });
+
+  it('still turns a board whose match has been conceded', async () => {
+    const { tom, beth } = await joinBoth();
+
+    beth.say('concede');
+    await tom.settle(2);
+    tom.turn(1);
+    await tom.oneMore();
+    await beth.oneMore();
+
+    // The finished board is still on both screens, and still worth turning
+    // while the two of them read the words off it.
+    expect(turnsIn(tom.inbox)).toBe(1);
+    expect(turnsIn(beth.inbox)).toBe(1);
   });
 });

@@ -83,6 +83,13 @@ to the board after the relay (maximum channel delta 2, against 230 and 1.1% of p
 A Playwright test samples the composed angle of a tile every frame and requires it to stay
 within a degree of upright while the stage passes 45°.
 
+**In a match the button turns both boards (PLAY-28).** The control, the keys and the animation are
+the same; what changes is that the other player's board goes round too, with the same spin, so a
+turn neither of them pressed is still seen to happen rather than the letters jumping to new
+places. The turn waits on the relay's answer before it plays, on the presser's screen as well as
+the other one, so the two animations start a round trip after the press and together. The rules
+are in _Turning the board in a match_ in [gameplay.md](gameplay.md).
+
 ## Presentation
 
 Newsreader for the wordmark over an Archivo UI on cool newsprint (UX-20). Navy is for anything you
