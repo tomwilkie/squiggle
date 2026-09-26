@@ -52,7 +52,8 @@ immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `reveal
 a `GameState` and adds no state of its own (PLAY-17). `match.ts` is the same idea over a match: a
 fold from an event log to owners and scores. `opponentTrace.ts` is a third: a fold from the same log
 to the queue of their words waiting to play themselves out, plus the step that walks one across the
-grid (UX-15). `wire.ts` is what travels, and imports nothing at all — see _The match relay_ for why
+grid (UX-15). `notice.ts` decides which changes in a match are worth a system notification
+(PLAY-29). `wire.ts` is what travels, and imports nothing at all — see _The match relay_ for why
 that matters. Actions carry their own `now`, so even the clock is pure. Nothing here imports React
 or touches the DOM, and an ESLint rule enforces that, which is why all of it is unit-testable in
 milliseconds without a browser.
@@ -63,11 +64,13 @@ animation), `useFlash`, `useElapsed` (over `useWallSeconds`, which is also what 
 pause current, PLAY-19), `useToast`, `useMenu` (the dropdowns, UX-18), `useTheme` (UX-5) and
 `useDefinition` (PLAY-11, which is where the lazy import of the glosses lives), `useMatch`,
 `useHash`, `useRoom` with `useRematch` beside it (PLAY-16, UX-10, PLAY-27), `useOpponentTrace`
-(UX-15) and `useCountdown` (PLAY-22), plus
+(UX-15), `useCountdown` (PLAY-22) and `useMatchNotices` (PLAY-29), plus
 plain modules for storage, the clipboard and the platform's share sheet (UX-17, in `clipboard.ts`
 beside the copying it falls back to), `matchSocket` — a plain class, so reconnecting and asking only
 for what was missed are testable without a browser — and `opponentTraces`, the clock behind UX-15, a
-plain class for the same reason and read through `useSyncExternalStore`. `useDevMenu` watches for the chord and
+plain class for the same reason and read through `useSyncExternalStore`. `notices.ts` is the
+browser's `Notification` behind two calls, asking and raising, each silent where the API is
+missing or refused (PLAY-29). `useDevMenu` watches for the chord and
 counts the taps that open the developer menu, and holds nothing but whether it is showing
 (ARCH-3, ARCH-4). The
 pointer maths in `hitTest.ts` is pure and separately tested — the rule that makes diagonals work

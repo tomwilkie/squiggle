@@ -204,8 +204,8 @@ the type-only module, the test fixtures and the one line that mounts the app are
 because there is nothing there to run. The whole of `src/view/**` is excluded, and so are
 the controller modules whose bodies only run against a real DOM, socket or clipboard —
 `useGame`, `useEntry`, `useMatch`, `useRoom`, `useHash`, `useFlash`, `useToast`,
-`useDefinition`, `useMenu`, `useOpponentTrace`, `useCountdown`, `matchSocket`, `storage` and
-`clipboard`. **Those are covered, but not from here**: the Playwright suite is what drives
+`useDefinition`, `useMenu`, `useOpponentTrace`, `useCountdown`, `useMatchNotices`, `matchSocket`,
+`storage` and `clipboard`. **Those are covered, but not from here**: the Playwright suite is what drives
 them, and Vitest's instrumentation cannot see a
 browser run, so measuring them would report 0% for code that is exercised end to end every CI
 run. The controller ones are named one at a time rather than swept up by a wildcard, so a new
@@ -218,7 +218,10 @@ UX-18: it is two document listeners and a boolean, with nothing in it to reach w
 the Playwright specs open both menus it drives, dismiss them two ways and choose from them.
 `useCountdown` (PLAY-22) is the third, on the same grounds and the same shape as the first: the
 count itself is `countdownLeft` in the model, unit tested at every boundary, and the hook is
-the interval that reads it.
+the interval that reads it. `useMatchNotices` (PLAY-29) is the fourth: which changes are worth a
+notification is `matchNotice` in the model, and asking and raising are `notices.ts`, both unit
+tested; the hook is the page's visibility and a listener for the first gesture of a match, and
+the match specs drive it with a stand-in `Notification`.
 
 What is in and scores badly is in on purpose. `useElapsed` and `useTheme` sit at 14% and 18%,
 because only their pure helpers can be reached without React; `scripts/inline.mjs` is at 0%,

@@ -80,6 +80,11 @@ the other one is still reaching for their phone. Lifting a pause counts you both
 same way, and neither count costs your clock a second. A board you are playing on your own
 starts the moment it is dealt.
 
+If you have gone to another tab, the browser tells you instead: a notification when the other
+player joins and when a pause lifts, and clicking it brings the game back in time for the count.
+The game asks whether it may when you start a match, or at your first key or tap after you join
+one, and never on a board you are playing on your own. Say no and nothing else changes.
+
 The bar above the grid is split between the two of you: your words in green, theirs hatched
 grey, with a tile each for the words found and the score. Bonus words are not on it — they sit
 on the finder's tile instead, since a cleared list has to read as a full bar.

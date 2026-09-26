@@ -697,3 +697,148 @@ test('turns the board on both screens, whoever presses', async ({ browser }) => 
   await expect(stage(tom)).toHaveAttribute('data-turns', '2');
   expect(await tomBoard.boardLetters()).toBe(await bethBoard.boardLetters());
 });
+
+/* ------------------------------------------------------------ notifications */
+
+/** What the stand-in Notification below records in the page. */
+interface NoticeLog {
+  asked: number;
+  shown: { title: string; body: string; tag: string }[];
+  focused: number;
+}
+
+/**
+ * A stand-in for the browser's Notification, and a page that can be told it
+ * is hidden (PLAY-29). A real prompt is the browser's own chrome and a real
+ * notification is the system's, and Playwright reaches neither — what it can
+ * see is whether the game asked, and what it tried to raise.
+ */
+async function withNotices(board: GamePage, permission: NotificationPermission): Promise<void> {
+  await board.page.addInitScript((initial: NotificationPermission) => {
+    const log: NoticeLog = { asked: 0, shown: [], focused: 0 };
+    const state = { permission: initial, hidden: false };
+    class Stand {
+      static get permission(): NotificationPermission {
+        return state.permission;
+      }
+      static requestPermission(): Promise<NotificationPermission> {
+        log.asked += 1;
+        state.permission = 'granted';
+        return Promise.resolve(state.permission);
+      }
+      onclick: (() => void) | null = null;
+      constructor(title: string, options: NotificationOptions = {}) {
+        log.shown.push({ title, body: options.body ?? '', tag: options.tag ?? '' });
+        (window as unknown as { lastNotice: Stand }).lastNotice = this;
+      }
+      close(): void {
+        /* Nothing on the screen to take away. */
+      }
+    }
+    Object.assign(window, { Notification: Stand, noticeLog: log, noticeState: state });
+    window.focus = () => {
+      log.focused += 1;
+    };
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => (state.hidden ? 'hidden' : 'visible'),
+    });
+  }, permission);
+}
+
+function noticeLog(board: GamePage): Promise<NoticeLog> {
+  return board.page.evaluate(() => (window as unknown as { noticeLog: NoticeLog }).noticeLog);
+}
+
+async function hide(board: GamePage, hidden: boolean): Promise<void> {
+  await board.page.evaluate((value) => {
+    (window as unknown as { noticeState: { hidden: boolean } }).noticeState.hidden = value;
+  }, hidden);
+}
+
+test('tells a player on another tab that the match is starting', async ({ browser }) => {
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  await withNotices(tomBoard, 'default');
+  await withNotices(bethBoard, 'granted');
+
+  // Nothing is asked on the way in: the page loads without a prompt.
+  await tomBoard.page.goto(`/#${GamePage.code('easy', 4242)}`);
+  await tomBoard.ready(GamePage.code('easy', 4242));
+  expect((await noticeLog(tomBoard)).asked).toBe(0);
+
+  // Starting a match is the gesture that asks.
+  const url = await startMatch(tomBoard);
+  expect((await noticeLog(tomBoard)).asked).toBe(1);
+
+  // Tom goes off to another tab while the invite is in the post.
+  await hide(tomBoard, true);
+  await bethBoard.page.goto(`/${url}`);
+  await expect(tomBoard.page.locator('#countdown')).toBeVisible();
+
+  await expect
+    .poll(async () => (await noticeLog(tomBoard)).shown)
+    .toEqual([
+      {
+        title: 'Your match is starting',
+        body: 'They have joined. The board opens in 5 seconds.',
+        tag: 'squiggle-match',
+      },
+    ]);
+  // Beth is looking at her screen, and the countdown is telling her already.
+  expect((await noticeLog(bethBoard)).shown).toEqual([]);
+
+  // Clicking it brings the game forward.
+  await tomBoard.page.evaluate(() => {
+    (window as unknown as { lastNotice: { onclick: () => void } }).lastNotice.onclick();
+  });
+  expect((await noticeLog(tomBoard)).focused).toBe(1);
+});
+
+test('tells a player on another tab that the pause is over', async ({ browser }) => {
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
+  await withNotices(tomBoard, 'granted');
+  await withNotices(bethBoard, 'default');
+
+  const url = await startMatch(tomBoard);
+  await beth.goto(`/${url}`);
+  await bethBoard.ready();
+  await tomBoard.ready();
+
+  /* Beth joined from a link, and arriving is not a gesture: she is asked at
+     the first key she presses in the match, and not before. */
+  expect((await noticeLog(bethBoard)).asked).toBe(0);
+  await beth.keyboard.press('Escape');
+  await expect.poll(async () => (await noticeLog(bethBoard)).asked).toBe(1);
+
+  await tom.click('#pause-button');
+  await expect(beth.locator('#pause-panel')).toBeVisible();
+  // Beth wanders off while Tom answers the door.
+  await hide(bethBoard, true);
+
+  await tom.click('#resume-button');
+  await expect(beth.locator('#countdown')).toBeVisible();
+
+  await expect
+    .poll(async () => (await noticeLog(bethBoard)).shown)
+    .toEqual([
+      {
+        title: 'Your match is back on',
+        body: 'The pause is over. The board opens in 5 seconds.',
+        tag: 'squiggle-match',
+      },
+    ]);
+  // Tom lifted it himself, in front of his own screen.
+  expect((await noticeLog(tomBoard)).shown).toEqual([]);
+});
+
+test('a solo board never asks to notify', async ({ page }) => {
+  const board = new GamePage(page);
+  await withNotices(board, 'default');
+  const puzzle = await board.open('easy', 4242);
+
+  await board.type(puzzle.required[0]);
+  await page.locator('[data-cell]').first().click();
+  await board.expectFound(1, puzzle.required.length);
+  expect((await noticeLog(board)).asked).toBe(0);
+});

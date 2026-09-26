@@ -90,6 +90,9 @@ export default defineConfig(({ mode }) => {
           'src/controller/useGame.ts',
           'src/controller/useHash.ts',
           'src/controller/useMatch.ts',
+          // Reads the page's visibility and listens for the first gesture of a
+          // match; `notices.ts` and `model/notice.ts` hold what it decides with.
+          'src/controller/useMatchNotices.ts',
           'src/controller/useMenu.ts',
           'src/controller/useOpponentTrace.ts',
           'src/controller/useRoom.ts',

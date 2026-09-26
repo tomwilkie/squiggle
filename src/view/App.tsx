@@ -9,6 +9,8 @@ import { useDevMenu } from '../controller/useDevMenu';
 import { useGame } from '../controller/useGame';
 import { useHash } from '../controller/useHash';
 import { useMatch } from '../controller/useMatch';
+import { askForNotices } from '../controller/notices';
+import { useMatchNotices } from '../controller/useMatchNotices';
 import { useOpponentTrace } from '../controller/useOpponentTrace';
 import { useRematch, useRoom } from '../controller/useRoom';
 import { useTheme } from '../controller/useTheme';
@@ -25,7 +27,7 @@ import { Actions, Footer, GitHubCorner, Header, PausePanel, Readout } from './Ch
 import { DevMenu } from './DevMenu';
 import { HelpDialog } from './HelpDialog';
 import { Waiting } from './Waiting';
-import { IDLE_NOTE, OUTCOME_NOTES, SHARE_MESSAGES } from './messages';
+import { IDLE_NOTE, MATCH_NOTICES, OUTCOME_NOTES, SHARE_MESSAGES } from './messages';
 import { WordPanel } from './WordPanel';
 import styles from './App.module.css';
 
@@ -46,6 +48,9 @@ export function App() {
   /* A rematch moves both screens onto one new board, and the relay is what
      settles which: this is where hearing so becomes going there (PLAY-27). */
   useRematch(hashCode, room, match.rematch);
+  /* A player on another tab hears about the start and the end of a pause from
+     the system rather than from a countdown they cannot see (PLAY-29). */
+  useMatchNotices(match, MATCH_NOTICES);
   const game = useGame(toast.show, match);
   const theme = useTheme();
   const definition = useDefinition();
@@ -139,8 +144,13 @@ export function App() {
      Starting a match sends the invite too, because sending it is the next
      thing anybody wants. The fragment comes back from `start` rather than
      being read out of state: it has only just been written, and the link is
-     wanted now. */
+     wanted now.
+
+     It is also the moment to ask whether the match may notify them: the press
+     is a gesture, and the wait it starts is when they are likeliest to wander
+     off to another tab (PLAY-29). */
   function startMatch(): void {
+    askForNotices();
     void share('invite', shareUrl(rooms.start(game.newGrid())));
   }
 
