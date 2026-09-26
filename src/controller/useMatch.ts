@@ -6,6 +6,7 @@
  * state and reconciled in an effect.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import type { CountIn } from '../model/game';
 import { matchOpen } from '../model/match';
 import {
   roomPath,
@@ -50,6 +51,8 @@ export interface MatchController {
    * it (PLAY-28, ARCH-5).
    */
   readonly turns: Orientation | null;
+  /** The count the clock starts behind, as the relay dated it, or null (PLAY-30). */
+  readonly countIn: CountIn | null;
   claim: (claim: Claim) => void;
   /**
    * Both go to the relay and wait: it decides, and the board hides or comes
@@ -78,6 +81,7 @@ const IDLE: MatchSnapshot = {
   conceded: null,
   rematch: null,
   turns: null,
+  countIn: null,
 };
 
 /**
@@ -135,6 +139,7 @@ export function useMatch(code: string, room: string | null): MatchController {
       conceded: snapshot.conceded,
       rematch: snapshot.rematch,
       turns: snapshot.turns,
+      countIn: snapshot.countIn,
       claim: (claim: Claim) => socket?.claim(claim),
       askToPause: () => socket?.pause(),
       askToResume: () => socket?.resume(),

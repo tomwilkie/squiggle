@@ -2,16 +2,12 @@ import { dictionary } from './dictionary';
 import { helpState, maskWord, opening, type HelpState, type HelpTierKey } from './help';
 import { turnBy } from './grid';
 import type { Cell, Puzzle, Turns } from './types';
-import type { Aid } from './wire';
+import { COUNTDOWN_MS, type Aid } from './wire';
 
+export { COUNTDOWN_MS };
 export const MIN_WORD_LENGTH = 4;
 /** Words longer than this are the puzzle, and are never given away. */
 export const MAX_REVEAL_LENGTH = 6;
-/**
- * How long a match holds its board back when it starts and when a pause lifts,
- * so both players are looking at the screen before either can play (PLAY-22).
- */
-export const COUNTDOWN_MS = 5000;
 export const COUNTDOWN_SECONDS = COUNTDOWN_MS / 1000;
 
 /**
@@ -78,6 +74,19 @@ export interface GameState {
   readonly feedback: Feedback | null;
 }
 
+/**
+ * The count a match's clock starts behind, dated by the relay rather than by
+ * this page loading (PLAY-30): a player who reloads or rejoins joins the count
+ * where it has got to, and one who comes back after it has run out goes
+ * straight to the board.
+ */
+export interface CountIn {
+  /** When the latest count began, by this device's clock. */
+  readonly since: number;
+  /** The play the match had banked when it did, which is what the clock resumes from. */
+  readonly playedMs: number;
+}
+
 export type GameAction =
   | {
       readonly type: 'submit';
@@ -114,6 +123,12 @@ export type GameAction =
       readonly running: boolean;
       readonly countdown: boolean;
       readonly now: number;
+      /**
+       * The relay's dating of that count, when it has one (PLAY-30). Without it
+       * the count begins now, which is right for a player who has just heard
+       * the room fill and for a relay too old to say.
+       */
+      readonly dated?: CountIn | null;
     }
   /**
    * The relay's word on a pause, which is the only thing that starts or ends
@@ -295,6 +310,21 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (state.status !== 'playing') return state;
       if (action.running) {
         if (state.runningSince !== null) return state;
+        /* A count the relay dated is joined where it has got to, and the
+           clock is the match's rather than this page's: it starts where the
+           count runs out from the play the relay banked, whatever this device
+           had saved. That is what makes a reload neither a way round the count
+           nor a way to move the clock (PLAY-30). Never from a moment this
+           device has not reached, which would be a count longer than five. */
+        if (action.countdown && action.dated) {
+          const start = Math.min(action.dated.since, action.now) + COUNTDOWN_MS;
+          return {
+            ...state,
+            elapsed: Math.floor(action.dated.playedMs / 1000),
+            runningSince: start,
+            countdownUntil: start > action.now ? start : null,
+          };
+        }
         /* A match's board arrives behind a countdown, and the clock starts
            when that runs out rather than when the board is dealt (PLAY-22). */
         const until = action.countdown ? action.now + COUNTDOWN_MS : null;

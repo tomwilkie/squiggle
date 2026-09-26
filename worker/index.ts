@@ -13,6 +13,7 @@
  * word list it does not have to carry.
  */
 import {
+  COUNTDOWN_MS,
   MAX_EVENTS,
   MAX_MESSAGE_BYTES,
   MAX_PLAYERS,
@@ -22,6 +23,7 @@ import {
   isPlayerId,
   turnOrientation,
   type Concession,
+  type MatchClock,
   type MatchEvent,
   type Orientation,
   type Pause,
@@ -43,6 +45,7 @@ const PAUSE_KEY = 'pause';
 const CONCEDED_KEY = 'conceded';
 const REMATCH_KEY = 'rematch';
 const TURNS_KEY = 'turns';
+const CLOCK_KEY = 'clock';
 
 /**
  * A pause as the room holds it: who, and when it started by the relay's own
@@ -69,6 +72,23 @@ interface Conceded {
   readonly at: number;
 }
 
+/**
+ * How far the match has got, as the room holds it: when it started and when
+ * the latest pause lifted, by the relay's own clock, and the play banked
+ * before that (PLAY-30). Room state like a pause, for the same reason: it is
+ * what a player joining mid-match needs to know now, not a record of anything.
+ *
+ * The relay knows the count a match opens behind is five seconds (PLAY-22) and
+ * nothing else about it. Each screen still runs its own; this is only what
+ * lets a screen that was not there join one where it has got to.
+ */
+interface Started {
+  readonly at: number;
+  readonly resumedAt: number | null;
+  /** Play banked before `resumedAt`: each count's end to the pause after it. */
+  readonly played: number;
+}
+
 const eventKey = (seq: number) => `${EVENT_PREFIX}${String(seq).padStart(8, '0')}`;
 
 export class Room implements DurableObject {
@@ -80,6 +100,8 @@ export class Room implements DurableObject {
   private rematch: string | null = null;
   /** Which way up the board is, for both players (PLAY-28). */
   private turns: Orientation = 0;
+  /** Null until the room fills, which is when the match starts (PLAY-30). */
+  private started: Started | null = null;
   private seq = 0;
 
   constructor(
@@ -100,6 +122,7 @@ export class Room implements DurableObject {
       this.rematch = (await ctx.storage.get<string>(REMATCH_KEY)) ?? null;
       // A room that dozed off turned wakes up turned (PLAY-28).
       this.turns = (await ctx.storage.get<Orientation>(TURNS_KEY)) ?? 0;
+      this.started = (await ctx.storage.get<Started>(CLOCK_KEY)) ?? null;
       this.seq = this.log.at(-1)?.seq ?? 0;
     });
   }
@@ -125,6 +148,17 @@ export class Room implements DurableObject {
     return { by: this.conceded.by, forMs: Math.max(0, now - this.conceded.at) };
   }
 
+  /** The match clock as it goes on the wire: how long ago, never when (PLAY-30). */
+  private clock(now = Date.now()): MatchClock | null {
+    if (!this.started) return null;
+    const { at, resumedAt, played } = this.started;
+    return {
+      startedAgoMs: Math.max(0, now - at),
+      resumedAgoMs: resumedAt === null ? null : Math.max(0, now - resumedAt),
+      playedMs: played,
+    };
+  }
+
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('this endpoint speaks WebSocket', { status: 426 });
@@ -142,6 +176,12 @@ export class Room implements DurableObject {
       }
       this.players = [...this.players, player];
       await this.ctx.storage.put(PLAYERS_KEY, this.players);
+      // The room filling is the match starting, and both screens count in
+      // from here: the one arriving, and the one told it has (PLAY-30).
+      if (this.players.length === MAX_PLAYERS && !this.started) {
+        this.started = { at: Date.now(), resumedAt: null, played: 0 };
+        await this.ctx.storage.put(CLOCK_KEY, this.started);
+      }
     }
 
     const since = Number(url.searchParams.get('since') ?? '0');
@@ -174,6 +214,9 @@ export class Room implements DurableObject {
       // And whichever way up the board is, so a player who rejoins sees the
       // letters where the other player is looking at them (PLAY-28).
       turns: this.turns,
+      // And one who drops mid-match joins the count where it has got to, or
+      // goes straight to the board once it is over (PLAY-30).
+      clock: this.clock(),
     });
     this.broadcast({ type: 'players', players: this.players }, server);
 
@@ -305,6 +348,19 @@ export class Room implements DurableObject {
       return;
     }
 
+    // The play between the last count running out and this pause is banked
+    // now, as the next count begins, so a rejoining player's clock picks up
+    // from where it stopped (PLAY-30).
+    if (this.started) {
+      const { at, resumedAt, played } = this.started;
+      const ranOut = (resumedAt ?? at) + COUNTDOWN_MS;
+      this.started = {
+        at,
+        resumedAt: now,
+        played: played + Math.max(0, this.paused.at - ranOut),
+      };
+      await this.ctx.storage.put(CLOCK_KEY, this.started);
+    }
     this.paused = null;
     await this.ctx.storage.delete(PAUSE_KEY);
     this.broadcast({ type: 'pause', pause: null });

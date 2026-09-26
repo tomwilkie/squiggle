@@ -110,6 +110,17 @@ shows the count with no letters and no word list in the page and no typing reach
 and that lifting a pause counts the board back in on both screens with the clock picking up
 where it stopped.
 
+A count the relay dated (PLAY-30) is the same arithmetic again, and unit tested over the reducer:
+that a count begun before the page loaded shows only what is left of it, that one which has run
+out puts the board straight up with the whole match on the clock, that the play the relay banked
+before a pause is where the clock resumes and beats what the device had saved, that a rejoin
+during a pause reads what the pause froze, that a date the device has not reached counts no more
+than five, and that a running clock is left alone. `isMatchClock` is tested for what it refuses. A
+browser spec reloads a player two seconds into the count and again a few seconds after it, in
+real time rather than under `page.clock` — the relay dates the count on its own clock, and a page
+whose clock had been jumped would be counting from a different match — and checks the board
+comes back when the other player's did, with no count in front of it and the same clock.
+
 The relay suite (`npm run test:worker`) runs against a real Worker under `wrangler dev`, two
 WebSocket clients at a time, because the property the whole design rests on — that one of two
 simultaneous claims wins and the other is told who beat them — cannot be asserted about a pure
@@ -126,6 +137,12 @@ board to move to, two rematches inside a round trip settling on one code and nev
 second, a player who dropped before it being sent after the others by their `welcome`, one
 refused while the room is paused, and a code that is not a grid code dropped. Each was run
 against a relay broken in the matching way to confirm it fails.
+
+The match clock a `welcome` carries (PLAY-30) is tested there too: none until the room fills, the
+start dated from the second player's arrival and moving on with the relay's clock, the latest
+resume dated with nothing banked for a pause that cut the count short, and the play between a
+count running out and the next pause banked when that pause lifts. Each was run against the
+relay before it learnt to send the clock, and fails there.
 
 That suite needs a state directory of its own, and finding out why cost an hour: a Durable
 Object keeps its storage on disk between runs, so the first run passed and every run after it

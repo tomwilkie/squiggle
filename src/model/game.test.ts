@@ -774,6 +774,77 @@ describe('the countdown a match opens behind (PLAY-22)', () => {
   });
 });
 
+/* A player who reloads or revisits the link joins a count that is already
+   running, or already over: the relay dates it, and the board comes up when it
+   comes up for the other player rather than five seconds later (PLAY-30). */
+describe('a count the relay dated (PLAY-30)', () => {
+  const held = () => clock(createGame(puzzle, T0), false, T0);
+  const dated = (state: GameState, now: number, since: number, playedMs = 0) =>
+    gameReducer(state, {
+      type: 'clock',
+      running: true,
+      countdown: true,
+      now,
+      dated: { since, playedMs },
+    });
+
+  it('shows only what is left of a count that began before the page did', () => {
+    const started = dated(held(), T0 + 3_000, T0);
+    expect(started.countdownUntil).toBe(T0 + COUNTDOWN_MS);
+    expect(countdownLeft(started, T0 + 3_000)).toBe(2);
+    expect(countdownLeft(started, T0 + COUNTDOWN_MS)).toBe(0);
+    // The seconds before the page loaded were nobody's, the same as the rest.
+    expect(elapsedSeconds(started, T0 + 3_000)).toBe(0);
+    expect(elapsedSeconds(started, T0 + COUNTDOWN_MS + 10_000)).toBe(10);
+  });
+
+  it('goes straight to the board when the count ran out while the player was away', () => {
+    const started = dated(held(), T0 + 65_000, T0);
+    expect(started.countdownUntil).toBeNull();
+    expect(countdownLeft(started, T0 + 65_000)).toBe(0);
+    // The clock reads the whole match, not the time since the page loaded.
+    expect(elapsedSeconds(started, T0 + 65_000)).toBe(60);
+  });
+
+  it('takes the play banked before the latest pause from the relay', () => {
+    /* Ninety seconds banked before a pause, lifted at T0: the count ran out at
+       T0 + 5s and the player came back ten seconds after that. */
+    const started = dated(held(), T0 + 15_000, T0, 90_400);
+    expect(countdownLeft(started, T0 + 15_000)).toBe(0);
+    expect(elapsedSeconds(started, T0 + 15_000)).toBe(100);
+  });
+
+  it('believes the relay over what this device saved, so a reload cannot move the clock', () => {
+    const saved = restoreGame(
+      puzzle,
+      { ...toSnapshot(createGame(puzzle, T0), T0), elapsed: 3 },
+      T0,
+    );
+    const started = dated(clock(saved, false, T0 + 30_000), T0 + 30_000, T0);
+    expect(elapsedSeconds(started, T0 + 30_000)).toBe(25);
+  });
+
+  it('comes back paused at the reading the pause froze', () => {
+    // The pause began at T0 + 20s, fifteen seconds of play after the count.
+    const started = dated(held(), T0 + 60_000, T0);
+    const paused = pause(started, T0 + 20_000);
+    expect(countdownLeft(paused, T0 + 60_000)).toBe(0);
+    expect(elapsedSeconds(paused, T0 + 60_000)).toBe(15);
+  });
+
+  it('never counts from a moment this device has not reached', () => {
+    // A relay date in the future is a clock gone wrong: it counts five, no more.
+    const started = dated(held(), T0, T0 + 600_000);
+    expect(countdownLeft(started, T0)).toBe(COUNTDOWN_SECONDS);
+  });
+
+  it('leaves a clock that is already running where it is', () => {
+    // A socket that reconnects is welcomed again; the game it is playing is not restarted.
+    const running = clock(held(), true, T0, true);
+    expect(dated(running, T0 + 60_000, T0 + 50_000)).toBe(running);
+  });
+});
+
 describe('stepping back a turn (ARCH-3)', () => {
   const [first, second, third] = puzzle.required;
 

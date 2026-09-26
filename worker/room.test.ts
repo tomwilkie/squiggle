@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join as joinPath } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { unstable_dev, type Unstable_DevWorker } from 'wrangler';
-import { UNAIDED } from '../src/model/wire';
-import type { Concession, MatchEvent, Pause, ServerMessage } from '../src/model/wire';
+import { COUNTDOWN_MS, UNAIDED } from '../src/model/wire';
+import type { Concession, MatchClock, MatchEvent, Pause, ServerMessage } from '../src/model/wire';
 
 /* Two minutes is the grace a pause really gets before either player may lift
    it (PLAY-19); a suite cannot wait that out, so the relay takes it from the
@@ -180,6 +180,7 @@ describe('joining a room', () => {
       conceded: null,
       rematch: null,
       turns: 0,
+      clock: null,
     });
 
     const beth = await join(room, 'beth');
@@ -735,4 +736,76 @@ describe('turning the board (PLAY-28)', () => {
     expect(turnsIn(tom.inbox)).toBe(1);
     expect(turnsIn(beth.inbox)).toBe(1);
   });
+});
+
+/** The clock a welcome carries, which is what a rejoining player counts from (PLAY-30). */
+const clockIn = (inbox: readonly ServerMessage[]): MatchClock | null | undefined => {
+  const welcome = inbox.find((message) => message.type === 'welcome');
+  return welcome?.type === 'welcome' ? welcome.clock : undefined;
+};
+
+/* A player who reloads, or opens the link again, is told how long ago the
+   match began and how long ago the latest pause lifted, so their screen joins
+   the count where it has got to rather than starting a fresh one (PLAY-30).
+   Durations, like a pause: the relay's clock is nobody else's. */
+describe('the clock a rejoining player counts from (PLAY-30)', () => {
+  it('has nothing to say until the room fills', async () => {
+    const { tom } = await joinOne();
+    await tom.settle(1);
+    expect(clockIn(tom.inbox)).toBeNull();
+  });
+
+  it('dates the match from the moment the second player arrived', async () => {
+    const { room, beth } = await joinBoth();
+    expect(clockIn(beth.inbox)).toEqual({
+      startedAgoMs: expect.any(Number) as number,
+      resumedAgoMs: null,
+      playedMs: 0,
+    });
+    expect(clockIn(beth.inbox)?.startedAgoMs).toBeLessThan(1000);
+
+    await wait(300);
+    const again = await join(room, 'tom');
+    await again.settle(1);
+    // How long ago, on the relay's own clock, and it has moved on.
+    expect(clockIn(again.inbox)?.startedAgoMs).toBeGreaterThanOrEqual(300);
+    expect(clockIn(again.inbox)?.resumedAgoMs).toBeNull();
+  });
+
+  it('dates the latest resume, and banks nothing a pause inside the count cut short', async () => {
+    const { room, tom, beth } = await joinBoth();
+    tom.say('pause');
+    await beth.settle(2);
+
+    // While the pause is on, the resume it will be counted from has not happened.
+    const paused = await join(room, 'beth');
+    await paused.settle(1);
+    expect(clockIn(paused.inbox)).toMatchObject({ resumedAgoMs: null, playedMs: 0 });
+
+    tom.say('resume');
+    await paused.settle(2);
+    await wait(200);
+    const again = await join(room, 'beth');
+    await again.settle(1);
+    const clock = clockIn(again.inbox);
+    expect(clock?.resumedAgoMs).toBeGreaterThanOrEqual(200);
+    expect(clock?.resumedAgoMs).toBeLessThan(clock?.startedAgoMs ?? 0);
+    // Paused before the count ran out: no play had been had to bank.
+    expect(clock?.playedMs).toBe(0);
+  });
+
+  it('banks the play between a count running out and the next pause', async () => {
+    const { room, tom, beth } = await joinBoth();
+    await wait(COUNTDOWN_MS + 400);
+    tom.say('pause');
+    await beth.settle(2);
+    tom.say('resume');
+    await beth.settle(3);
+
+    const again = await join(room, 'beth');
+    await again.settle(1);
+    const played = clockIn(again.inbox)?.playedMs ?? 0;
+    expect(played).toBeGreaterThanOrEqual(400);
+    expect(played).toBeLessThan(2000);
+  }, 20_000);
 });

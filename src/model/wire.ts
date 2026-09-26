@@ -93,6 +93,29 @@ export type Orientation = 0 | 1 | 2 | 3;
 /** A quarter turn, one way or the other: what one press of ↻ asks for (PLAY-28). */
 export type TurnDirection = 1 | -1;
 
+/**
+ * How far a match has got, as the relay tells it to a player joining it (PLAY-30).
+ *
+ * A match counts itself in when the room fills and again whenever a pause
+ * lifts (PLAY-22), and a player who reloads, or opens the link again, has to
+ * join that count where it has got to rather than start one of their own. So
+ * the welcome says when the latest count began, and like a `Pause` it says so
+ * in *durations*: each side counts back from its own clock, and the two
+ * players' clocks never have to agree.
+ */
+export interface MatchClock {
+  /** How long ago the room filled, which is when the match's own count began. */
+  readonly startedAgoMs: number;
+  /** How long ago the latest pause lifted, or null if none has. */
+  readonly resumedAgoMs: number | null;
+  /**
+   * How much play the match had banked when the latest count began: the time
+   * between each count running out and the pause that followed it. Pauses and
+   * counts are nobody's, so neither is in it.
+   */
+  readonly playedMs: number;
+}
+
 export type ClientMessage =
   | { readonly type: 'claim'; readonly claim: Claim }
   | { readonly type: 'pause' }
@@ -125,6 +148,11 @@ export type ServerMessage =
        * client knows to turn its board on its own (ARCH-5).
        */
       readonly turns?: Orientation;
+      /**
+       * So a player who drops mid-match joins the count where it has got to,
+       * or skips it once it is over (PLAY-30). Null until the room fills.
+       */
+      readonly clock: MatchClock | null;
     }
   | { readonly type: 'events'; readonly events: readonly MatchEvent[] }
   | { readonly type: 'players'; readonly players: readonly PlayerId[] }
@@ -162,6 +190,14 @@ export const ROOM_FULL = 4001;
  * so both screens light the button at the same moment.
  */
 export const PAUSE_GRACE_MS = 120_000;
+
+/**
+ * How long a match holds its board back when it starts and when a pause lifts,
+ * so both players are looking at the screen before either can play (PLAY-22).
+ * It lives here because the relay needs it too: the play it banks for a
+ * rejoining player starts where a count runs out (PLAY-30).
+ */
+export const COUNTDOWN_MS = 5000;
 
 const KINDS: readonly string[] = ['listed', 'bonus'];
 const ASKED: readonly string[] = ['none', 'hinted', 'given'];
@@ -232,6 +268,28 @@ export function isClientMessage(value: unknown): value is ClientMessage {
   if (message.type === 'rematch') return isGridCode(message.code);
   if (message.type === 'turn') return message.direction === 1 || message.direction === -1;
   return message.type === 'claim' && isClaim(message.claim);
+}
+
+/** A duration off the relay's clock: never negative, never not a number. */
+function isAge(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+/**
+ * A match clock as the relay sent it (PLAY-30). Nothing in it can be older than
+ * the match itself: a resume or a bank of play from before the room filled is
+ * a relay gone wrong, and a count dated from it would be too.
+ */
+export function isMatchClock(value: unknown): value is MatchClock {
+  if (typeof value !== 'object' || value === null) return false;
+  const clock = value as Record<string, unknown>;
+  const { startedAgoMs, resumedAgoMs, playedMs } = clock;
+  return (
+    isAge(startedAgoMs) &&
+    (resumedAgoMs === null || (isAge(resumedAgoMs) && resumedAgoMs <= startedAgoMs)) &&
+    isAge(playedMs) &&
+    playedMs <= startedAgoMs
+  );
 }
 
 /** The room a grid code and a room code name. */

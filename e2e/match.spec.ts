@@ -842,3 +842,40 @@ test('a solo board never asks to notify', async ({ page }) => {
   await board.expectFound(1, puzzle.required.length);
   expect((await noticeLog(board)).asked).toBe(0);
 });
+
+/* A reload, or the link opened again, joins the count where the relay says it
+   has got to rather than starting one of its own (PLAY-30). Real time rather
+   than `page.clock`: the relay dates the count on its own clock, and a page
+   whose clock had been jumped would be counting from a different match. */
+test('joins a count where it has got to, and skips one that is over', async ({ browser }) => {
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const beth = bethBoard.page;
+
+  const url = await startMatch(tomBoard);
+  const puzzle = GamePage.puzzleForHash(url);
+  await beth.goto(`/${url}`);
+  await expect(beth.locator('#countdown')).toBeVisible();
+
+  // Two seconds into the count, Beth reloads: she joins what is left of it.
+  await beth.waitForTimeout(2000);
+  const reloaded = Date.now();
+  await beth.reload();
+  await bethBoard.ready();
+  expect(Date.now() - reloaded).toBeLessThan(4500);
+  await tomBoard.ready();
+
+  // A few seconds of play, and then she comes back to the board, not a count.
+  await tomBoard.type(puzzle.required[0]);
+  await expect(beth.locator('[data-slot="found"][data-owner="theirs"]')).toHaveText([
+    puzzle.required[0],
+  ]);
+  await beth.waitForTimeout(4000);
+  await beth.reload();
+  await expect(beth.locator('[data-cell]').first()).toBeVisible({ timeout: 3000 });
+  await expect(beth.locator('#countdown')).toHaveCount(0);
+
+  // On the match's clock rather than her own: the seconds she was away count.
+  const [hers, his] = [await bethBoard.clock(), await tomBoard.clock()];
+  expect(hers).toBeGreaterThanOrEqual(3);
+  expect(Math.abs(hers - his)).toBeLessThanOrEqual(1);
+});
