@@ -133,7 +133,15 @@ export function Board({
       style={{ ['--board-max' as string]: layout.max }}
       onPointerDown={onPointerDown}
     >
-      <div className={`${styles.stage} ${spin ? SPIN_CLASSES[spin] : ''}`}>
+      {/* Which way up the tiles are laid, and which way the board is on its
+          way round, as attributes: in a match the turn arrives from the other
+          player's press, and a test has to see it land and see it play
+          (PLAY-28). */}
+      <div
+        className={`${styles.stage} ${spin ? SPIN_CLASSES[spin] : ''}`}
+        data-turns={shown}
+        data-spin={spin ?? undefined}
+      >
         <div
           ref={boardRef}
           className={styles.board}

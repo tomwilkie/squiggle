@@ -12,11 +12,14 @@
 import {
   MAX_PLAYER_ID,
   isGridCode,
+  isOrientation,
   type Claim,
   type Concession,
   type MatchEvent,
+  type Orientation,
   type Pause,
   type PlayerId,
+  type TurnDirection,
 } from '../model/wire';
 
 export type MatchStatus =
@@ -82,6 +85,14 @@ export interface MatchSnapshot {
    * each moves itself onto it.
    */
   readonly rematch: string | null;
+
+  /**
+   * Which way up the relay says the board is, for both players (PLAY-28). Null
+   * until a `welcome` says so, and for good from a relay built before the
+   * board was shared, which is how the screen knows to turn on its own
+   * (ARCH-5).
+   */
+  readonly turns: Orientation | null;
 }
 
 const EMPTY: MatchSnapshot = {
@@ -92,6 +103,7 @@ const EMPTY: MatchSnapshot = {
   pause: null,
   conceded: null,
   rematch: null,
+  turns: null,
 };
 
 /** Backing off rather than hammering a relay that is down. */
@@ -165,6 +177,15 @@ export class MatchSocket {
    */
   rematch(code: string): void {
     this.socket?.send(JSON.stringify({ type: 'rematch', code }));
+  }
+
+  /**
+   * A quarter turn, asked for and not assumed (PLAY-28): the board turns on
+   * both screens when the relay says which way up it now is, this one
+   * included, so the two of them never disagree about it.
+   */
+  turn(direction: TurnDirection): void {
+    this.socket?.send(JSON.stringify({ type: 'turn', direction }));
   }
 
   close(): void {
@@ -251,6 +272,10 @@ export class MatchSocket {
       // is sent after the other player rather than left on a board nobody
       // else is on (PLAY-27).
       const rematch = welcome ? code(body.rematch) : this.snapshot.rematch;
+      // And the way up the board is, so a player who dropped comes back
+      // looking at it the way the other one is (PLAY-28). A welcome without
+      // one is from a relay that does not share it.
+      const turns = welcome ? orientation(body.turns) : this.snapshot.turns;
       this.update({
         status: 'live',
         players,
@@ -259,6 +284,7 @@ export class MatchSocket {
         pause,
         conceded,
         rematch,
+        turns,
       });
       return;
     }
@@ -276,6 +302,10 @@ export class MatchSocket {
     }
     if (body.type === 'rematch') {
       this.update({ rematch: code(body.code) });
+      return;
+    }
+    if (body.type === 'turn' && isOrientation(body.turns)) {
+      this.update({ turns: body.turns });
     }
   }
 
@@ -287,6 +317,7 @@ export class MatchSocket {
       next.events === this.snapshot.events &&
       next.history === this.snapshot.history &&
       next.rematch === this.snapshot.rematch &&
+      next.turns === this.snapshot.turns &&
       samePause(next.pause, this.snapshot.pause) &&
       sameConcession(next.conceded, this.snapshot.conceded)
     ) {
@@ -300,6 +331,11 @@ export class MatchSocket {
 /** A grid code as the relay sent it, or null for anything that is not one. */
 function code(value: unknown): string | null {
   return isGridCode(value) ? value : null;
+}
+
+/** An orientation as the relay sent it, or null where it sent none (PLAY-28). */
+function orientation(value: unknown): Orientation | null {
+  return isOrientation(value) ? value : null;
 }
 
 /** A relay pause in local terms, or null for one that is not on. */

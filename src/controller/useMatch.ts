@@ -7,7 +7,14 @@
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { matchOpen } from '../model/match';
-import { roomPath, type Claim, type MatchEvent, type PlayerId } from '../model/wire';
+import {
+  roomPath,
+  type Claim,
+  type MatchEvent,
+  type Orientation,
+  type PlayerId,
+  type TurnDirection,
+} from '../model/wire';
 import {
   MatchSocket,
   type ConcessionSnapshot,
@@ -37,6 +44,12 @@ export interface MatchController {
   readonly conceded: ConcessionSnapshot | null;
   /** The board the relay says this room has agreed to play next (PLAY-27). */
   readonly rematch: string | null;
+  /**
+   * Which way up the relay says the board is for both players, or null where
+   * the board is this screen's own: no match, or a relay that does not share
+   * it (PLAY-28, ARCH-5).
+   */
+  readonly turns: Orientation | null;
   claim: (claim: Claim) => void;
   /**
    * Both go to the relay and wait: it decides, and the board hides or comes
@@ -52,6 +65,8 @@ export interface MatchController {
    * two (PLAY-27).
    */
   askForRematch: (code: string) => void;
+  /** Asks the relay for a quarter turn of the board both players see (PLAY-28). */
+  askToTurn: (direction: TurnDirection) => void;
 }
 
 const IDLE: MatchSnapshot = {
@@ -62,6 +77,7 @@ const IDLE: MatchSnapshot = {
   pause: null,
   conceded: null,
   rematch: null,
+  turns: null,
 };
 
 /**
@@ -118,11 +134,13 @@ export function useMatch(code: string, room: string | null): MatchController {
       pause: snapshot.pause,
       conceded: snapshot.conceded,
       rematch: snapshot.rematch,
+      turns: snapshot.turns,
       claim: (claim: Claim) => socket?.claim(claim),
       askToPause: () => socket?.pause(),
       askToResume: () => socket?.resume(),
       concede: () => socket?.concede(),
       askForRematch: (code: string) => socket?.rematch(code),
+      askToTurn: (direction: TurnDirection) => socket?.turn(direction),
     }),
     [socket, snapshot, me],
   );

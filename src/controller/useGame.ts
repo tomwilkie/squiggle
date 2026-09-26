@@ -29,7 +29,7 @@ import { aidNow } from '../model/scoring';
 import type { MatchController } from './useMatch';
 import { HELP_TIERS } from '../model/help';
 import { generate } from '../model/generator';
-import type { Cell, Difficulty, DifficultyId } from '../model/types';
+import type { Cell, Difficulty, DifficultyId, Turns } from '../model/types';
 import { lastDifficulty, lastGrid, loadGrid, saveGrid } from './storage';
 
 /**
@@ -82,6 +82,11 @@ export interface GameController {
   submit: (word: string, cells: readonly Cell[]) => void;
   /** Picks a word to give away and returns it, so the view can trace it out. */
   reveal: () => string | null;
+  /**
+   * Which way up the board is on this screen. In a match that is the relay's
+   * word, the same for both players (PLAY-28); otherwise it is this game's own.
+   */
+  readonly turns: Turns;
   turn: (direction: 1 | -1) => void;
   /** Ends this board, and in a match concedes it to the other player (PLAY-26). */
   giveUp: () => void;
@@ -353,9 +358,22 @@ export function useGame(
     return word;
   }, [state, match]);
 
-  const turn = useCallback((direction: 1 | -1) => {
-    dispatch({ type: 'turn', direction });
-  }, []);
+  /* In a match the board is one board, turned for both players by whichever
+     of them presses: the turn goes to the relay, and the board turns on both
+     screens when it answers, the way a pause lands (PLAY-28). A relay that
+     has never said which way up the board is does not share it, so the turn
+     stays on this screen as it always did (ARCH-5). */
+  const shared = match.active ? match.turns : null;
+  const turn = useCallback(
+    (direction: 1 | -1) => {
+      if (shared !== null) {
+        match.askToTurn(direction);
+        return;
+      }
+      dispatch({ type: 'turn', direction });
+    },
+    [match, shared],
+  );
   const giveUp = useCallback(() => {
     /* In a match, giving up concedes it: the relay is told, and that is what
        ends the other player's board and hands them the win (PLAY-26). This board
@@ -380,6 +398,7 @@ export function useGame(
     playRef: changeGrid,
     submit,
     reveal,
+    turns: shared ?? state?.turns ?? 0,
     turn,
     giveUp,
     /* Never in a match: see the field on GameController for why (ARCH-3). */
