@@ -9,9 +9,9 @@ not obvious from the code. Read the one your change belongs to before changing b
 follow the requirement tags back to what was actually asked for.
 
 How the prose itself reads — voice, headings, the word list, and where this repo departs
-from Google's style guide — is the `docs-style` skill in
-[`.claude/skills/docs-style/`](.claude/skills/docs-style/SKILL.md). This file says what goes
-where; that one says how the sentences read.
+from Google's style guide — is the `docs-style` plugin from
+[`tomwilkie/skills`](https://github.com/tomwilkie/skills), which `.claude/settings.json` enables
+for this repo. This file says what goes where; that one says how the sentences read.
 
 ## Keep the design record up to date
 

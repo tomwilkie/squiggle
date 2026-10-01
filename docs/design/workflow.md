@@ -421,7 +421,7 @@ Dependabot never mentions `@claude`.
 ## House style (WF-6)
 
 The documents have a voice, and it lived only in the documents until this skill. It is written down in
-the `docs-style` skill (`.claude/skills/docs-style/SKILL.md`), where an agent picks it up without
+the `docs-style` skill, where an agent picks it up without
 being told and a person can argue with it in review.
 
 It is [Google's developer documentation style guide](https://developers.google.com/style)
@@ -457,6 +457,12 @@ ruleset that encodes the guide rule by rule with a link back to each source page
 `developers.google.com` is blocked by the egress proxy of the environment these agents run in and
 the primary source could not be read. The skill says so where a reader sees it. Check it
 against the guide if you can reach it, and correct what is wrong.
+
+The skill was moved out to [`tomwilkie/skills`](https://github.com/tomwilkie/skills), a plugin
+marketplace, so that other projects can share it, and `.claude/settings.json` enables it here.
+Nothing in it was specific to this game except its examples and its links to this file and
+CLAUDE.md, which became generic in the move. A correction to the style now lands as a pull
+request there, not here.
 
 ## Not built
 
