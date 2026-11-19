@@ -147,8 +147,11 @@ pushed branch nobody has been shown is an unfinished change.
   function-form replacements and asserts no leftover references survive.
 - **TypeScript is pinned to `~6.0.3`** because typescript-eslint's peer range stops earlier
   than 6.1.
-- **Playwright is pinned to 1.56.1** to match the Chromium in the dev environment; browsers are
-  at `/opt/pw-browsers`, so never run `playwright install` here.
+- **Playwright and the CI runner image move together.** `ci.yml` pins `ubuntu-26.04` rather
+  than `ubuntu-latest`, because the alias moving to 26.04 broke a Playwright release that had
+  no dependency list for it. `@playwright/test` is 1.65.1, the first release that supports that
+  image; the dev environment's browsers are at `/opt/pw-browsers` and must match it, so never
+  run `playwright install` there.
 - **The e2e web server must bind explicitly.** `vite preview` with no `--host` binds whatever
   `localhost` resolves to first, which on an IPv6-first CI image is `::1` alone, while Playwright
   polls `127.0.0.1` — a silent 180-second timeout with no test ever running. The webServer command

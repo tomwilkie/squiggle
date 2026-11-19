@@ -372,18 +372,28 @@ The runtime is the LTS, not the newest release, and that is a rule rather than a
 preference. Dependabot proposed `@types/node` 26 and the matching move to Node 26 got as far
 as CI, where `npx playwright install --with-deps chromium` hung twice in the same place: the
 173.9MB Chromium zip downloaded in a second, and then nothing at all until the job was
-cancelled eight minutes later. Playwright is pinned at 1.56.1 to match the dev environment's
-Chromium, and its installer does not survive Node 26. Node 24 runs the same suite end to end,
-so the runtime tracks LTS and `@types/node` tracks the runtime.
+cancelled eight minutes later. Playwright was 1.56.1 at the time, and its installer did not
+survive Node 26. Node 24 runs the same suite end to end, so the runtime tracks LTS and
+`@types/node` tracks the runtime.
 
 `@vitest/coverage-v8` is the other version that is not free to move on its own: it is
 released with `vitest` and its peer range is that exact major, so the two go up together or
 neither does — which is what Dependabot's grouped dev-dependency pull request is for.
 
-Two dependencies are held back deliberately, and the config says so where someone changing it
-looks: TypeScript stays earlier than 6.1 while typescript-eslint's peer range does, and
-`@playwright/test` matches the Chromium in the dev environment, so moving it means installing
-a browser to match rather than editing a number.
+One dependency is held back deliberately, and the config says so where someone changing it
+looks: TypeScript stays earlier than 6.1 while typescript-eslint's peer range does.
+
+`@playwright/test` used to be held back too, at 1.56.1, to match the Chromium pre-installed in
+the dev environment. That pin was reversed in November 2026, when GitHub moved `ubuntu-latest`
+from 24.04 to 26.04 and `npx playwright install --with-deps chromium` on `main` failed with
+"Playwright does not support chromium on ubuntu26.04-x64": 1.56.1 predates that image and has
+no dependency list for it, so a merge that did not touch Playwright turned CI red. Two things
+changed together. Every job in `ci.yml` names `ubuntu-26.04` rather than `ubuntu-latest`, so
+the image moves when somebody chooses rather than when the alias does; and `@playwright/test`
+is 1.65.1, the first release that lists that image. The browser still has to match the
+library, so a Playwright bump is still an install as well as a number — in CI the workflow
+does it, and in the dev environment the pre-installed Chromium is brought up to the build the
+new release asks for.
 
 ## Claude in an issue (WF-4)
 
