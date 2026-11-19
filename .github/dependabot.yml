@@ -38,12 +38,9 @@ updates:
           - minor
           - patch
     ignore:
-      # Both of these are pinned on purpose; see CLAUDE.md.
+      # Pinned on purpose; see CLAUDE.md.
       # TypeScript stays below 6.1 while typescript-eslint's peer range does.
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
           - version-update:semver-minor
-      # Playwright matches the Chromium in the dev environment, so a bump here
-      # is a browser to install rather than a number to change.
-      - dependency-name: '@playwright/test'
