@@ -40,7 +40,7 @@ jobs:
       # docs/design/workflow.md, which is why these version numbers move together.
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - run: npm ci
 

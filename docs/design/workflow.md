@@ -362,19 +362,21 @@ into one pull request each for runtime and dev dependencies; majors arrive one a
 since those are the ones worth reading. Each gets the full check suite and no preview.
 
 `@types/node` is a third case, and the opposite one: it is not held back, but its major is
-meaningless on its own, because it describes the Node that CI runs (24, `node-version` in
+meaningless on its own, because it describes the Node that CI runs (26, `node-version` in
 `.github/workflows/ci.yml`). A new major there is a prompt to move the runtime in the same
-pull request — which is how 24 arrived, the types and the three `node-version` lines together
-— rather than a bump to take by itself. Typing against a Node the workflow does not run would
+pull request — which is how 24 arrived and 26 after it, the types and every `node-version`
+line together — rather than a bump to take by itself. Typing against a Node the workflow does not run would
 let `scripts/` and the Vite config compile against APIs that are not there.
 
 The runtime is the LTS, not the newest release, and that is a rule rather than a
-preference. Dependabot proposed `@types/node` 26 and the matching move to Node 26 got as far
-as CI, where `npx playwright install --with-deps chromium` hung twice in the same place: the
-173.9MB Chromium zip downloaded in a second, and then nothing at all until the job was
-cancelled eight minutes later. Playwright was 1.56.1 at the time, and its installer did not
-survive Node 26. Node 24 runs the same suite end to end, so the runtime tracks LTS and
-`@types/node` tracks the runtime.
+preference. It is what kept the first proposal of `@types/node` 26 out, in September 2026: 26
+was not yet LTS, and the matching move to Node 26 got as far as CI, where
+`npx playwright install --with-deps chromium` hung twice in the same place: the 173.9MB
+Chromium zip downloaded in a second, and then nothing at all until the job was cancelled
+eight minutes later. Playwright was 1.56.1 at the time, and its installer did not survive
+Node 26, so the runtime stayed on 24 and the types with it. Node 26 became Active LTS on 28
+October 2026, with 24 moving to Maintenance the week before, and Playwright had moved to
+1.65.1 by then; the runtime followed in November 2026, and the same install ran clean.
 
 `@vitest/coverage-v8` is the other version that is not free to move on its own: it is
 released with `vitest` and its peer range is that exact major, so the two go up together or
@@ -414,7 +416,7 @@ command in _Before committing_ in [CLAUDE.md](../../CLAUDE.md) — `npm run lint
 `typecheck`, `test`, `build` — came back "requires approval" in a run with nobody there to approve
 it, so the change that was asked for was reasoned about but never run. `claude_args` adds
 `npm`, `npx`, `node` and `git` to that base. The runner also has to be prepared like any other:
-`actions/setup-node` and `npm ci` run before the action, on the same Node 24 as `check` in
+`actions/setup-node` and `npm ci` run before the action, on the same Node 26 as `check` in
 `ci.yml`, because there is no `node_modules` to lint against otherwise. Playwright's browser is
 deliberately _not_ pre-installed — `npx playwright install chromium` is one allowed command away
 on the runs that change behaviour, and a 174MB download is not worth paying on the ones that
