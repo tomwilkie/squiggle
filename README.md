@@ -177,8 +177,8 @@ Everything `package.json` offers:
 | `npm run lint` / `npm run format` | ESLint (type-aware) and Prettier                                |
 | `npm run typecheck`               | `tsc --build`, no emit                                          |
 
-`npm run test:e2e` needs browsers: `npx playwright install chromium`. The pinned Playwright
-version matches the Chromium available in the environment this was developed in.
+`npm run test:e2e` needs browsers: `npx playwright install chromium`. The Playwright version
+moves with the CI runner image, so a bump to it is a browser to install as well as a number.
 
 Node 26 is what CI runs — the LTS release, not the newest — and `@types/node` tracks it.
 
