@@ -114,7 +114,9 @@ starts. On a board you are playing alone the same item deals a fresh grid at the
 on, which is what the ticked row of **New game** does.
 
 A dropped connection is not a lost game: your phone locking, or a reload, comes back into the
-same match with the same words — and comes back paused, if that is how you left it. Playing on your own needs no network at all — a match is the
+same match with the same words and the same clock — and comes back paused, if that is how you left it.
+Coming back never costs you a count-in the other player is not having: you join theirs where it has
+got to, or go straight to the board if it is over. Playing on your own needs no network at all — a match is the
 one part that does.
 
 Turn the board with ↻ (or `]`); shift-click it, or press `[`, to turn it back the other way.

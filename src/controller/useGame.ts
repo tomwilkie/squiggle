@@ -164,8 +164,9 @@ export function useGame(
       const built = snapshot ? restoreGame(puzzle, snapshot, now) : createGame(puzzle, now);
       /* A grid built inside a match arrives with its clock stopped, and the
          clock effect below is what starts it: that is what puts a reload
-         behind the same countdown as everybody else rather than handing the
-         board straight back to whoever reloaded (PLAY-22). Read from a ref
+         behind the same countdown as everybody else — the one the relay dated,
+         where it has got to — rather than handing the board straight back to
+         whoever reloaded (PLAY-22, PLAY-30). Read from a ref
          because whether there is a match is not a reason to rebuild a grid. */
       dispatch({
         type: 'load',
@@ -228,7 +229,11 @@ export function useGame(
 
      A match's board then opens behind a countdown, and a solo one does not:
      there is nobody to be fair to, and a gate on every new grid would only be
-     in the way (PLAY-22). */
+     in the way (PLAY-22). The relay dates that count when it can, so a player
+     who reloads or rejoins joins it where it has got to rather than starting
+     a fresh one, and comes back to the match's clock rather than their own
+     (PLAY-30). */
+  const countIn = match.active ? match.countIn : null;
   useEffect(() => {
     if (!loaded) return;
     dispatch({
@@ -236,8 +241,9 @@ export function useGame(
       running: !match.waiting,
       countdown: match.active,
       now: Date.now(),
+      dated: countIn,
     });
-  }, [loaded, match.waiting, match.active]);
+  }, [loaded, match.waiting, match.active, countIn]);
 
   /* Confirmed finds arrive here and nowhere else while a match is on. The
      cells are kept from the submission so this player's own word still

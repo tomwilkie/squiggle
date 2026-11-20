@@ -40,6 +40,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-27 | A finished game can be played again from the share menu: a fresh board at the same difficulty, and in a match the same two players on it                        |
 | PLAY-28 | In a match, turning the board turns it for both players, so the two of them always see it the same way up                                                       |
 | PLAY-29 | A match notifies a player who is on another tab when it starts and when a pause lifts                                                                           |
+| PLAY-30 | A player who reloads or opens the link mid-match joins the count-in where it has got to, and skips it once it is over                                           |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -420,14 +421,29 @@ to be fair to, and a gate on every _New grid_ would be in the way of the one thi
 is for. So the countdown is armed where a match's clock is started — when the room fills, and
 when the relay says the pause is over — and a grid outside a match is never handed one.
 
-**It is local to each client, and deliberately not relayed.** Each screen counts on its own
-clock from the moment it hears the news, and nothing about it crosses the wire: `wire.ts`, the
-relay and the worker are untouched by this. What that costs is exactness — two screens can
-start and finish a network round trip apart, so one player sees the board perhaps 40 ms before
-the other. What it buys is that a countdown is a screen's own business, which keeps the
-protocol a log of finds and pauses rather than a clock synchroniser. On the evidence of what a
-round trip measures on a home connection, a countdown neither player can act on for five
-seconds is not where those milliseconds matter.
+**Each screen runs its own count, and the relay dates it (PLAY-30).** Each screen counts on its
+own clock from the moment it hears the news, so two screens can start and finish a network round
+trip apart — one player sees the board perhaps 40 ms before the other. On the evidence of what a
+round trip measures on a home connection, a countdown neither player can act on for five seconds
+is not where those milliseconds matter. What crosses the wire is only what a screen that was not
+there needs in order to join in: the relay's `welcome` says how long ago the room filled, how long
+ago the latest pause lifted, and how much play had been banked by then, so a player who reloads
+or opens the link again counts in from wherever the count has got to — or, once it is over, goes
+straight to the board.
+
+**This was local and deliberately not relayed, and that was reversed.** The count first shipped
+with nothing about it crossing the wire, on the grounds that a countdown was a screen's own
+business and the protocol should stay a log of finds and pauses rather than a clock
+synchroniser. What that cost turned out to be the rejoin, not the milliseconds: every reload, and
+every revisit of the link, put the player behind a fresh count of five while the other player was
+already playing (issue #98). The record called that the right way round, as the price of stopping
+a reload from skipping the count. But the count exists so that neither player sees the board
+before the other, and a fresh one on a rejoin does not serve that — it only holds back the player
+who has come back. So the relay dates the count, and in durations, the way a `Pause` carries
+`forMs`: each screen counts back from its own clock, and the two players' clocks still never have
+to agree. It is still not a clock synchroniser. It says when the latest count began, and each
+screen runs that count itself — see _The count, and how it travels_ in
+[architecture.md](architecture.md).
 
 **The board is not there to read, and neither is the word list.** This is the rule PLAY-19 and
 PLAY-20 are both built on, and the countdown is held to it: the `Countdown` panel is rendered
@@ -444,10 +460,16 @@ countdown they could not play in would rightly call that a bug.
 
 The edge cases and what each does:
 
-- **A reload mid-count** lands behind a fresh count of five, because a grid built inside a
-  match arrives with its clock stopped and the same path starts it. That is what stops a reload
-  being a way to skip the count — which also means rejoining a match in progress costs five
-  seconds, and that is the right way round.
+- **A reload mid-count** joins the count where it has got to, and a reload after it lands on the
+  board (PLAY-30). A grid built inside a match still arrives with its clock stopped and the same
+  path starts it, but from the moment the relay dates rather than the moment the page loaded. So
+  a reload shows the board when the other player's screen does: never sooner, which is what
+  stops it being a way round the count, and no longer five seconds later. The clock comes back
+  as the match's rather than this device's — the play the relay banked, plus the time since the
+  count ran out — so a reload cannot move it either way, and the seconds a player was away are
+  on it as they would have been had they stayed.
+- **Opening the link again**, on another device or in a browser that kept nothing, is the same
+  case as a reload and goes the same way: the relay's dates are all it needs.
 - **A pause pressed during a count** cancels it; the resume starts a new one. The pause panel is
   what is on the screen in the meantime, so a player is never looking at two of these at once.
 - **The other player dropping** changes nothing: the room keeps their seat, so the count runs

@@ -461,6 +461,57 @@ client that waited on it would have a dead button — and a preview build talks 
 reads a missing one as null, and a null turns the board locally, the way a solo game does. A page
 built before this reads the new field and message as nothing, and keeps turning its own board.
 
+### The count, and how it travels (PLAY-22, PLAY-30)
+
+What the count-in is for, and why a rejoin joins it rather than starting another, is _Counting a
+match in_ in [gameplay.md](gameplay.md). This is how a screen that was not there for the start of
+a count finds out where it has got to.
+
+**The `welcome` carries a `MatchClock`, and nothing else does.** It says three things, all of them
+durations: `startedAgoMs`, how long ago the room filled; `resumedAgoMs`, how long ago the latest
+pause lifted, or null if none has; and `playedMs`, how much play the match had banked when that
+latest count began. It is null until the room fills. The live messages carry none of it — a
+screen that hears the room fill or a pause lift is there for the start of the count, and counts
+from the moment it hears — so the field only ever reaches the screen that needs it: one that
+reloaded, reconnected or opened the link again.
+
+**Durations, for the reason a pause is sent as one.** The relay dates the match on its own clock
+and sends how long ago, and `matchSocket` counts back from its own `Date.now()` into a `CountIn`:
+when the latest count began on this device's clock, and the play banked before it. The two
+players' clocks never have to agree, and neither has to agree with the relay's. `isMatchClock` in
+`wire.ts` holds the shape to account on the way in — every figure a finite, non-negative number,
+and nothing in it older than the match itself — and a clock that fails it is treated as no clock
+at all.
+
+**The relay banks play at each resume, which is the one thing it has to know about a count.** It
+stores the start, the latest resume and the play banked under a key of its own beside the pause,
+rebuilt in the same `blockConcurrencyWhile` on every wake. The start is stamped when the room
+fills. When a pause lifts, the relay adds the stretch from the end of the previous count to the
+moment the pause began — nothing, if the pause cut the count short — and stamps the resume. That
+needs the length of a count, so `COUNTDOWN_MS` moved from `game.ts` into `wire.ts`, which the
+model re-exports; the relay knows that five seconds is how long a count lasts and nothing else
+about it. Banking at the resume rather than at the pause is what keeps a `welcome` sent during a
+pause right: the figure is still the play before the count that the pause interrupted, so the
+rejoining screen's reading freezes where the pause froze everybody else's rather than counting
+that stretch twice.
+
+**The reducer starts the clock from the relay's dates, not from the page loading.** The `clock`
+action takes an optional `dated` count. When a match's clock starts with one, `runningSince` is
+the moment that count runs out and `elapsed` is the play the relay banked, whatever this device
+had saved; `countdownUntil` is set only if that moment is still to come, so a count that has run
+out puts the board straight up. The start is never taken from a moment this device has not
+reached yet, which keeps a relay date that is wrong from putting more than five on the screen. A
+clock that is already running is left alone, which is what a reconnect needs: it is welcomed
+again, and the game it is playing is not restarted. Each screen floors its reading a stretch at
+a time and the relay banks milliseconds, so a rejoining screen can read up to a second per pause
+apart from the other one — the same order of error the count itself has, and nothing either
+player can use.
+
+**Either side can be older than the other** (ARCH-5). A page built before this ignores the field
+and counts five from the moment it hears, as it always did; a page talking to a relay that does
+not send it gets no `dated` count and does the same. A room that filled before the relay learnt
+to stamp it has no start to send, and plays the same way until it is finished with.
+
 ## Stepping a turn back (ARCH-3)
 
 A hidden developer menu takes the game back one dispatch at a time, so a bug can be caught on the

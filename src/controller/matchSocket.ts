@@ -9,10 +9,12 @@
  * It collects events and nothing else. What they *mean* needs the puzzle, and
  * that fold lives in the model.
  */
+import type { CountIn } from '../model/game';
 import {
   MAX_PLAYER_ID,
   isGridCode,
   isOrientation,
+  isMatchClock,
   type Claim,
   type Concession,
   type MatchEvent,
@@ -93,6 +95,14 @@ export interface MatchSnapshot {
    * (ARCH-5).
    */
   readonly turns: Orientation | null;
+
+  /**
+   * The count this match's clock starts behind, in local terms, as the latest
+   * welcome dated it (PLAY-30): so a player who reloads or rejoins joins it
+   * where it has got to. Null before the room fills, and from a relay too old
+   * to say, when the count begins as the news is heard.
+   */
+  readonly countIn: CountIn | null;
 }
 
 const EMPTY: MatchSnapshot = {
@@ -104,6 +114,7 @@ const EMPTY: MatchSnapshot = {
   conceded: null,
   rematch: null,
   turns: null,
+  countIn: null,
 };
 
 /** Backing off rather than hammering a relay that is down. */
@@ -276,6 +287,9 @@ export class MatchSocket {
       // looking at it the way the other one is (PLAY-28). A welcome without
       // one is from a relay that does not share it.
       const turns = welcome ? orientation(body.turns) : this.snapshot.turns;
+      // And how far the match has got, so a player who dropped joins the
+      // count where it has got to rather than starting one (PLAY-30).
+      const countIn = welcome ? dated(body.clock) : this.snapshot.countIn;
       this.update({
         status: 'live',
         players,
@@ -285,6 +299,7 @@ export class MatchSocket {
         conceded,
         rematch,
         turns,
+        countIn,
       });
       return;
     }
@@ -319,6 +334,7 @@ export class MatchSocket {
       next.rematch === this.snapshot.rematch &&
       next.turns === this.snapshot.turns &&
       samePause(next.pause, this.snapshot.pause) &&
+      sameCountIn(next.countIn, this.snapshot.countIn) &&
       sameConcession(next.conceded, this.snapshot.conceded)
     ) {
       return;
@@ -354,6 +370,25 @@ function given(conceded: unknown): ConcessionSnapshot | null {
   const { by, forMs } = conceded as Partial<Concession>;
   if (typeof by !== 'string' || typeof forMs !== 'number') return null;
   return { by, since: Date.now() - Math.max(0, forMs) };
+}
+
+/**
+ * A relay match clock in local terms (PLAY-30): the count to join is the one
+ * the latest resume began, or the match's own if nothing has been paused.
+ */
+function dated(clock: unknown): CountIn | null {
+  if (!isMatchClock(clock)) return null;
+  const ago = clock.resumedAgoMs ?? clock.startedAgoMs;
+  return { since: Date.now() - ago, playedMs: clock.playedMs };
+}
+
+/**
+ * The same count, told twice: every reconnect is welcomed with it, and a
+ * round trip's difference in dating it is not a change worth a render.
+ */
+function sameCountIn(a: CountIn | null, b: CountIn | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.playedMs === b.playedMs && Math.abs(a.since - b.since) < 1000;
 }
 
 /**

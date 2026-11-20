@@ -7,6 +7,7 @@ import {
   isClientMessage,
   isGridCode,
   isOrientation,
+  isMatchClock,
   isPlayerId,
   roomPath,
   turnOrientation,
@@ -163,5 +164,30 @@ describe('turning the shared board (PLAY-28)', () => {
     expect(turns).toBe(0);
     expect(turnOrientation(0, -1)).toBe(3);
     expect(turnOrientation(turnOrientation(2, 1), -1)).toBe(2);
+  });
+});
+
+/* The one message a client believes the relay's timing from: a count dated
+   from nonsense would put nonsense on the screen, so it is checked the way a
+   claim is on its way into the relay (PLAY-30). */
+describe('a match clock on the wire (PLAY-30)', () => {
+  it('takes one the relay would send', () => {
+    expect(isMatchClock({ startedAgoMs: 0, resumedAgoMs: null, playedMs: 0 })).toBe(true);
+    expect(isMatchClock({ startedAgoMs: 90_000, resumedAgoMs: 4_000, playedMs: 60_000 })).toBe(
+      true,
+    );
+  });
+
+  it('refuses a duration that is not one', () => {
+    expect(isMatchClock({ startedAgoMs: -1, resumedAgoMs: null, playedMs: 0 })).toBe(false);
+    expect(isMatchClock({ startedAgoMs: Infinity, resumedAgoMs: null, playedMs: 0 })).toBe(false);
+    expect(isMatchClock({ startedAgoMs: '5', resumedAgoMs: null, playedMs: 0 })).toBe(false);
+    expect(isMatchClock({ startedAgoMs: 5, playedMs: 0 })).toBe(false);
+    expect(isMatchClock(null)).toBe(false);
+  });
+
+  it('refuses anything older than the match it is about', () => {
+    expect(isMatchClock({ startedAgoMs: 10, resumedAgoMs: 20, playedMs: 0 })).toBe(false);
+    expect(isMatchClock({ startedAgoMs: 10, resumedAgoMs: null, playedMs: 20 })).toBe(false);
   });
 });
