@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadGrid, saveGrid } from './storage';
+import { FINISHED_FOR_MS, lastGrid, loadGrid, saveGrid } from './storage';
 import { formatGridCode, type GridRef } from '../model/code';
 import type { GameSnapshot } from '../model/game';
 
 const REF: GridRef = { difficultyId: 'medium', seed: 1234 };
 const KEY = `squiggle-gb-grid-${formatGridCode(REF)}`;
+const T0 = 1_700_000_000_000;
 
 const SNAPSHOT: GameSnapshot = {
   found: ['aces', 'excels'],
@@ -14,6 +15,7 @@ const SNAPSHOT: GameSnapshot = {
   turns: 1,
   elapsed: 42,
   gaveUp: false,
+  finishedAt: null,
 };
 
 /** A localStorage that is a Map, so a test can plant what an older build wrote. */
@@ -74,5 +76,40 @@ describe('saved progress', () => {
     expect(loadGrid(REF)).toBeNull();
     store.set(KEY, '{"found":"not an array"}');
     expect(loadGrid(REF)).toBeNull();
+  });
+});
+
+/**
+ * A bare visit comes back to the last board, unless that board was finished a
+ * while ago (PLAY-31): a board cleared yesterday is not what a player opening
+ * the game today has come for.
+ */
+describe('the grid a bare visit opens', () => {
+  it('is the last one played, however long an unfinished board has sat', () => {
+    saveGrid(REF, SNAPSHOT);
+    expect(lastGrid(T0 + 30 * FINISHED_FOR_MS)).toEqual(REF);
+  });
+
+  it('is the last one while a finished board is still fresh', () => {
+    saveGrid(REF, { ...SNAPSHOT, gaveUp: true, finishedAt: T0 });
+    expect(lastGrid(T0 + FINISHED_FOR_MS)).toEqual(REF);
+  });
+
+  it('is none once the last board was finished long enough ago', () => {
+    saveGrid(REF, { ...SNAPSHOT, finishedAt: T0 });
+    expect(lastGrid(T0 + FINISHED_FOR_MS + 1)).toBeNull();
+  });
+
+  it('is the last one when it was saved before boards were stamped', () => {
+    saveGrid(REF, { ...SNAPSHOT, gaveUp: true, finishedAt: T0 });
+    const stored = JSON.parse(store.get(KEY) ?? '{}') as Record<string, unknown>;
+    delete stored.finishedAt;
+    store.set(KEY, JSON.stringify(stored));
+    expect(loadGrid(REF)?.finishedAt).toBeNull();
+    expect(lastGrid(T0 + 30 * FINISHED_FOR_MS)).toEqual(REF);
+  });
+
+  it('is none when nothing has been played', () => {
+    expect(lastGrid(T0)).toBeNull();
   });
 });

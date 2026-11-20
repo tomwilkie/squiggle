@@ -196,6 +196,19 @@ symptom reported was that the clock did not restart; the same write also carried
 grid's ending onto a fresh one, and quietly overwrote a shared grid's progress with your own
 when a link was opened in a tab already playing. The clock itself was never at fault.
 
+**A bare visit opens the last grid, unless that grid was finished a while ago (PLAY-31).**
+`GameState` carries `finishedAt`, stamped by the reducer at the moment a board ends — cleared,
+given up on or conceded — and null while it is played; the snapshot carries it too, so it
+survives a reload the way the clock does. `lastGrid` reads the last code's saved record and
+declines it when the stamp is more than `FINISHED_FOR_MS` old, and `openingRef` then falls
+through to the last difficulty and a fresh seed, which is the path a browser with no saved grid
+at all already took. The decision is read off the saved record rather than the restored game
+because it has to be made before any grid is built: generating the finished grid to discover
+that it is finished would cost the hardest grid's 150 ms and then a second build. A record
+written before the stamp existed has none, and a cleared board cannot be told from a half-played
+one without the puzzle, so an unstamped record is resumed as it always was; `restoreGame` then
+stamps a finished board with the moment it was reopened, and the hour runs from there.
+
 ## The match relay (PLAY-16)
 
 The rules a match plays by are in _Two players, one board_ in [gameplay.md](gameplay.md); what

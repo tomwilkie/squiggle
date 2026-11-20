@@ -109,11 +109,15 @@ function hashCode(): string {
   return window.location.hash.replace(/^#/, '');
 }
 
-/** The grid to open on first load: the URL wins, then whatever was last played. */
+/**
+ * The grid to open on first load: the URL wins, then whatever was last played —
+ * unless that board was finished a while ago, when a fresh grid at the same
+ * level is dealt instead (PLAY-31).
+ */
 function openingRef(): GridRef {
   const fromUrl = parseGridCode(hashCode());
   if (fromUrl) return fromUrl;
-  const previous = lastGrid();
+  const previous = lastGrid(Date.now());
   if (previous) return previous;
   const previousDifficulty = lastDifficulty();
   return {

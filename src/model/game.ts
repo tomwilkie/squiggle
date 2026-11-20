@@ -70,6 +70,13 @@ export interface GameState {
    * start, and the clock begins here rather than where the board was dealt.
    */
   readonly countdownUntil: number | null;
+  /**
+   * When the board ended — cleared, given up on or conceded — by this device's
+   * clock, or null while it is still being played. It is what tells a bare
+   * visit whether the last board is one to come back to or one that was
+   * finished with a while ago (PLAY-31).
+   */
+  readonly finishedAt: number | null;
   readonly helpSeen: ReadonlySet<HelpTierKey>;
   readonly feedback: Feedback | null;
 }
@@ -160,6 +167,7 @@ export interface GameSnapshot {
   readonly turns: Turns;
   readonly elapsed: number;
   readonly gaveUp: boolean;
+  readonly finishedAt: number | null;
 }
 
 export function createGame(puzzle: Puzzle, now: number): GameState {
@@ -175,6 +183,7 @@ export function createGame(puzzle: Puzzle, now: number): GameState {
     runningSince: now,
     pausedSince: null,
     countdownUntil: null,
+    finishedAt: null,
     helpSeen: new Set(),
     feedback: null,
   };
@@ -190,10 +199,17 @@ export function restoreGame(puzzle: Puzzle, snapshot: GameSnapshot, now: number)
     opened: new Set(snapshot.opened.filter((word) => found.has(word))),
     turns: snapshot.turns,
     elapsed: snapshot.elapsed,
+    /* A board that ended keeps the moment it ended. A snapshot written before
+       the stamp existed has none, and `settle` and the branch below read a
+       finished board with no stamp as finished now — the first time the
+       question can be answered (PLAY-31). */
+    finishedAt: snapshot.finishedAt,
     // Help already unlocked before a reload should not be announced again.
     helpSeen: new Set<HelpTierKey>(['starts', 'uses', 'opens']),
   };
-  if (snapshot.gaveUp) return { ...state, status: 'gaveUp', runningSince: null };
+  if (snapshot.gaveUp) {
+    return { ...state, status: 'gaveUp', runningSince: null, finishedAt: state.finishedAt ?? now };
+  }
   return settle(state, now);
 }
 
@@ -206,6 +222,7 @@ export function toSnapshot(state: GameState, now: number): GameSnapshot {
     turns: state.turns,
     elapsed: elapsedSeconds(state, now),
     gaveUp: state.status === 'gaveUp',
+    finishedAt: state.finishedAt,
   };
 }
 
@@ -218,6 +235,7 @@ function settle(state: GameState, now: number): GameState {
     elapsed: elapsedSeconds(state, now),
     runningSince: null,
     countdownUntil: null,
+    finishedAt: state.finishedAt ?? now,
   };
 }
 
@@ -389,6 +407,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         elapsed: elapsedSeconds(state, action.now),
         runningSince: null,
         countdownUntil: null,
+        finishedAt: action.now,
       };
 
     case 'conceded':
@@ -404,6 +423,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         runningSince: null,
         pausedSince: null,
         countdownUntil: null,
+        finishedAt: action.now,
       };
 
     case 'helpSeen': {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { GamePage } from './gamePage';
+import { FINISHED_FOR_MS } from '../src/controller/storage';
 import { DIFFICULTIES } from '../src/model/difficulties';
 import { wordScore } from '../src/model/scoring';
 
@@ -902,6 +903,34 @@ test.describe('sharing and saving', () => {
     await page.goto(`/#medium-${SEED.toString(36)}`);
     await game.ready(GamePage.code('medium', SEED));
     await game.expectFound(1, puzzle.required.length);
+  });
+
+  /**
+   * A bare visit comes back to the last board — unless that board was finished
+   * over an hour ago, when it deals a fresh grid at the same level instead
+   * (PLAY-31). The clock is faked so the hour can pass in a moment.
+   */
+  test('deals a fresh grid when the last one was finished a while ago', async ({ page }) => {
+    await page.clock.install();
+    await page.clock.resume();
+    const game = new GamePage(page);
+    await game.open('medium', SEED);
+    const code = GamePage.code('medium', SEED);
+    await page.click('#giveup-button');
+    await expect(page.locator('#status-panel')).toContainText('Grid revealed');
+
+    // Inside the hour a bare visit still comes back to the finished board.
+    await page.goto('/');
+    await game.ready(code);
+    await expect(page.locator('#status-panel')).toContainText('Grid revealed');
+
+    await page.clock.fastForward(FINISHED_FOR_MS + 1000);
+    await page.goto('/');
+    await game.ready();
+    const dealt = await game.waitForNewCode(code);
+    expect(dealt).toMatch(/^medium-/);
+    await game.expectFound(0, GamePage.puzzleForHash(dealt).required.length);
+    await expect(page.locator('#status-panel')).not.toContainText('Grid revealed');
   });
 });
 
