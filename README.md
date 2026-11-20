@@ -141,7 +141,8 @@ Grids are seeded. Press **Share** to send a link that rebuilds that
 exact grid — through your device's share sheet if it has one, and to the clipboard if it does
 not — and paste a bare code into the box in _How to play_ if you are handed one on its
 own. Progress is kept per grid, so wandering off to another and coming back does not throw a
-session away.
+session away. Opening the game with no link comes back to the board you were last on, unless you
+finished it more than an hour ago, in which case it deals you a fresh grid at the same level.
 
 ## Layout
 

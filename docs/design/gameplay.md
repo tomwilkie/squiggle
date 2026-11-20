@@ -41,6 +41,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-28 | In a match, turning the board turns it for both players, so the two of them always see it the same way up                                                       |
 | PLAY-29 | A match notifies a player who is on another tab when it starts and when a pause lifts                                                                           |
 | PLAY-30 | A player who reloads or opens the link mid-match joins the count-in where it has got to, and skips it once it is over                                           |
+| PLAY-31 | Opening the game a while after finishing a board deals a fresh one, rather than coming back to the board that was finished                                      |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -95,6 +96,23 @@ What this rules out is subtler than it sounds, and it was got wrong once: a grid
 previous grid's progress in without anybody asking it to, and the clock is only the part of that
 a player notices. _Sharing and persistence_ in [architecture.md](architecture.md) has what went
 wrong and the shape that fixed it.
+
+## Coming back to a finished board (PLAY-31)
+
+Opening the game with no link comes back to the board you were last on. **A board finished more
+than an hour ago is the exception**: it is put away, and a fresh grid at the same level is dealt
+instead. Inside the hour a finished board comes back as it was, because a player who has just
+cleared it is still looking at it — reading the list, looking a word up, sharing the score — and
+taking it away would be the page throwing their result out. Past the hour they have come back
+for another game, and what was reported was opening on last night's finished grid with _New
+game_ as the only way off it.
+
+The hour is a guess at the gap between those two rather than a measurement, and it is the one
+figure in the rule (`FINISHED_FOR_MS` in `storage.ts`). An unfinished board comes back however
+long it has sat: that is saved progress, and PLAY-15 says what happens to it. Nor is the finished
+board lost: its link, or its code typed into _How to play_, opens it the way any saved grid is
+opened. What is put away is only what a bare visit lands on. _Sharing and persistence_ in
+[architecture.md](architecture.md) is how the game knows when a board ended.
 
 ## Difficulty (PLAY-2)
 

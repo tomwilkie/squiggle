@@ -13,6 +13,14 @@ const THEME = 'squiggle-gb-theme';
 const PLAYER = 'squiggle-gb-player';
 const LIMIT = 12;
 
+/**
+ * How long a finished board stays the one a bare visit comes back to (PLAY-31).
+ * Inside it a player is still looking at the board they cleared — reading the
+ * list, sharing the score; past it they have come back for another game, and
+ * a board they finished yesterday is not what they came for.
+ */
+export const FINISHED_FOR_MS = 60 * 60 * 1000;
+
 /** Storage can be missing or blocked; the game just will not resume. */
 function read(key: string): string | null {
   try {
@@ -96,13 +104,24 @@ export function loadGrid(ref: GridRef): GameSnapshot | null {
     turns: ((stored.turns ?? 0) % 4) as Turns,
     elapsed: stored.elapsed ?? 0,
     gaveUp: stored.gaveUp ?? false,
+    // A snapshot from before boards were stamped reads as unfinished here, and
+    // as finished the moment it is next restored (see `restoreGame`).
+    finishedAt: typeof stored.finishedAt === 'number' ? stored.finishedAt : null,
   };
 }
 
-/** The grid to open on a bare visit: whatever was last played. */
-export function lastGrid(): GridRef | null {
+/**
+ * The grid to open on a bare visit: whatever was last played, unless it was
+ * finished more than `FINISHED_FOR_MS` ago, in which case nothing — and the
+ * caller deals a fresh grid at the last difficulty instead (PLAY-31). A board
+ * still being played comes back however long it has sat there.
+ */
+export function lastGrid(now: number): GridRef | null {
   const code = read(LAST);
-  return code ? parseGridCode(code) : null;
+  const ref = code ? parseGridCode(code) : null;
+  if (!ref) return null;
+  const finishedAt = loadGrid(ref)?.finishedAt ?? null;
+  return finishedAt !== null && now - finishedAt > FINISHED_FOR_MS ? null : ref;
 }
 
 export function lastDifficulty(): string | null {

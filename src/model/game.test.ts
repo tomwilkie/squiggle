@@ -445,6 +445,47 @@ describe('snapshots', () => {
     expect(restoreGame(puzzle, toSnapshot(over, T0), T0).status).toBe('gaveUp');
   });
 
+  /**
+   * When a board ended is what a bare visit reads to decide whether to come
+   * back to it (PLAY-31), so it is stamped at the moment it ends, whichever way
+   * it ends, and a restore keeps the stamp rather than moving it to now.
+   */
+  it('carry when the board ended, and keep it across a restore', () => {
+    const playing = playAll(createGame(puzzle, T0), puzzle.required.slice(0, 3));
+    expect(playing.finishedAt).toBeNull();
+    expect(toSnapshot(playing, T0 + 5000).finishedAt).toBeNull();
+
+    const cleared = playAll(playing, puzzle.required.slice(3));
+    expect(cleared.status).toBe('cleared');
+    expect(cleared.finishedAt).toBe(T0);
+    expect(restoreGame(puzzle, toSnapshot(cleared, T0 + 5000), T0 + 5000).finishedAt).toBe(T0);
+
+    const abandoned = gameReducer(playing, { type: 'giveUp', now: T0 + 1000 });
+    expect(abandoned.finishedAt).toBe(T0 + 1000);
+    expect(restoreGame(puzzle, toSnapshot(abandoned, T0 + 5000), T0 + 5000).finishedAt).toBe(
+      T0 + 1000,
+    );
+
+    const conceded = gameReducer(playing, { type: 'conceded', mine: false, now: T0 + 2000 });
+    expect(conceded.finishedAt).toBe(T0 + 2000);
+  });
+
+  /**
+   * A snapshot from before boards were stamped carries no `finishedAt`, and the
+   * question "how long ago did this end" has no honest answer for it. It is
+   * read as ending the first time it is opened again, so the hour (PLAY-31) runs
+   * from there rather than never running at all.
+   */
+  it('read a finished board with no stamp as finished when it is next opened', () => {
+    const cleared = playAll(createGame(puzzle, T0), puzzle.required);
+    const unstamped = { ...toSnapshot(cleared, T0), finishedAt: null };
+    expect(restoreGame(puzzle, unstamped, T0 + 5000).finishedAt).toBe(T0 + 5000);
+
+    const abandoned = gameReducer(createGame(puzzle, T0), { type: 'giveUp', now: T0 });
+    const unstampedGiveUp = { ...toSnapshot(abandoned, T0), finishedAt: null };
+    expect(restoreGame(puzzle, unstampedGiveUp, T0 + 5000).finishedAt).toBe(T0 + 5000);
+  });
+
   it('do not re-announce help that was already unlocked', () => {
     const restored = restoreGame(puzzle, toSnapshot(createGame(puzzle, T0), T0), T0);
     expect([...restored.helpSeen].sort()).toEqual(['opens', 'starts', 'uses']);

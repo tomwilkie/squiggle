@@ -156,7 +156,8 @@ diagonal and fast-drag cases, the width of the line joining the letters against 
 tiles it runs between (UX-12, checked on both viewports and run against the flat 11px to confirm it
 fails), bonus words, reveal, turning, definitions, the theme toggle, sharing, reload,
 starting a new grid (PLAY-15: the clock back to zero, and no progress carried over), finishing a
-grid, the scroll gutters (UX-6, skipped on desktop, the one skip in the suite), horizontal overflow
+grid and what a bare visit comes back to afterwards (PLAY-31: the finished board inside the hour,
+a fresh grid at the same level past it, with the clock faked so the hour passes), the scroll gutters (UX-6, skipped on desktop, the one skip in the suite), horizontal overflow
 including mid-turn and on every grid at 320px, and the two links out of the page — that the corner is flush with the page's own
 top right and points at the repository (UX-7), and that the footer credits Squaredle with a link
 (UX-8). The page object waits for the grid code it asked for rather than for any grid, so a spec
