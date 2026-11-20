@@ -1,10 +1,23 @@
-import { expect, test, type Browser } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { GamePage } from './gamePage';
 
 /** Two players, each in a browser context of their own, and their boards. */
 async function twoPlayers(browser: Browser): Promise<[GamePage, GamePage]> {
   const [a, b] = [await browser.newContext(), await browser.newContext()];
   return [new GamePage(await a.newPage()), new GamePage(await b.newPage())];
+}
+
+/**
+ * Checks that a word is nowhere in the board or the word list, whatever stands in their place.
+ *
+ * The search is the play area and the word panel beside it rather than the whole document: the
+ * board a match deals is random (PLAY-20), and the page's own copy — the help dialog, the
+ * definition dialog, the footer — holds enough words that one of them is sooner or later the
+ * board's longest (#91).
+ */
+async function expectUnreadable(page: Page, word: string): Promise<void> {
+  const game = page.locator('#play-area').locator('..');
+  expect((await game.innerHTML()).toLowerCase()).not.toContain(word);
 }
 
 /** Starts a match the way a player does, and hands back the invite fragment. */
@@ -108,7 +121,7 @@ test('deals a new board and hides it until the other player joins', async ({ bro
   await expect(tom.locator('[data-cell]')).toHaveCount(0);
   await expect(tom.locator('#groups')).toHaveCount(0);
   const longest = [...puzzle.required].sort((x, y) => y.length - x.length)[0];
-  expect((await tom.content()).toLowerCase()).not.toContain(longest);
+  await expectUnreadable(tom, longest);
 
   // The link to send is the thing on the screen.
   await expect(tom.locator('#invite-url')).toHaveValue(new RegExp(`${url.slice(1)}$`));
@@ -281,7 +294,7 @@ test('counts a match in, with no board to read while it runs', async ({ browser 
     await expect(page.locator('#groups')).toHaveCount(0);
   }
   const longest = [...puzzle.required].sort((x, y) => y.length - x.length)[0];
-  expect((await tom.content()).toLowerCase()).not.toContain(longest);
+  await expectUnreadable(tom, longest);
 
   // Nothing to play with either: typing a word reaches no game.
   await tomBoard.type(puzzle.required[0]);

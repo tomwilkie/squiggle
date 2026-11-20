@@ -161,7 +161,9 @@ same level and is not in the menu at all until the board is over (UX-24).
 
 The wait (PLAY-20) has specs of its own: that starting a
 match deals a board other than the one being studied and shows no letters at all — the tiles
-are not in the DOM and the grid's longest word is nowhere in the page's HTML — that typing
+are not in the DOM and the grid's longest word is nowhere in the HTML of the play area and the
+word panel, which is searched rather than the whole page because the page's own copy sooner or
+later holds a random board's longest word, as the help dialog held "missing" (#91) — that typing
 reaches nothing and the clock is still at zero two and a half seconds later, that both players
 see the same letters after the second one joins and the clock then starts from zero, and that a
 player nobody turns up for can drop the room and play the board on their own. The first match
