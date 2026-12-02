@@ -161,7 +161,7 @@ pushed branch nobody has been shown is an unfinished change.
   `npm run build && npm run preview` — so a preview left running means the suite is run against
   a build it did not make. Across worktrees that is another branch's build, and the run is
   noise either way it lands. Reuse is off, and each checkout derives its own ports (WF-7).
-- **`manualChunks` is order-sensitive:** definitions must be matched before `src/data/`, or the
+- **The `codeSplitting` group's `name` is order-sensitive:** definitions must be matched before `src/data/`, or the
   3 MB gloss table gets swept into the eagerly loaded dictionary chunk.
 - **The generated data modules are TypeScript, not JSON**, and are string literals rather than
   objects. Rebuild them with `scripts/build_wordlists.py` / `scripts/build_definitions.py`; the

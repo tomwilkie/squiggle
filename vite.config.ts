@@ -28,16 +28,22 @@ export default defineConfig(({ mode }) => {
       // The dictionary and the definitions are large by design, and both are
       // in chunks of their own; warning about them every build is noise.
       chunkSizeWarningLimit: 3500,
-      rollupOptions: {
+      rolldownOptions: {
         output: single
-          ? { inlineDynamicImports: true }
+          ? { codeSplitting: false }
           : {
-              manualChunks: (id: string) => {
-                // Definitions are loaded only when one is asked for, so they
-                // must not be swept in with the dictionary.
-                if (id.includes('src/data/definitions')) return 'definitions';
-                if (id.includes('src/data/')) return 'words';
-                return undefined;
+              codeSplitting: {
+                groups: [
+                  {
+                    name: (id: string) => {
+                      // Definitions are loaded only when one is asked for, so
+                      // they must not be swept in with the dictionary.
+                      if (id.includes('src/data/definitions')) return 'definitions';
+                      if (id.includes('src/data/')) return 'words';
+                      return null;
+                    },
+                  },
+                ],
               },
             },
       },
