@@ -19,7 +19,7 @@ Only the requirements about the workflow live here, numbered `WF-1` upwards — 
 | WF-6 | The prose has a house style of its own, written down where it is read                                                              |
 | WF-7 | Several checkouts can run the browser suite at once, and a run never tests a build it did not make                                 |
 | WF-8 | Requirement numbers carry a prefix per document, so two branches writing about different parts of the game cannot collide over one |
-| WF-9 | Dependabot's pull requests get the same Claude review as anyone else's                                                             |
+| WF-9 | Renovate's pull requests get the same Claude review as anyone else's                                                               |
 
 ## Building
 
@@ -301,7 +301,7 @@ upload` prints both preview URLs but has no machine-readable output, and
 `cloudflare/wrangler-action` exposes only the versioned one. Both are written to the file
 `WRANGLER_OUTPUT_FILE_PATH` names, one JSON object per line, so `scripts/previewUrls.mjs`
 reads them from there. That is also why the action is gone: with wrangler a pinned
-devDependency, the job runs it directly and its version is Dependabot's business like every
+devDependency, the job runs it directly and its version is Renovate's business like every
 other tool here, rather than a string in a YAML file that nothing checks.
 
 GitHub Pages was the first thought and does not fit. A repository gets one Pages site, so
@@ -330,8 +330,8 @@ _Edit_ permission, that token and the account ID as the `CLOUDFLARE_API_TOKEN` a
 `RELAY_URL` as a repository **variable** pointing at the relay
 (`wss://squiggle-relay.<subdomain>.workers.dev`). Neither Worker needs creating — the first
 `wrangler deploy` of each makes it. Pull requests from
-forks skip the job, as do Dependabot's: neither can see the secrets, and neither may deploy
-anyway.
+forks skip the job, because they cannot see the secrets and may not deploy anyway. So do
+Renovate's, which can see the secrets: a dependency bump gets the checks, not a preview.
 
 `npm run deploy:check` is `wrangler deploy --dry-run`, and the `check` job runs it after the
 build: a Worker config that does not load is then a red pull request rather than a red `main`.
@@ -375,11 +375,15 @@ must not do.
 
 ## Dependencies (WF-2)
 
-Dependabot opens the updates as pull requests, weekly, per `.github/dependabot.yml` — npm and
-the workflow actions both, the latter because a Node 20 deprecation sat unread in the
-workflows until a deploy log happened to mention it. Routine minor and patch bumps are grouped
-into one pull request each for runtime and dev dependencies; majors arrive one at a time,
-since those are the ones worth reading. Each gets the full check suite and no preview.
+Renovate opens the updates as pull requests, on Mondays, per `renovate.json` — npm, the
+workflow actions, the Node version in the workflows and the runner image, the actions because a
+Node 20 deprecation sat unread in the workflows until a deploy log happened to mention it.
+Every action is pinned to a commit SHA with its version in a comment, and Renovate moves both.
+Nothing is proposed until it has been out for three days. Routine minor and patch bumps are
+grouped into one pull request each for runtime and dev dependencies, and the actions travel
+together in one more; npm majors arrive one at a time, since those are the ones worth reading.
+Each gets the full check suite and no preview. Renovate replaced Dependabot in December 2026,
+because every repository here uses the one bot; Dependabot's vulnerability alerts stay on.
 
 `@types/node` is a third case, and the opposite one: it is not held back, but its major is
 meaningless on its own, because it describes the Node that CI runs (26, `node-version` in
@@ -400,7 +404,7 @@ October 2026, with 24 moving to Maintenance the week before, and Playwright had 
 
 `@vitest/coverage-v8` is the other version that is not free to move on its own: it is
 released with `vitest` and its peer range is that exact major, so the two go up together or
-neither does — which is what Dependabot's grouped dev-dependency pull request is for.
+neither does — which is what Renovate's grouped dev-dependency pull request is for.
 
 One dependency is held back deliberately, and the config says so where someone changing it
 looks: TypeScript stays earlier than 6.1 while typescript-eslint's peer range does.
@@ -442,13 +446,14 @@ deliberately _not_ pre-installed — `npx playwright install chromium` is one al
 on the runs that change behaviour, and a 174MB download is not worth paying on the ones that
 answer a question.
 
-**The review runs on Dependabot's pull requests too (WF-9).** The action refuses any run a bot
+**The review runs on Renovate's pull requests too (WF-9).** The action refuses any run a bot
 started unless that bot is named in `allowed_bots`, so every dependency update came back with a
-red `claude-review` before it read a line. `claude-code-review.yml` names `dependabot[bot]`
-there. That is half of it: a run Dependabot starts reads Dependabot's secrets, not the
-repository's Actions secrets, so `CLAUDE_CODE_OAUTH_TOKEN` has to be stored in both places or the
-run gets past the actor check and fails on an empty token. `claude.yml` is left alone, because
-Dependabot never mentions `@claude`.
+red `claude-review` before it read a line. `claude-code-review.yml` names `renovate[bot]`
+there, and `dependabot[bot]` beside it for any security update Dependabot still opens. A run
+Renovate starts reads the repository's Actions secrets like anyone else's. A run Dependabot
+starts reads Dependabot's secrets instead, so `CLAUDE_CODE_OAUTH_TOKEN` has to be stored in both
+places or that run gets past the actor check and fails on an empty token. `claude.yml` is left
+alone, because neither bot mentions `@claude`.
 
 ## House style (WF-6)
 

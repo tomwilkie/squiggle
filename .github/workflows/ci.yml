@@ -5,14 +5,24 @@ on:
     branches: [main]
   pull_request:
 
+# Read-only unless a job asks for more; only `deploy` does.
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run it supersedes. On main a run is never
+# cancelled once started, because it may be part way through a deploy: the next one waits.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: npm
       - run: npm ci
       - run: npm run lint
@@ -30,15 +40,15 @@ jobs:
   e2e:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report
@@ -52,27 +62,30 @@ jobs:
     needs: [check, e2e]
     # Secrets are out of reach for a pull request from a fork, and for one
     # Dependabot opened; neither should be able to deploy in any case. A
-    # dependency bump gets the checks, not a preview.
+    # dependency bump gets the checks, not a preview — Renovate's included,
+    # although its runs can read the secrets.
     if: >-
       github.actor != 'dependabot[bot]' &&
+      github.actor != 'renovate[bot]' &&
       (github.event_name == 'push' ||
       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-26.04
     permissions:
       contents: read
       pull-requests: write
-    # One deploy at a time per branch: a superseded push has nothing to publish.
+    # One deploy at a time per branch: a superseded preview has nothing to publish,
+    # but a production deploy already under way on main is left to finish.
     concurrency:
       group: deploy-${{ github.event.pull_request.number || github.ref }}
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: npm
       - run: npm ci
       - run: npm run build
@@ -85,7 +98,7 @@ jobs:
 
       # main publishes; every other branch uploads a version that answers on a
       # preview URL without becoming what the custom domain serves. wrangler
-      # itself is a pinned devDependency now, so its version is Dependabot's
+      # itself is a pinned devDependency now, so its version is Renovate's
       # business like every other tool here, rather than a string in this file.
       - name: Publish the site
         if: github.event_name == 'push'
@@ -115,7 +128,7 @@ jobs:
       # thread carries the current build rather than a stack of dead links.
       - name: Post the preview link
         if: github.event_name == 'pull_request'
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PREVIEW_URL: ${{ steps.deploy.outputs['alias-url'] }}
           COMMIT_URL: ${{ steps.deploy.outputs['version-url'] }}
