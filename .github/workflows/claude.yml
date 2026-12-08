@@ -10,6 +10,10 @@ on:
   pull_request_review:
     types: [submitted]
 
+# Read-only by default; the job below grants what the work needs.
+permissions:
+  contents: read
+
 jobs:
   claude:
     if: |
@@ -17,7 +21,7 @@ jobs:
       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # The runner's token is minted from exactly this block, and it is what the
     # git credential and the GitHub API calls are capped by — a repository or
     # App setting cannot widen it. `contents: read` here is what a "403: Write
@@ -30,7 +34,7 @@ jobs:
       actions: read # Required for Claude to read CI results on PRs
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
 
@@ -38,15 +42,15 @@ jobs:
       # anything opens a pull request, and a bare runner has no node_modules to
       # run them with. Node tracks `check` in ci.yml — see _Dependencies_ in
       # docs/design/workflow.md, which is why these version numbers move together.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.14.0
           cache: npm
       - run: npm ci
 
       - name: Run Claude Code
         id: claude
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
