@@ -200,7 +200,7 @@ request gets `<branch>-squiggle.<subdomain>.workers.dev` — and two repository 
 `CLOUDFLARE_API_TOKEN` (a token with the Workers _Edit_ permission) and
 `CLOUDFLARE_ACCOUNT_ID` — plus `RELAY_URL` as a repository _variable_ pointing at the match
 relay, which is a second Worker (`worker/wrangler.jsonc`) with a hostname of its own. Neither
-Worker needs creating; the first `wrangler deploy` of each makes it. Pull requests from forks are skipped, because they cannot read the secrets, and so are the ones Renovate opens weekly to
+Worker needs creating; the first `wrangler deploy` of each makes it. Pull requests from forks are skipped, because they cannot read the secrets, and so are the ones Renovate opens on Mondays, Wednesdays and Fridays to
 keep npm packages, workflow actions, Node and the runner image current: a dependency bump gets the checks, not a preview.
 
 ## The dictionaries
