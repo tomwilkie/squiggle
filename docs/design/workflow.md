@@ -448,12 +448,10 @@ answer a question.
 
 **The review runs on Renovate's pull requests too (WF-9).** The action refuses any run a bot
 started unless that bot is named in `allowed_bots`, so every dependency update came back with a
-red `claude-review` before it read a line. `claude-code-review.yml` names `renovate[bot]`
-there, and `dependabot[bot]` beside it for any security update Dependabot still opens. A run
-Renovate starts reads the repository's Actions secrets like anyone else's. A run Dependabot
-starts reads Dependabot's secrets instead, so `CLAUDE_CODE_OAUTH_TOKEN` has to be stored in both
-places or that run gets past the actor check and fails on an empty token. `claude.yml` is left
-alone, because neither bot mentions `@claude`.
+red `claude-review` before it read a line. `claude-code-review.yml` names `renovate` there, as
+every repository here does. Dependabot was named beside it until December 2026; it was dropped
+because Dependabot no longer opens pull requests here. `claude.yml` is left alone, because
+Renovate never mentions `@claude`.
 
 ## House style (WF-6)
 
