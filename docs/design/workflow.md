@@ -375,7 +375,7 @@ must not do.
 
 ## Dependencies (WF-2)
 
-Renovate opens the updates as pull requests, on Mondays, per `renovate.json` — npm, the
+Renovate opens the updates as pull requests, on Mondays, Wednesdays and Fridays, per `renovate.json` — npm, the
 workflow actions, the Node version in the workflows and the runner image, the actions because a
 Node 20 deprecation sat unread in the workflows until a deploy log happened to mention it.
 Every action is pinned to a commit SHA with its version in a comment, and Renovate moves both.
