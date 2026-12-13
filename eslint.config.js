@@ -16,6 +16,7 @@ export default defineConfig([
     'node_modules',
     '**/.wrangler', // wrangler's own build scratch, beside each config
     'src/data/words.ts', // generated, and a megabyte of it
+    '.venv', // uv's Python environment for scripts/*.py
   ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,

@@ -5,8 +5,8 @@ on:
     branches: [main]
   pull_request:
 
-# Read-only unless a job asks for more: `check` asks for an OIDC token for the
-# Codecov upload, and `deploy` for pull-request write.
+# Read-only unless a job asks for more: `check` and `python-test` ask for an
+# OIDC token for their Codecov uploads, and `deploy` for pull-request write.
 permissions:
   contents: read
 
@@ -180,3 +180,39 @@ jobs:
             } else {
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }
+
+  # The two Python build scripts in scripts/ generate the word and definition
+  # modules. They are run by hand, so CI is the only place they are checked;
+  # their tools and coverage floor are in pyproject.toml.
+  python-lint:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # renovate: datasource=github-releases depName=astral-sh/uv
+          version: 0.13.15
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+
+  python-test:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      # Codecov authenticates the upload with an OIDC token rather than a stored secret.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # renovate: datasource=github-releases depName=astral-sh/uv
+          version: 0.13.15
+      # fail_under in pyproject.toml is the gate.
+      - run: uv run --locked pytest
+      # Codecov is the record, so a failed upload does not fail the run.
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: coverage.xml
+          flags: python
+          fail_ci_if_error: false

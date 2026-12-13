@@ -285,6 +285,18 @@ The relay's figures, from the relay suite, measured on 2026-12-13:
 
 The gate was checked by raising the lines threshold to 100% and watching the run go red.
 
+**The Python build scripts have a floor of their own.** `scripts/build_wordlists.py` and
+`scripts/build_definitions.py` are run by hand, so CI is the only place they are checked: the
+`python-lint` job runs `ruff check` and `ruff format --check`, and `python-test` runs `pytest`
+with `pytest-cov` and uploads the report to Codecov under the `python` flag. The tests run each
+script's `main()` on a few lines of SCOWL-shaped and WordNet-shaped input in
+`scripts/tests/fixtures/` and compare the whole module it writes, so neither dataset is
+downloaded in CI. The tools are pinned in `pyproject.toml` and `uv.lock`, the Python version in
+`.python-version` and the uv version in `ci.yml`, all of which Renovate moves. Measured on
+2026-12-13: **100% of lines and branches**, and `fail_under` in `pyproject.toml` is 100. The
+guards that no real SCOWL or WordNet input reaches were deleted rather than tested, and both
+scripts were checked to regenerate `words.ts` and `definitions.ts` byte for byte afterwards.
+
 ## Deploying (WF-1)
 
 Merges to `main` publish; pull requests get a preview. Both come out of the `deploy` job in

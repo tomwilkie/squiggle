@@ -109,6 +109,7 @@ Run the checks CI runs, in this order:
 npm run lint && npm run format:check && npm run typecheck && npm test
 npm run build
 npm run test:e2e   # when behaviour changed
+uv run ruff check . && uv run ruff format --check . && uv run pytest   # when scripts/*.py changed
 ```
 
 CI runs exactly these. Prettier owns formatting of everything, Markdown included, so run
