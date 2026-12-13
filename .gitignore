@@ -17,3 +17,11 @@ dist-single/
 .dev.vars*
 .env
 .env.*
+
+# Python: uv's environment and what a test run leaves behind.
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml

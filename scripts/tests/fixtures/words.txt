@@ -1,0 +1,6 @@
+export const WORDS_BY_TIER: Readonly<Record<number, string>> = {
+  20: 'able cats geese stopping',
+  35: 'colour lorry',
+};
+
+export const BONUS_ONLY = 'cat zzzz';
