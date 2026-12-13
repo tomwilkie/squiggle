@@ -208,6 +208,12 @@ port still held fails the run and names itself.
 CI needed no new step for it — the `check` job already runs `npm test`, and the thresholds in
 `vite.config.ts` are what fails it.
 
+The one step it did gain is a report: after the tests, the `check` job uploads `coverage/lcov.info`
+to Codecov, which keeps the history and draws the coverage badge in the README. The upload
+authenticates with an OIDC token (`use_oidc`), so the job asks for `id-token: write` and there is
+no stored token. It is set not to fail the run: the thresholds here are the gate, and Codecov is
+the record.
+
 Measured on 2026-09-17, over everything the unit suite is answerable for: **90.65% of
 statements, 90.52% of branches, 88.39% of functions and 91.2% of lines**. `src/model/**` on its
 own is 98.05 / 95.48 / 100 / 99.3. The thresholds are those figures rounded down to whole
