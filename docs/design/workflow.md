@@ -223,10 +223,10 @@ authenticates with an OIDC token (`use_oidc`), so the job asks for `id-token: wr
 no stored token. It is set not to fail the run: the thresholds here are the gate, and Codecov is
 the record.
 
-Measured on 2026-09-17, over everything the unit suite is answerable for: **90.65% of
-statements, 90.52% of branches, 88.39% of functions and 91.2% of lines**. `src/model/**` on its
-own is 98.05 / 95.48 / 100 / 99.3. The thresholds are those figures rounded down to whole
-percent — 90 / 90 / 88 / 91 overall, and a floor of its own for the model at 98 / 95 / 100 / 99,
+Measured on 2026-12-13, over everything the unit suite is answerable for: **91.07% of
+statements, 91.42% of branches, 89.11% of functions and 91.6% of lines**. `src/model/**` on its
+own is 98.11 / 95.91 / 100 / 99.32. The thresholds are those figures rounded down to whole
+percent — 91 / 91 / 89 / 91 overall, and a floor of its own for the model at 98 / 95 / 100 / 99,
 because the model is the game and it is plain TypeScript with no excuse for a gap. Both gates
 were run against a threshold raised above the real number to confirm they fail.
 
