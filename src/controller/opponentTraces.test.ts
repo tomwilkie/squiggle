@@ -32,6 +32,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('playing their word out', () => {
@@ -58,7 +59,8 @@ describe('playing their word out', () => {
     vi.advanceTimersByTime(700);
     expect(store.getSnapshot()).toBeNull();
     expect(changes.at(-1)).toBeNull();
-    expect(changes).toHaveLength(path.length + 1);
+    // One change per tile of a four-letter word, and one to clear it.
+    expect(changes).toHaveLength(5);
   });
 
   it('queues a second word behind the first rather than over it', () => {
@@ -165,20 +167,17 @@ describe('who is listening', () => {
     expect(told).toBe(afterStopping);
   });
 
-  it('asks the device about reduced motion when nothing is injected', () => {
+  it('lights the whole word at once when the device asks for less motion', () => {
     // The default probe is the only part that needs a browser, so it is the
     // one thing the injected `reduced` hides. Stub the media query it reads.
-    const matches = vi.fn(() => ({ matches: true }));
-    const previous = globalThis.window;
-    globalThis.window = { matchMedia: matches } as unknown as Window & typeof globalThis;
-    try {
-      const store = new OpponentTraces({ me: ME });
-      store.offer(puzzle, [event(THEM, words[0])], 0);
-      // The probe is read on the tick, not when the word is offered.
-      vi.advanceTimersByTime(120 + 130);
-      expect(matches).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
-    } finally {
-      globalThis.window = previous;
-    }
+    vi.stubGlobal('window', {
+      matchMedia: (query: string): Pick<MediaQueryList, 'matches'> => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+      }),
+    });
+    const store = new OpponentTraces({ me: ME });
+    store.offer(puzzle, [event(THEM, words[0])], 0);
+    vi.advanceTimersByTime(120);
+    expect(store.getSnapshot()?.cells).toEqual(pathOf(words[0]));
   });
 });

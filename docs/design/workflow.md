@@ -59,6 +59,15 @@ in this section, was run against a deliberately broken scorer, parser, guard or 
 fails. The run is measured as it goes, and the thresholds it is measured against are the CI check
 (WF-5) — see _Coverage_.
 
+Each unit test is straight-line: there is no `if`, `for` or `try` in its body, and its expected
+values are written as literals rather than worked out with the code's own formula. Cases that differ
+only in their input are one `it.each`, with a readable name for each case. An invariant that has to
+hold across many generated grids is asserted as the list of what breaks it, expected to be empty, so
+a failure names the word or square at fault. Only what the repo does not own is stubbed: the clock,
+`Math.random`, `localStorage`, `Notification`, `navigator.share` and `matchMedia`. Each test pins
+one behaviour that no other test pins, and a test that duplicates another, or that checks only its
+own table of cases, is deleted rather than kept.
+
 The requirement tags get a test of their own, because they are the one thing in these documents that
 two branches can silently break for each other: `scripts/requirements.test.ts` fails if a row sits
 under another document's prefix, if a document's numbering has a gap, if anything in these documents

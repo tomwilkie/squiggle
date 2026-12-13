@@ -18,6 +18,12 @@ const centre = (cell: number) => ({
   y: boxes[cell].top + TILE / 2,
 });
 
+/** The tiles a drag picks up along the sampled points, in cell order. */
+const tilesAlong = (points: readonly { x: number; y: number }[]): number[] =>
+  [...new Set(points.map((point) => tileNear(boxes, point)).filter((cell) => cell !== null))].sort(
+    (a, b) => a - b,
+  );
+
 describe('starting a trace', () => {
   it('takes a touch anywhere in the tile', () => {
     expect(tileUnder(boxes, { x: 2, y: 2 })).toBe(0);
@@ -36,33 +42,20 @@ describe('dragging through tiles', () => {
   });
 
   it('never picks up the neighbours on a corner-to-corner drag', () => {
-    const collected = new Set<number>();
-    for (const point of sampleBetween(centre(0), centre(5), TILE * 0.3)) {
-      const cell = tileNear(boxes, point);
-      if (cell !== null) collected.add(cell);
-    }
-    expect([...collected].sort()).toEqual([0, 5]); // not 1 or 4
+    expect(tilesAlong(sampleBetween(centre(0), centre(5), TILE * 0.3))).toEqual([0, 5]); // not 1 or 4
   });
 
   it('does pick up a tile dragged through on purpose', () => {
-    const collected = new Set<number>();
-    for (const leg of [
-      sampleBetween(centre(0), centre(1), 30),
-      sampleBetween(centre(1), centre(5), 30),
-    ]) {
-      for (const point of leg) {
-        const cell = tileNear(boxes, point);
-        if (cell !== null) collected.add(cell);
-      }
-    }
-    expect([...collected].sort()).toEqual([0, 1, 5]);
+    const drag = [
+      ...sampleBetween(centre(0), centre(1), 30),
+      ...sampleBetween(centre(1), centre(5), 30),
+    ];
+    expect(tilesAlong(drag)).toEqual([0, 1, 5]);
   });
 
   it('samples the gap between two far-apart pointer events', () => {
     // One event, three tiles away: every tile on the way must still register.
-    const points = sampleBetween(centre(0), centre(3), TILE * 0.3);
-    const collected = new Set(points.map((p) => tileNear(boxes, p)).filter((c) => c !== null));
-    expect([...collected].sort()).toEqual([0, 1, 2, 3]);
+    expect(tilesAlong(sampleBetween(centre(0), centre(3), TILE * 0.3))).toEqual([0, 1, 2, 3]);
   });
 });
 

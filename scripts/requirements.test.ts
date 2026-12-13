@@ -74,7 +74,7 @@ const defined = new Set(DOCS.flatMap(({ tags }) => tags));
 describe('the requirements registry', () => {
   it('has tables to read', () => {
     expect(DOCS.map(({ file }) => file).sort()).toEqual(Object.keys(PREFIXES).sort());
-    for (const { file, tags } of DOCS) expect([file, tags.length > 0]).toEqual([file, true]);
+    expect(DOCS.filter(({ tags }) => tags.length === 0).map(({ file }) => file)).toEqual([]);
   });
 
   it('files every requirement under its own document', () => {
@@ -85,21 +85,18 @@ describe('the requirements registry', () => {
   });
 
   it('numbers each document from 1 with no gaps', () => {
-    for (const { file, prefix, tags } of DOCS) {
-      const numbers = tags.map((tag) => Number(tag.slice(prefix.length + 1)));
-      expect([file, [...numbers].sort((a, b) => a - b)]).toEqual([
-        file,
-        numbers.map((_, i) => i + 1),
-      ]);
-    }
+    const gappy = DOCS.filter(({ prefix, tags }) =>
+      tags
+        .map((tag) => Number(tag.slice(prefix.length + 1)))
+        .sort((a, b) => a - b)
+        .some((number, i) => number !== i + 1),
+    ).map(({ file }) => file);
+    expect(gappy).toEqual([]);
   });
 
   it('defines every tag the prose cites', () => {
-    const undefinedTags = new Set<string>();
-    for (const { text } of PROSE) {
-      for (const [tag] of text.matchAll(CITATION)) if (!defined.has(tag)) undefinedTags.add(tag);
-    }
-    expect([...undefinedTags]).toEqual([]);
+    const cited = PROSE.flatMap(({ text }) => [...text.matchAll(CITATION)].map(([tag]) => tag));
+    expect([...new Set(cited.filter((tag) => !defined.has(tag)))]).toEqual([]);
   });
 
   it('has nothing left citing the numbering the prefixes replaced', () => {

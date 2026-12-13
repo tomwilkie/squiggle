@@ -32,117 +32,137 @@ describe.each(DIFFICULTIES)('$label grids', (difficulty) => {
   const puzzles = SEEDS.map((seed) => buildPuzzle(difficulty.id, seed));
 
   it('lands inside the word-count band', () => {
-    for (const puzzle of puzzles) {
-      expect(puzzle.required.length).toBeGreaterThanOrEqual(difficulty.minWords);
-      expect(puzzle.required.length).toBeLessThanOrEqual(difficulty.maxWords);
-    }
+    const outside = puzzles
+      .map((puzzle) => puzzle.required.length)
+      .filter((count) => count < difficulty.minWords || count > difficulty.maxWords);
+    expect(outside).toEqual([]);
   });
 
   it('lists only words that can really be traced', () => {
-    for (const puzzle of puzzles) {
-      for (const word of puzzle.required) {
-        expect(word.length).toBeGreaterThanOrEqual(4);
-        expect(traceable(puzzle, word, puzzle.paths.get(word))).toBe(true);
-        expect(dictionary().has(word)).toBe(true);
-      }
-    }
+    const untraceable = puzzles.flatMap((puzzle) =>
+      puzzle.required.filter(
+        (word) =>
+          word.length < 4 ||
+          !traceable(puzzle, word, puzzle.paths.get(word)) ||
+          !dictionary().has(word),
+      ),
+    );
+    expect(untraceable).toEqual([]);
   });
 
   it('leaves no letter out of the list', () => {
-    for (const puzzle of puzzles) {
-      const covered = new Set<Cell>();
-      for (const word of puzzle.required) {
-        for (const cell of puzzle.paths.get(word) ?? []) covered.add(cell);
-      }
-      for (let cell = 0; cell < puzzle.size * puzzle.size; cell++) {
-        expect(puzzle.live[cell]).toBe(puzzle.grid[cell] !== null);
-        if (puzzle.live[cell]) expect(covered.has(cell)).toBe(true);
-      }
-    }
+    const missed = puzzles.flatMap((puzzle) => {
+      const covered = new Set(puzzle.required.flatMap((word) => puzzle.paths.get(word) ?? []));
+      return puzzle.live
+        .map((live, cell) => ({ live, cell }))
+        .filter(
+          ({ live, cell }) => live !== (puzzle.grid[cell] !== null) || (live && !covered.has(cell)),
+        )
+        .map(({ cell }) => cell);
+    });
+    expect(missed).toEqual([]);
   });
 
   it('builds every grid around a long word, and lists it', () => {
-    for (const puzzle of puzzles) {
-      expect(puzzle.anchor.length).toBeGreaterThanOrEqual(
-        Math.min(difficulty.anchorMin, puzzle.live.filter(Boolean).length),
-      );
-      expect(puzzle.anchor.length).toBeLessThanOrEqual(difficulty.anchorMax);
-      expect(puzzle.listed.has(puzzle.anchor)).toBe(true);
-      // The longest word to find is at least as long as that anchor.
-      const longest = puzzle.required[puzzle.required.length - 1];
-      expect(longest.length).toBeGreaterThanOrEqual(difficulty.anchorMin);
-    }
+    const wrong = puzzles.filter(
+      (puzzle) =>
+        puzzle.anchor.length < Math.min(difficulty.anchorMin, puzzle.live.filter(Boolean).length) ||
+        puzzle.anchor.length > difficulty.anchorMax ||
+        !puzzle.listed.has(puzzle.anchor) ||
+        // The longest word to find is at least as long as that anchor.
+        puzzle.required[puzzle.required.length - 1].length < difficulty.anchorMin,
+    );
+    expect(wrong.map((puzzle) => puzzle.anchor)).toEqual([]);
   });
 
   it('never asks for a word too rare to be worth asking for', () => {
     const dict = dictionary();
-    const tierOf = new Map<string, number>();
-    dict.words.forEach((word, i) => tierOf.set(word, dict.tiers[i]));
-    for (const puzzle of puzzles) {
-      for (const word of puzzle.required) {
-        expect(tierOf.get(word), word).toBeLessThanOrEqual(LIST_CEILING);
-      }
-      // Those rarer words are still on the grid, just not asked for.
-      for (const word of puzzle.unlisted) {
-        expect(tierOf.get(word), word).toBeGreaterThan(LIST_CEILING);
-        expect(puzzle.listed.has(word)).toBe(false);
-        expect(puzzle.bonus.has(word)).toBe(false);
-        expect(traceable(puzzle, word, puzzle.paths.get(word))).toBe(true);
-      }
-    }
+    const tierOf = new Map(dict.words.map((word, i) => [word, dict.tiers[i]]));
+    const tooRare = puzzles.flatMap((puzzle) =>
+      puzzle.required.filter((word) => (tierOf.get(word) ?? Infinity) > LIST_CEILING),
+    );
+    expect(tooRare).toEqual([]);
+  });
+
+  it('leaves the rarer words on the grid, but not asked for', () => {
+    const dict = dictionary();
+    const tierOf = new Map(dict.words.map((word, i) => [word, dict.tiers[i]]));
+    const misplaced = puzzles.flatMap((puzzle) =>
+      [...puzzle.unlisted].filter(
+        (word) =>
+          (tierOf.get(word) ?? 0) <= LIST_CEILING ||
+          puzzle.listed.has(word) ||
+          puzzle.bonus.has(word) ||
+          !traceable(puzzle, word, puzzle.paths.get(word)),
+      ),
+    );
+    expect(misplaced).toEqual([]);
   });
 
   it('keeps bonus words off the list, and traceable', () => {
-    for (const puzzle of puzzles) {
-      const required = new Set(puzzle.required);
-      for (const word of puzzle.bonus) {
-        expect(required.has(word)).toBe(false);
-        expect(traceable(puzzle, word, puzzle.paths.get(word))).toBe(true);
-      }
-    }
+    const misplaced = puzzles.flatMap((puzzle) =>
+      [...puzzle.bonus].filter(
+        (word) =>
+          puzzle.required.includes(word) || !traceable(puzzle, word, puzzle.paths.get(word)),
+      ),
+    );
+    expect(misplaced).toEqual([]);
   });
 
   it('counts the squares of one route per word, the route it traces (PLAY-25)', () => {
-    for (const puzzle of puzzles) {
-      for (const word of puzzle.required) {
+    const miscounted = puzzles.flatMap((puzzle) =>
+      puzzle.required.filter((word) => {
         const path = puzzle.paths.get(word) ?? [];
-        expect(puzzle.starts.get(word)).toEqual([path[0]]);
-        expect([...(puzzle.uses.get(word) ?? [])].sort()).toEqual([...path].sort());
-      }
-    }
+        const starts = puzzle.starts.get(word) ?? [];
+        const uses = [...(puzzle.uses.get(word) ?? [])].sort().join();
+        return starts.join() !== String(path[0]) || uses !== [...path].sort().join();
+      }),
+    );
+    expect(miscounted).toEqual([]);
   });
 
   // Brute-forcing every route is affordable up to a 4×4, and a grid that small
   // spells several of its words more than one way, so the narrowing is tested
   // rather than assumed.
   it.runIf(difficulty.size <= 4)('leaves a word’s other routes uncounted (PLAY-25)', () => {
-    let redundant = 0;
-    for (const puzzle of puzzles) {
-      for (const word of puzzle.required) {
-        const stray = strayCells(puzzle, word);
-        if (stray.length) redundant++;
-        for (const cell of stray) {
-          expect(puzzle.uses.get(word), word).not.toContain(cell);
-          expect(puzzle.starts.get(word), word).not.toContain(cell);
-        }
-      }
-    }
-    expect(redundant).toBeGreaterThan(0);
+    const strays = puzzles.flatMap((puzzle) =>
+      puzzle.required.map((word) => ({ puzzle, word, stray: strayCells(puzzle, word) })),
+    );
+    expect(strays.some(({ stray }) => stray.length > 0)).toBe(true);
+    const counted = strays.filter(({ puzzle, word, stray }) =>
+      stray.some(
+        (cell) =>
+          (puzzle.uses.get(word) ?? []).includes(cell) ||
+          (puzzle.starts.get(word) ?? []).includes(cell),
+      ),
+    );
+    expect(counted.map(({ word }) => word)).toEqual([]);
   });
 
   it('rebuilds the same grid from the same seed', () => {
-    for (const [index, seed] of SEEDS.slice(0, 3).entries()) {
-      const again = buildPuzzle(difficulty.id, seed);
-      expect(again.grid).toEqual(puzzles[index].grid);
-      expect(again.required).toEqual(puzzles[index].required);
-    }
+    const again = SEEDS.slice(0, 3).map((seed) => buildPuzzle(difficulty.id, seed));
+    expect(again.map((puzzle) => puzzle.grid)).toEqual(puzzles.slice(0, 3).map((p) => p.grid));
+    expect(again.map((puzzle) => puzzle.required)).toEqual(
+      puzzles.slice(0, 3).map((p) => p.required),
+    );
   });
 
   it('agrees with a fresh path search on the anchor', () => {
-    for (const puzzle of puzzles) {
-      const path = findPath(puzzle.grid, puzzle.size, puzzle.neighbours, puzzle.anchor);
-      expect(traceable(puzzle, puzzle.anchor, path)).toBe(true);
-      expect(findPath(puzzle.grid, puzzle.size, puzzle.neighbours, 'zzzzq')).toBeNull();
-    }
+    const lost = puzzles.filter(
+      (puzzle) =>
+        !traceable(
+          puzzle,
+          puzzle.anchor,
+          findPath(puzzle.grid, puzzle.size, puzzle.neighbours, puzzle.anchor),
+        ),
+    );
+    expect(lost.map((puzzle) => puzzle.anchor)).toEqual([]);
+  });
+
+  it('finds no path for a word the grid cannot spell', () => {
+    const found = puzzles.filter(
+      (puzzle) => findPath(puzzle.grid, puzzle.size, puzzle.neighbours, 'zzzzq') !== null,
+    );
+    expect(found.map((puzzle) => puzzle.anchor)).toEqual([]);
   });
 });

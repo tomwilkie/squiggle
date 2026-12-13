@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { createGame, gameReducer, type GameState } from './game';
 import { applyEvents, claimFor, emptyMatch, type MatchEvent, type MatchState } from './match';
 import { progress, standing } from './progress';
-import { findValue, scoreGame } from './scoring';
 import { UNAIDED } from './wire';
 import { buildPuzzle } from './testFixtures';
 
@@ -48,9 +47,10 @@ describe('progress on your own', () => {
     const state = playAll(fresh(), words);
     const [share] = progress(state, null).shares;
 
+    // aces, case and clue: a point each, and three of the 32 on the list.
     expect(share.words).toBe(3);
-    expect(share.score).toBe(scoreGame(state).total);
-    expect(share.percent).toBeCloseTo((100 * 3) / puzzle.required.length, 3);
+    expect(share.score).toBe(3);
+    expect(share.percent).toBeCloseTo(9.375, 3);
   });
 
   it('reads full when the list is finished, and no fuller', () => {
@@ -62,8 +62,7 @@ describe('progress on your own', () => {
   });
 
   it('counts a bonus word without moving the bar', () => {
-    const bonus = [...puzzle.bonus][0];
-    const state = play(fresh(), bonus);
+    const state = play(fresh(), 'clive');
     const reading = progress(state, null);
 
     expect(reading.found).toBe(0);
@@ -86,18 +85,15 @@ describe('progress in a match', () => {
     expect(reading.shares.map((share) => share.words)).toEqual([1, 1]);
     // The segments are the found part of the bar and nothing besides.
     const filled = reading.shares.reduce((sum, share) => sum + share.percent, 0);
-    expect(filled).toBeCloseTo((100 * 2) / puzzle.required.length, 3);
+    expect(filled).toBeCloseTo(6.25, 3);
   });
 
-  it('puts your own share first, on whichever screen it is read', () => {
+  it.each([TOM, BETH])('puts your own share first on the screen %s reads', (me) => {
     const state = log(event(BETH, puzzle.required[0]));
-
-    for (const me of [TOM, BETH]) {
-      const reading = progress(fresh(), inMatch(state, me));
-      expect(reading.shares[0].mine).toBe(true);
-      expect(reading.shares[0].player).toBe(me);
-      expect(reading.shares[1].mine).toBe(false);
-    }
+    const reading = progress(fresh(), inMatch(state, me));
+    expect(reading.shares[0].mine).toBe(true);
+    expect(reading.shares[0].player).toBe(me);
+    expect(reading.shares[1].mine).toBe(false);
   });
 
   it('gives a player who has found nothing a segment of no width', () => {
@@ -117,8 +113,7 @@ describe('progress in a match', () => {
   });
 
   it('keeps a bonus word off both segments, and on its finder', () => {
-    const bonus = [...puzzle.bonus].sort()[0];
-    const state = log(event(BETH, bonus));
+    const state = log(event(BETH, 'cecil'));
     const reading = progress(fresh(), inMatch(state));
     const [mine, theirs] = reading.shares;
 
@@ -128,7 +123,7 @@ describe('progress in a match', () => {
       bonus: 1,
       words: 0,
       percent: 0,
-      score: findValue('bonus', bonus, UNAIDED),
+      score: 2,
     });
   });
 
@@ -141,13 +136,8 @@ describe('progress in a match', () => {
   });
 
   it('says who is ahead on the scores rather than on the word counts', () => {
-    const byLength = [...puzzle.required].sort((a, b) => a.length - b.length);
-    const short = byLength[0];
-    const long = byLength[byLength.length - 1];
-    expect(long.length).toBeGreaterThan(short.length);
-
     // One word each, so only the curve can separate them.
-    const state = log(event(TOM, short), event(BETH, long));
+    const state = log(event(TOM, 'aces'), event(BETH, 'exclusive'));
     expect(standing(progress(fresh(), inMatch(state, TOM)), 'cleared')).toEqual({
       how: 'cleared',
       result: 'lost',
@@ -164,10 +154,8 @@ describe('progress in a match', () => {
   });
 
   it('gives a conceded match to the other player, whatever the scores say (PLAY-26)', () => {
-    const byLength = [...puzzle.required].sort((a, b) => a.length - b.length);
-    const long = byLength[byLength.length - 1];
     // Tom is the only one who has found anything, and Tom is the one giving up.
-    const state = log(event(TOM, long));
+    const state = log(event(TOM, 'exclusive'));
 
     expect(standing(progress(fresh(), inMatch(state, TOM)), 'gaveUp')).toEqual({
       how: 'conceded',
@@ -188,11 +176,7 @@ describe('progress in a match', () => {
       result: 'drawn',
     });
 
-    const first = puzzle.required[0];
-    const twin = puzzle.required.find((word) => word !== first && word.length === first.length);
-    if (!twin) throw new Error('this grid has no second word of that length');
-
-    const state = log(event(TOM, first), event(BETH, twin));
+    const state = log(event(TOM, 'aces'), event(BETH, 'case'));
     expect(standing(progress(fresh(), inMatch(state)), 'cleared')).toEqual({
       how: 'cleared',
       result: 'drawn',

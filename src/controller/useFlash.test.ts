@@ -17,9 +17,4 @@ describe('flashKindFor', () => {
   it.each(cases)('flashes %s as a %s', (outcome, kind) => {
     expect(flashKindFor(outcome)).toBe(kind);
   });
-
-  it('keeps the miss for the three ways of getting it wrong', () => {
-    const missed = cases.filter(([, kind]) => kind === 'miss').map(([outcome]) => outcome);
-    expect(missed).toEqual(['tooShort', 'notOnGrid', 'notAWord']);
-  });
 });

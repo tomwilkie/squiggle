@@ -46,10 +46,17 @@ describe('a claim', () => {
   it('is an index and the help it was found with, never a word', () => {
     expect(isClaim(claim)).toBe(true);
     expect(isClaim({ ...claim, kind: 'bonus' })).toBe(true);
-    for (const asked of ['none', 'hinted', 'given']) {
-      expect(isClaim({ ...claim, aid: { asked, opened: false } })).toBe(true);
-      expect(isClaim({ ...claim, aid: { asked, opened: true } })).toBe(true);
-    }
+  });
+
+  it.each([
+    ['none', false],
+    ['none', true],
+    ['hinted', false],
+    ['hinted', true],
+    ['given', false],
+    ['given', true],
+  ])('takes an aid asked %s, opened %s', (asked, opened) => {
+    expect(isClaim({ ...claim, aid: { asked, opened } })).toBe(true);
   });
 
   it('takes an index anywhere inside the bound, and nothing outside it', () => {
@@ -150,18 +157,17 @@ describe('turning the shared board (PLAY-28)', () => {
     expect(isClientMessage({ type: 'turn' })).toBe(false);
   });
 
-  it('believes an orientation only if it is one of the four', () => {
-    for (const turns of [0, 1, 2, 3]) expect(isOrientation(turns)).toBe(true);
-    for (const value of [4, -1, 1.5, '1', null, undefined, NaN]) {
-      expect(isOrientation(value)).toBe(false);
-    }
+  it.each([0, 1, 2, 3])('believes orientation %s', (turns) => {
+    expect(isOrientation(turns)).toBe(true);
+  });
+
+  it.each([4, -1, 1.5, '1', null, undefined, NaN])('refuses orientation %s', (value) => {
+    expect(isOrientation(value)).toBe(false);
   });
 
   it('comes all the way round in four turns either way, and back in one', () => {
-    let turns = turnOrientation(0, 1);
-    expect(turns).toBe(1);
-    for (let step = 0; step < 3; step++) turns = turnOrientation(turns, 1);
-    expect(turns).toBe(0);
+    expect(turnOrientation(0, 1)).toBe(1);
+    expect(turnOrientation(3, 1)).toBe(0);
     expect(turnOrientation(0, -1)).toBe(3);
     expect(turnOrientation(turnOrientation(2, 1), -1)).toBe(2);
   });

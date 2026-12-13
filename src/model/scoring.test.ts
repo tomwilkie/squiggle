@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, gameReducer, help, restoreGame, toSnapshot, type GameState } from './game';
-import {
-  aidNow,
-  BONUS_WORD_SCORE,
-  findValue,
-  scoreGame,
-  UNAIDED,
-  wordScore,
-  type Scorecard,
-} from './scoring';
+import { aidNow, findValue, scoreGame, UNAIDED, wordScore, type Scorecard } from './scoring';
 import { buildPuzzle } from './testFixtures';
 
 const puzzle = buildPuzzle('medium', 20260231);
@@ -43,11 +35,10 @@ describe('the curve', () => {
   });
 
   it('makes every extra letter worth more than the one before it', () => {
-    for (let length = 6; length <= 16; length++) {
-      const step = wordScore(length) - wordScore(length - 1);
-      const previous = wordScore(length - 1) - wordScore(length - 2);
-      expect(step).toBeGreaterThan(previous);
-    }
+    const lengths = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+    expect(lengths.map((length) => wordScore(length) - wordScore(length - 1))).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+    ]);
   });
 });
 
@@ -70,8 +61,10 @@ describe('what a find is worth', () => {
 
   it('pays a bonus word a flat rate, whatever its length', () => {
     const card = scoreGame(playAll(fresh(), ['clive', 'lucile']));
-    expect(card.words.map((one) => one.points)).toEqual([BONUS_WORD_SCORE, BONUS_WORD_SCORE]);
-    expect(card.words.every((one) => one.kind === 'bonus')).toBe(true);
+    expect(card.words.map((one) => [one.kind, one.points])).toEqual([
+      ['bonus', 2],
+      ['bonus', 2],
+    ]);
   });
 
   it('lists the best find first', () => {
@@ -89,7 +82,7 @@ describe('the openings halve what comes after them (PLAY-21)', () => {
 
     expect(scored(scoreGame(play(state, 'exclusive')), 'exclusive')).toMatchObject({
       aid: UNAIDED,
-      points: wordScore(9),
+      points: 16,
     });
   });
 
@@ -99,7 +92,7 @@ describe('the openings halve what comes after them (PLAY-21)', () => {
 
     expect(scored(scoreGame(play(state, 'exclusive')), 'exclusive')).toMatchObject({
       aid: { asked: 'none', opened: true },
-      points: Math.ceil(wordScore(9) / 2),
+      points: 8,
     });
   });
 
@@ -116,12 +109,8 @@ describe('the openings halve what comes after them (PLAY-21)', () => {
 
   it('leaves a bonus word at its flat rate either side of the tier', () => {
     const open = playAll(fresh(), upTo(OPENS_AT, []));
-    expect(scored(scoreGame(play(fresh(), 'clive')), 'clive')).toMatchObject({
-      points: BONUS_WORD_SCORE,
-    });
-    expect(scored(scoreGame(play(open, 'clive')), 'clive')).toMatchObject({
-      points: BONUS_WORD_SCORE,
-    });
+    expect(scored(scoreGame(play(fresh(), 'clive')), 'clive')).toMatchObject({ points: 2 });
+    expect(scored(scoreGame(play(open, 'clive')), 'clive')).toMatchObject({ points: 2 });
   });
 
   /* A score that fell as the grid filled would punish a player for playing
@@ -134,7 +123,7 @@ describe('the openings halve what comes after them (PLAY-21)', () => {
     expect(help(later).opens).toBe(true);
     expect(scored(scoreGame(later), 'exclusive')).toMatchObject({
       aid: UNAIDED,
-      points: wordScore(9),
+      points: 16,
     });
     expect(scoreGame(later).total).toBeGreaterThanOrEqual(before.total);
   });
@@ -145,7 +134,7 @@ describe('the openings halve what comes after them (PLAY-21)', () => {
     expect(scoreGame(back).total).toBe(scoreGame(state).total);
     expect(scored(scoreGame(back), 'exclusive')).toMatchObject({
       aid: { asked: 'none', opened: true },
-      points: Math.ceil(wordScore(9) / 2),
+      points: 8,
     });
   });
 });
@@ -178,16 +167,16 @@ describe('nothing counts twice (PLAY-17)', () => {
   it('adds a longer word at the curve price, not twice it', () => {
     const before = scoreGame(playAll(fresh(), ['aces', 'excels']));
     const after = scoreGame(playAll(fresh(), ['aces', 'excels', 'exclusive']));
-    expect(after.total - before.total).toBe(wordScore(9));
+    expect(after.total - before.total).toBe(16);
   });
 
   it('leaves the total flat when the longest find was helped', () => {
     const keep = ['excels', 'exclusive'];
     const cold = scoreGame(playAll(fresh(), keep));
-    expect(cold.total).toBe(wordScore(6) + wordScore(9));
+    expect(cold.total).toBe(4 + 16);
 
     const opened = scoreGame(playAll(playAll(fresh(), upTo(OPENS_AT, keep)), keep));
-    expect(scored(opened, 'exclusive')?.points).toBe(Math.ceil(wordScore(9) / 2));
+    expect(scored(opened, 'exclusive')?.points).toBe(8);
   });
 });
 
@@ -200,9 +189,7 @@ describe('nothing counts twice (PLAY-17)', () => {
 describe('a find stamped by a build that still had hints', () => {
   it('halves it, rounding up, and quarters it under the openings too', () => {
     expect(findValue('listed', 'exclusive', { asked: 'hinted', opened: false })).toBe(8);
-    expect(findValue('listed', 'exclusive', { asked: 'hinted', opened: true })).toBe(
-      Math.ceil(wordScore(9) / 4),
-    );
+    expect(findValue('listed', 'exclusive', { asked: 'hinted', opened: true })).toBe(4);
   });
 
   it('leaves a four-letter word too cheap to halve', () => {
@@ -211,10 +198,10 @@ describe('a find stamped by a build that still had hints', () => {
 });
 
 describe('a whole scorecard', () => {
-  it('always totals its parts', () => {
-    const state = playAll(fresh(), [...puzzle.required, 'clive']);
-    const card = scoreGame(state);
-    expect(card.total).toBe(card.words.reduce((sum, one) => sum + one.points, 0));
+  it('totals its parts', () => {
+    const card = scoreGame(playAll(fresh(), ['aces', 'excels', 'exclusive', 'clive']));
+    expect(card.words.map((one) => one.points)).toEqual([16, 4, 2, 1]);
+    expect(card.total).toBe(23);
   });
 
   it('scores an empty game at nothing', () => {
