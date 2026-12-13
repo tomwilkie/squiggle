@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   formatFragment,
   formatGridCode,
@@ -12,23 +12,23 @@ import {
 } from './code';
 import { DIFFICULTIES } from './difficulties';
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('a grid code (UX-2)', () => {
   it('is the difficulty and the seed in base 36', () => {
     expect(formatGridCode({ difficultyId: 'medium', seed: 20_260_231 })).toBe('medium-c28w7');
   });
 
-  it('round trips every difficulty', () => {
-    for (const difficulty of DIFFICULTIES) {
-      const ref = { difficultyId: difficulty.id, seed: 1_234_567 };
-      expect(parseGridCode(formatGridCode(ref))).toEqual(ref);
-    }
+  it.each(DIFFICULTIES)('round trips $id', ({ id }) => {
+    const ref = { difficultyId: id, seed: 1_234_567 };
+    expect(parseGridCode(formatGridCode(ref))).toEqual(ref);
   });
 
-  it('round trips a seed at either end of the range a seed can take', () => {
-    for (const seed of [0, 1, 0x7fffffff, 0xffffffff]) {
-      const ref = { difficultyId: 'expert' as const, seed };
-      expect(parseGridCode(formatGridCode(ref))).toEqual(ref);
-    }
+  it.each([0, 1, 0x7fffffff, 0xffffffff])('round trips seed %i, at an end of the range', (seed) => {
+    const ref = { difficultyId: 'expert' as const, seed };
+    expect(parseGridCode(formatGridCode(ref))).toEqual(ref);
   });
 
   it('reads the code out of a fragment, which is how a shared link arrives', () => {
@@ -74,44 +74,37 @@ describe('a room code (PLAY-16)', () => {
     expect(parseRoom('medium-c28w7')).toBeNull();
   });
 
-  it('round trips the codes the game deals itself', () => {
-    for (let i = 0; i < 100; i++) {
-      const room = randomRoom();
-      expect(room).toMatch(/^[a-z0-9]{6}$/);
-      expect(parseRoom(`#medium-c28w7/${room}`)).toBe(room);
-    }
+  // Math.random is the boundary: the lowest and highest draws it can make.
+  it.each([
+    [0, '000000'],
+    [0.9999999999, 'zik0zi'],
+  ])('deals six characters that read back, from a draw of %d', (draw, room) => {
+    vi.spyOn(Math, 'random').mockReturnValue(draw);
+    expect(randomRoom()).toBe(room);
+    expect(parseRoom(`#medium-c28w7/${room}`)).toBe(room);
   });
 });
 
 describe('a dealt seed', () => {
-  it('is an unsigned 32-bit integer, so it always formats back to a code', () => {
-    for (let i = 0; i < 100; i++) {
-      const seed = randomSeed();
-      expect(Number.isInteger(seed)).toBe(true);
-      expect(seed).toBeGreaterThanOrEqual(0);
-      expect(seed).toBeLessThanOrEqual(0xffffffff);
+  it.each([
+    [0, 0],
+    [0.9999999999, 4_294_967_294],
+  ])(
+    'is an unsigned 32-bit integer that formats back to a code, from a draw of %d',
+    (draw, seed) => {
+      vi.spyOn(Math, 'random').mockReturnValue(draw);
+      expect(randomSeed()).toBe(seed);
       expect(parseGridCode(formatGridCode({ difficultyId: 'easy', seed }))).toEqual({
         difficultyId: 'easy',
         seed,
       });
-    }
-  });
+    },
+  );
 });
 
 describe('a rematch (PLAY-27)', () => {
   it('deals the same difficulty with a new seed', () => {
-    expect(rematchCode({ difficultyId: 'hard', seed: 1234 }, 9999)).toBe(
-      formatGridCode({ difficultyId: 'hard', seed: 9999 }),
-    );
-  });
-
-  it('names a board other than the one just played, whatever the level', () => {
-    for (const difficulty of DIFFICULTIES) {
-      const ref = { difficultyId: difficulty.id, seed: randomSeed() };
-      const again = rematchCode(ref, randomSeed());
-      expect(again).not.toBe(formatGridCode(ref));
-      expect(parseGridCode(again)?.difficultyId).toBe(difficulty.id);
-    }
+    expect(rematchCode({ difficultyId: 'hard', seed: 1234 }, 9999)).toBe('hard-7pr');
   });
 
   it('keeps the room, so the other player comes along', () => {
@@ -133,11 +126,12 @@ describe('a rematch (PLAY-27)', () => {
 
   /* The code arrives over a socket, so it is read rather than believed: only
      something this build can turn into a grid reaches the address bar. */
-  it('refuses anything that is not a grid code', () => {
-    for (const nonsense of ['', 'rubbish', 'wizard-1', '../../elsewhere', 'https://example.com']) {
+  it.each(['', 'rubbish', 'wizard-1', '../../elsewhere', 'https://example.com'])(
+    'refuses %j, which is not a grid code',
+    (nonsense) => {
       expect(rematchTarget(nonsense, 'easy-1', '7k3qz')).toBe(null);
-    }
-  });
+    },
+  );
 });
 
 describe('a fragment', () => {

@@ -28,10 +28,8 @@ describe('the dictionary', () => {
     },
   );
 
-  it('keeps words that are spelt the same either side of the Atlantic', () => {
-    for (const word of ['kerb', 'pavement', 'aluminium', 'sulphur']) {
-      expect(dictionary().isBritish(word), word).toBe(true);
-    }
+  it.each(['kerb', 'pavement', 'aluminium', 'sulphur'])('lists %s, a British spelling', (word) => {
+    expect(dictionary().isBritish(word)).toBe(true);
   });
 
   it('holds the whole shipped list', () => {
@@ -42,9 +40,7 @@ describe('the dictionary', () => {
 
   it('masks the letters of each word', () => {
     const dict = dictionary();
-    const index = dict.words.indexOf('cab');
-    if (index >= 0) {
-      expect(dict.masks[index]).toBe((1 << 2) | (1 << 0) | (1 << 1));
-    }
+    // a, c, e and s are bits 0, 2, 4 and 18.
+    expect(dict.masks[dict.words.indexOf('aces')]).toBe(0b100_0000_0000_0001_0101);
   });
 });

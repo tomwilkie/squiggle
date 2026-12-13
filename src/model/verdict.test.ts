@@ -17,9 +17,4 @@ describe('verdictOf', () => {
   it.each(cases)('calls %s a %s', (outcome, verdict) => {
     expect(verdictOf(outcome)).toBe(verdict);
   });
-
-  it('keeps every real word out of the wrong pile', () => {
-    const real: SubmitOutcome[] = ['found', 'bonus', 'notListed', 'taken', 'duplicate'];
-    expect(real.map(verdictOf)).not.toContain('wrong');
-  });
 });

@@ -47,14 +47,15 @@ describe('asking for notifications (PLAY-29)', () => {
     expect(canAskForNotices()).toBe(false);
   });
 
-  it('does not ask a player who has already said yes or no', () => {
-    for (const answer of ['granted', 'denied'] as const) {
+  it.each(['granted', 'denied'] as const)(
+    'does not ask a player who has already answered %s',
+    (answer) => {
       const request = vi.fn();
       stubNotification(answer, request);
       askForNotices();
       expect(request).not.toHaveBeenCalled();
-    }
-  });
+    },
+  );
 
   it('does nothing where the browser has no notifications at all', () => {
     expect(canAskForNotices()).toBe(false);
@@ -63,18 +64,22 @@ describe('asking for notifications (PLAY-29)', () => {
     }).not.toThrow();
   });
 
-  it('takes a prompt that throws, or rejects, as an answer', async () => {
+  it('takes a prompt that throws as an answer', () => {
     stubNotification('default', () => {
       throw new TypeError('needs a gesture');
     });
     expect(() => {
       askForNotices();
     }).not.toThrow();
+    expect(canAskForNotices()).toBe(false);
+  });
 
-    resetAsked();
+  it('takes a prompt that rejects as an answer', async () => {
+    // An unhandled rejection would fail the run, so settling quietly is the pass.
     stubNotification('default', () => Promise.reject(new Error('refused')));
     askForNotices();
     await Promise.resolve();
+    expect(canAskForNotices()).toBe(false);
   });
 
   it('copes with the callback form old Safari has', () => {
@@ -106,12 +111,10 @@ describe('raising a notification (PLAY-29)', () => {
     expect(raised[0].close).toHaveBeenCalled();
   });
 
-  it('raises nothing without permission', () => {
-    for (const answer of ['default', 'denied'] as const) {
-      const raised = stubNotification(answer);
-      showNotice(COPY);
-      expect(raised).toHaveLength(0);
-    }
+  it.each(['default', 'denied'] as const)('raises nothing when permission is %s', (answer) => {
+    const raised = stubNotification(answer);
+    showNotice(COPY);
+    expect(raised).toHaveLength(0);
   });
 
   it('raises nothing, and says nothing, where the browser has no notifications', () => {

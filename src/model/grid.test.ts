@@ -4,7 +4,7 @@ import { mulberry32 } from './rng';
 import type { Turns } from './types';
 
 const SIZES = [3, 4, 5, 6];
-const TURNS: Turns[] = [0, 1, 2, 3];
+const DISPLAY_3 = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 describe('laying a word along a walk', () => {
   const size = 4;
@@ -15,9 +15,8 @@ describe('laying a word along a walk', () => {
     const path = placeWord('anchor', size, live, around, mulberry32(7)) ?? [];
     expect(path).toHaveLength('anchor'.length);
     expect(new Set(path).size).toBe('anchor'.length);
-    for (let i = 1; i < path.length; i++) {
-      expect(around[path[i - 1]]).toContain(path[i]);
-    }
+    // Each step from the square before it to a neighbour of that square.
+    expect(path.slice(1).filter((cell, i) => !around[path[i]].includes(cell))).toEqual([]);
   });
 
   it('gives up rather than forcing a word that will not fit', () => {
@@ -29,40 +28,29 @@ describe('laying a word along a walk', () => {
 });
 
 describe('turning the board (UX-3)', () => {
-  it('shows the puzzle as it is when the board has not been turned', () => {
-    for (const size of SIZES) {
-      for (let display = 0; display < size * size; display++) {
-        expect(cellAtDisplay(display, 0, size)).toBe(display);
-      }
-    }
+  /* A 3×3 read off the screen a square at a time. Turned once, the bottom left
+     square (6) is the first one on screen, and the column it headed is now the
+     top row, so a word downwards reads across. */
+  it.each([
+    [0, [0, 1, 2, 3, 4, 5, 6, 7, 8]],
+    [1, [6, 3, 0, 7, 4, 1, 8, 5, 2]],
+    [2, [8, 7, 6, 5, 4, 3, 2, 1, 0]],
+    [3, [2, 5, 8, 1, 4, 7, 0, 3, 6]],
+  ] as [Turns, number[]][])('lays a 3×3 out turned %i times', (turns, cells) => {
+    expect(DISPLAY_3.map((display) => cellAtDisplay(display, turns, 3))).toEqual(cells);
   });
 
-  it('puts the foot of the left column at the top left, so a word downwards reads across', () => {
-    // A 3×3 turned once: the bottom left square (6) is now the first one on
-    // screen, and the column it headed is now the top row.
-    expect([0, 1, 2].map((display) => cellAtDisplay(display, 1, 3))).toEqual([6, 3, 0]);
-  });
+  it.each(SIZES)(
+    'is a quarter turn on a %i-square board: two make the half turn, and the other way undoes one',
+    (size) => {
+      const displays = Array.from({ length: size * size }, (_, display) => display);
+      const turned = (turns: Turns) =>
+        displays.map((display) => cellAtDisplay(display, turns, size));
 
-  it('only ever re-lays the squares it already had', () => {
-    for (const size of SIZES) {
-      for (const turns of TURNS) {
-        const shown = Array.from({ length: size * size }, (_, d) => cellAtDisplay(d, turns, size));
-        expect([...shown].sort((a, b) => a - b)).toEqual(
-          Array.from({ length: size * size }, (_, i) => i),
-        );
-      }
-    }
-  });
-
-  it('is a quarter turn: two of them are the half turn, and the other way undoes it', () => {
-    for (const size of SIZES) {
-      for (let display = 0; display < size * size; display++) {
-        expect(cellAtDisplay(cellAtDisplay(display, 1, size), 1, size)).toBe(
-          cellAtDisplay(display, 2, size),
-        );
-        expect(cellAtDisplay(display, 2, size)).toBe(size * size - 1 - display);
-        expect(cellAtDisplay(cellAtDisplay(display, 1, size), 3, size)).toBe(display);
-      }
-    }
-  });
+      expect(turned(0)).toEqual(displays);
+      expect(turned(1).map((cell) => cellAtDisplay(cell, 1, size))).toEqual(turned(2));
+      expect(turned(2)).toEqual([...displays].reverse());
+      expect(turned(1).map((cell) => cellAtDisplay(cell, 3, size))).toEqual(displays);
+    },
+  );
 });

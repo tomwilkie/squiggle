@@ -26,7 +26,7 @@ import {
   type GameState,
 } from './game';
 import { UNAIDED } from './scoring';
-import { buildPuzzle, routesOf } from './testFixtures';
+import { buildPuzzle } from './testFixtures';
 import type { Puzzle } from './types';
 import type { Aid } from './wire';
 
@@ -151,20 +151,18 @@ describe('submitting a word', () => {
 
   it('orders the bonus words shortest first, then alphabetically', () => {
     // Played longest-first, so a list that merely kept insertion order fails.
-    const played = [...puzzle.bonus].sort((a, b) => b.length - a.length || b.localeCompare(a));
-    let next = state;
-    for (const word of played) next = play(next, word);
-
-    const ordered = bonusSlots(next);
-    expect(new Set(ordered)).toEqual(new Set(played));
-    for (let i = 1; i < ordered.length; i += 1) {
-      const before = ordered[i - 1];
-      const after = ordered[i];
-      expect(before.length).toBeLessThanOrEqual(after.length);
-      if (before.length === after.length) {
-        expect(before.localeCompare(after)).toBeLessThan(0);
-      }
-    }
+    const played = ['lucile', 'elvis', 'clive', 'cecil', 'luvs', 'luis', 'levi', 'lesa', 'excl'];
+    expect(bonusSlots(playAll(state, played))).toEqual([
+      'excl',
+      'lesa',
+      'levi',
+      'luis',
+      'luvs',
+      'cecil',
+      'clive',
+      'elvis',
+      'lucile',
+    ]);
   });
 
   it('tells a non-word apart from a word that is not on the grid', () => {
@@ -187,7 +185,7 @@ describe('submitting a word', () => {
   it('registers repeats, so the view can react to each one', () => {
     const once = play(state, 'zzzz');
     const twice = play(once, 'zzzz');
-    expect(twice.feedback?.id).toBe((once.feedback?.id ?? 0) + 1);
+    expect([once.feedback?.id, twice.feedback?.id]).toEqual([1, 2]);
   });
 
   it('clears the grid and stops the clock once every word is in', () => {
@@ -207,8 +205,11 @@ describe('help you ask for', () => {
   const state = createGame(puzzle, T0);
 
   it('only offers short words to reveal', () => {
-    expect(revealableWords(state).every((word) => word.length <= 6)).toBe(true);
-    expect(revealableWords(state).length).toBeGreaterThan(0);
+    const offered = revealableWords(state);
+    expect(puzzle.required.filter((word) => !offered.includes(word))).toEqual([
+      'exclusive',
+      'seclusive',
+    ]);
   });
 
   it('counts a revealed word as found, but marks it as given', () => {
@@ -293,26 +294,20 @@ describe('help that arrives on its own', () => {
   });
 
   it('opens the word list two thirds of the way in', () => {
-    const far = playAll(
-      state,
-      puzzle.required.slice(0, Math.ceil((puzzle.required.length * 2) / 3)),
-    );
-    const word = puzzle.required.find((w) => !far.found.has(w) && w.length >= 9);
+    // 22 of the 32: two thirds, rounded up.
+    const far = playAll(state, puzzle.required.slice(0, 22));
     expect(help(far).opens).toBe(true);
-    if (word)
-      expect(slotFor(far, word).text).toBe(
-        `${word.slice(0, 2)}${'•'.repeat(word.length - 4)}${word.slice(-2)}`,
-      );
+    expect(slotFor(far, 'seclusive').text).toBe('se•••••ve');
   });
 
   it('counts only the words still to find, and fades letters when done with them', () => {
     const before = tileInfo(state);
     const startsBefore = before.starts.reduce((a, b) => a + b, 0);
     expect(before.spent.some(Boolean)).toBe(false);
-    expect(startsBefore).toBe(puzzle.required.length);
+    expect(startsBefore).toBe(32);
 
     const after = tileInfo(playAll(state, [puzzle.required[0]]));
-    expect(after.starts.reduce((a, b) => a + b, 0)).toBe(startsBefore - 1);
+    expect(after.starts.reduce((a, b) => a + b, 0)).toBe(31);
   });
 
   it('counts a word with more than one route once, at its canonical start', () => {
@@ -333,54 +328,45 @@ describe('help that arrives on its own', () => {
     expect(info.starts[3]).toBe(0);
   });
 
-  /** Words this grid can spell more than one way, with the squares only the
-      other routes touch — the redundancy PLAY-25 is about. */
-  const redundant = puzzle.required
-    .map((word) => {
-      const canonical = new Set(puzzle.paths.get(word) ?? []);
-      const stray = [...new Set(routesOf(puzzle, word).flat())].filter(
-        (cell) => !canonical.has(cell),
-      );
-      return { word, stray };
-    })
-    .filter(({ stray }) => stray.length > 0);
-
-  it('has words the fixture grid can spell more than one way', () => {
-    // Everything that follows is vacuous without them.
-    expect(redundant.length).toBeGreaterThan(0);
-  });
-
-  it('fades a letter only another route of the last word runs through (PLAY-25)', () => {
-    for (const { word, stray } of redundant) {
+  /* Words this grid can spell more than one way, with the squares only the
+     other routes touch — the redundancy PLAY-25 is about. */
+  it.each([
+    ['clue', [15]],
+    ['exec', [1]],
+    ['ices', [9]],
+    ['lice', [9, 12]],
+    ['sics', [9]],
+    ['vice', [9, 12]],
+    ['execs', [1]],
+    ['slice', [9, 12]],
+    ['vices', [9]],
+    ['slices', [9]],
+    ['exclusive', [12]],
+  ])(
+    'fades a letter only another route of %s runs through, when it is the last word (PLAY-25)',
+    (word, stray) => {
       const last = playAll(
         createGame(puzzle, T0),
         puzzle.required.filter((other) => other !== word),
       );
       const info = tileInfo(last);
-      for (const cell of stray) {
-        expect(info.uses[cell], `${word} at ${String(cell)}`).toBe(0);
-        expect(info.spent[cell], `${word} at ${String(cell)}`).toBe(true);
-      }
-      for (const cell of puzzle.paths.get(word) ?? []) {
-        expect(info.spent[cell], `${word} at ${String(cell)}`).toBe(false);
-      }
-    }
-  });
+      expect(stray.map((cell) => info.uses[cell])).toEqual(stray.map(() => 0));
+      expect(stray.map((cell) => info.spent[cell])).toEqual(stray.map(() => true));
+      expect((puzzle.paths.get(word) ?? []).filter((cell) => info.spent[cell])).toEqual([]);
+    },
+  );
 
   it('takes a word traced by a route the board does not count (PLAY-25)', () => {
-    const { word } = redundant[0];
-    const canonical = (puzzle.paths.get(word) ?? []).join();
-    const other = routesOf(puzzle, word).find((route) => route.join() !== canonical);
-    if (!other) throw new Error(`${word} has only one route`);
-
+    // The board counts clue as 9, 14, 10, 5; this is its other route.
+    const other = [9, 14, 10, 15];
     const state = gameReducer(createGame(puzzle, T0), {
       type: 'submit',
-      word,
+      word: 'clue',
       cells: other,
       now: T0,
     });
     expect(state.feedback?.outcome).toBe('found');
-    expect(state.found.has(word)).toBe(true);
+    expect(state.found.has('clue')).toBe(true);
     // The flash follows the route the player drew, not the counted one.
     expect(state.feedback?.cells).toEqual(other);
   });
@@ -394,10 +380,11 @@ describe('help that arrives on its own', () => {
 
 describe('turning the board', () => {
   it('cycles through four quarter turns', () => {
-    let state = createGame(puzzle, T0);
-    for (let i = 0; i < 4; i++) state = gameReducer(state, { type: 'turn', direction: 1 });
-    expect(state.turns).toBe(0);
-    expect(gameReducer(state, { type: 'turn', direction: -1 }).turns).toBe(3);
+    const quarter = (state: GameState) => gameReducer(state, { type: 'turn', direction: 1 });
+    const once = quarter(createGame(puzzle, T0));
+    expect(once.turns).toBe(1);
+    expect(quarter(quarter(quarter(once))).turns).toBe(0);
+    expect(gameReducer(createGame(puzzle, T0), { type: 'turn', direction: -1 }).turns).toBe(3);
   });
 });
 
@@ -597,11 +584,11 @@ describe('a paused match (PLAY-19)', () => {
     /* Each pause costs 100ms of wall clock and the countdown that follows it,
        so these are six seconds apart: what is being counted is the 900ms of
        play between one countdown ending and the next pause. */
-    let state = createGame(puzzle, T0);
-    for (let n = 0; n < 10; n++) {
-      const pausedAt = T0 + 900 + n * 6000;
-      state = resume(pause(state, pausedAt), pausedAt + 100);
-    }
+    const pausedAts = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => T0 + 900 + n * 6000);
+    const state = pausedAts.reduce(
+      (current, pausedAt) => resume(pause(current, pausedAt), pausedAt + 100),
+      createGame(puzzle, T0),
+    );
     // Ten spells of 900ms play: nine seconds on the clock, nothing shaved off.
     expect(elapsedSeconds(state, T0 + 60_000)).toBe(9);
   });
@@ -668,14 +655,15 @@ describe('a conceded match (PLAY-26)', () => {
     expect(elapsedSeconds(over, T0 + 600_000)).toBe(5);
   });
 
-  it('takes no word and no reveal afterwards, on either side', () => {
+  it.each([
+    ['the conceder', true],
+    ['the other player', false],
+  ])('takes no word and no reveal afterwards from %s', (_, mine) => {
     const word = puzzle.required[0];
-    for (const mine of [true, false]) {
-      const over = concede(createGame(puzzle, T0), mine, T0 + 1000);
-      expect(play(over, word, T0 + 2000)).toBe(over);
-      expect(gameReducer(over, { type: 'reveal', word, now: T0 + 2000 })).toBe(over);
-      expect(canReveal(over)).toBe(false);
-    }
+    const over = concede(createGame(puzzle, T0), mine, T0 + 1000);
+    expect(play(over, word, T0 + 2000)).toBe(over);
+    expect(gameReducer(over, { type: 'reveal', word, now: T0 + 2000 })).toBe(over);
+    expect(canReveal(over)).toBe(false);
   });
 
   it('lifts a pause it arrives into, so neither board is left behind the panel', () => {
@@ -986,13 +974,14 @@ describe('stepping back a turn (ARCH-3)', () => {
   });
 
   it('holds the last HISTORY_LIMIT steps and drops the rest', () => {
-    let history = start();
-    for (let turn = 0; turn < HISTORY_LIMIT + 5; turn++) {
-      history = historyReducer(history, { type: 'turn', direction: 1 });
-    }
+    const history = Array.from({ length: HISTORY_LIMIT + 5 }).reduce<GameHistory>(
+      (current) => historyReducer(current, { type: 'turn', direction: 1 }),
+      start(),
+    );
     expect(history.past.length).toBe(HISTORY_LIMIT);
-    // The oldest state held is the one HISTORY_LIMIT turns back, not the first.
-    expect(history.past[HISTORY_LIMIT - 1].turns).toBe(5 % 4);
+    // The oldest state held is the one HISTORY_LIMIT turns back, five quarter
+    // turns in, not the first.
+    expect(history.past[HISTORY_LIMIT - 1].turns).toBe(1);
   });
 
   it('refuses to step back into a pause', () => {

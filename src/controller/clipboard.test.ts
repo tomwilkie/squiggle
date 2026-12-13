@@ -24,7 +24,7 @@ describe('the share sheet', () => {
   });
 
   it('hands the payload over, and says it was shared', async () => {
-    const share = vi.fn().mockResolvedValue(undefined);
+    const share = vi.fn<Navigator['share']>().mockResolvedValue(undefined);
     withNavigator({ share });
 
     expect(canShareLinks()).toBe(true);
@@ -35,7 +35,7 @@ describe('the share sheet', () => {
   it('treats a dismissed sheet as an answer rather than a failure', async () => {
     const abort = new Error('Share canceled');
     abort.name = 'AbortError';
-    withNavigator({ share: vi.fn().mockRejectedValue(abort) });
+    withNavigator({ share: vi.fn<Navigator['share']>().mockRejectedValue(abort) });
 
     expect(await shareLink(PAYLOAD)).toBe('dismissed');
   });
@@ -43,14 +43,14 @@ describe('the share sheet', () => {
   it('falls back to the clipboard when the share is refused for a real reason', async () => {
     const barred = new Error('Permission denied');
     barred.name = 'NotAllowedError';
-    withNavigator({ share: vi.fn().mockRejectedValue(barred) });
+    withNavigator({ share: vi.fn<Navigator['share']>().mockRejectedValue(barred) });
 
     expect(await shareLink(PAYLOAD)).toBe('unavailable');
   });
 
   it('believes canShare when the browser offers it, and does not share', async () => {
-    const share = vi.fn().mockResolvedValue(undefined);
-    const canShare = vi.fn().mockReturnValue(false);
+    const share = vi.fn<Navigator['share']>().mockResolvedValue(undefined);
+    const canShare = vi.fn<Navigator['canShare']>().mockReturnValue(false);
     withNavigator({ share, canShare });
 
     expect(await shareLink(PAYLOAD)).toBe('unavailable');
@@ -59,8 +59,8 @@ describe('the share sheet', () => {
   });
 
   it('shares when canShare accepts the payload', async () => {
-    const share = vi.fn().mockResolvedValue(undefined);
-    withNavigator({ share, canShare: vi.fn().mockReturnValue(true) });
+    const share = vi.fn<Navigator['share']>().mockResolvedValue(undefined);
+    withNavigator({ share, canShare: vi.fn<Navigator['canShare']>().mockReturnValue(true) });
 
     expect(await shareLink(PAYLOAD)).toBe('shared');
     expect(share).toHaveBeenCalledWith(PAYLOAD);

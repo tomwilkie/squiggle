@@ -149,24 +149,32 @@ describe('two words landing together', () => {
 describe('playing one out', () => {
   it('lights a tile at a time, then settles, then makes way', () => {
     reset();
-    const word = words[0];
-    const path = puzzle.paths.get(word);
-    if (!path) throw new Error('no path');
+    // aces, which the fixture grid traces through squares 0, 1, 5 and 4.
+    const queued = take(noTrace, [event(THEM, 'aces')]);
+    expect(traceFrame(queued)).toBeNull(); // queued, not yet started
 
-    let state = take(noTrace, [event(THEM, word)]);
-    expect(traceFrame(state)).toBeNull(); // queued, not yet started
+    const one = advance(queued);
+    expect(traceFrame(one)).toEqual({ word: 'aces', player: THEM, cells: [0], complete: false });
+    const two = advance(one);
+    expect(traceFrame(two)).toEqual({ word: 'aces', player: THEM, cells: [0, 1], complete: false });
+    const three = advance(two);
+    expect(traceFrame(three)).toEqual({
+      word: 'aces',
+      player: THEM,
+      cells: [0, 1, 5],
+      complete: false,
+    });
+    const four = advance(three);
+    expect(traceFrame(four)).toEqual({
+      word: 'aces',
+      player: THEM,
+      cells: [0, 1, 5, 4],
+      complete: true,
+    });
 
-    for (let lit = 1; lit <= path.length; lit++) {
-      state = advance(state);
-      const frame = traceFrame(state);
-      expect(frame?.cells).toEqual(path.slice(0, lit));
-      expect(frame?.complete).toBe(lit === path.length);
-      expect(frame?.player).toBe(THEM);
-    }
-
-    state = advance(state);
-    expect(traceFrame(state)).toBeNull();
-    expect(playing(state)).toBe(false);
+    const gone = advance(four);
+    expect(traceFrame(gone)).toBeNull();
+    expect(playing(gone)).toBe(false);
   });
 
   it('shows the whole word at once when motion is not wanted', () => {
