@@ -1,5 +1,7 @@
 # Squiggle GB
 
+[![CI](https://github.com/tomwilkie/squiggle/actions/workflows/ci.yml/badge.svg)](https://github.com/tomwilkie/squiggle/actions/workflows/ci.yml) [![Coverage](https://codecov.io/gh/tomwilkie/squiggle/graph/badge.svg)](https://codecov.io/gh/tomwilkie/squiggle)
+
 A word hunt in the style of [Squaredle](https://squaredle.app): find every word hidden in a
 grid of letters by tracing a path through touching squares. British English throughout, four
 difficulties, grids generated on demand rather than drawn from a puzzle bank.
