@@ -24,6 +24,7 @@
     "scripts/*.mjs",
     "scripts/*.ts",
     /* The relay runs on Workers, but the suite that drives it is Node. */
-    "worker/*.test.ts"
+    "worker/*.test.ts",
+    "worker/relayCoverage.ts"
   ]
 }

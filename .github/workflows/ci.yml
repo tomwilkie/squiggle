@@ -5,7 +5,8 @@ on:
     branches: [main]
   pull_request:
 
-# Read-only unless a job asks for more; only `deploy` does.
+# Read-only unless a job asks for more: `check` asks for an OIDC token for the
+# Codecov upload, and `deploy` for pull-request write.
 permissions:
   contents: read
 
@@ -18,6 +19,10 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      # Codecov authenticates the upload with an OIDC token rather than a stored secret.
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -34,8 +39,18 @@ jobs:
       # fails here on the pull request rather than on the merge to main.
       - run: npm run deploy:check
       # The relay's own suite starts a real Worker, which wants the built site
-      # beside it — so it runs here rather than inside `npm test`.
+      # beside it — so it runs here rather than inside `npm test`. The Worker it
+      # brings up is instrumented, and the thresholds in vitest.worker.config.ts
+      # fail this step (WF-5).
       - run: npm run test:worker
+      # The thresholds are the gate; Codecov is the record, so a failed upload
+      # does not fail the run.
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: coverage/worker/lcov.info
+          flags: worker
+          fail_ci_if_error: false
 
   e2e:
     runs-on: ubuntu-26.04

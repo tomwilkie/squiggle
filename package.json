@@ -16,7 +16,7 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:worker": "vitest run --config vitest.worker.config.ts",
+    "test:worker": "vitest run --coverage --config vitest.worker.config.ts",
     "words": "python3 scripts/build_wordlists.py",
     "deploy:check": "wrangler deploy --dry-run && wrangler deploy --dry-run -c worker/wrangler.jsonc"
   },
@@ -32,7 +32,9 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-istanbul": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/istanbul-lib-instrument": "^2.1.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-react-hooks": "^7.1.1",
