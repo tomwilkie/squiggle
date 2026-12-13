@@ -260,6 +260,31 @@ file scores, which is no gate at all — and the per-directory floor on `src/mod
 it was meant to say instead: the pure layer stays near-total while the rest of the tree
 ratchets up behind it.
 
+**The relay is measured by its own run, with its own thresholds.** `npm run test:worker`
+instruments `worker/index.ts` with Istanbul's counters before `wrangler dev` bundles it, and
+`worker/relayCoverage.ts` reads the counters back out of workerd through the inspector before the
+relay suite stops the Worker. So the figure is what the relay suite really runs against a real
+Worker, not what a unit test could reach with a fake. It is Istanbul rather than V8, the one
+exception to `@vitest/coverage-v8`, because workerd keeps the inspector's Profiler domain for its
+own CPU profiler, and V8's coverage cannot be taken through it. The report goes to
+`coverage/worker/` — a table, `lcov` and `json-summary` — and the thresholds in
+`vitest.worker.config.ts` fail the `check` job. They are separate from the unit thresholds
+because the Worker is not in the unit run at all: no unit test imports it, so there it would
+read 0% for code the relay suite runs every CI run. The `check` job uploads
+`coverage/worker/lcov.info` to Codecov under the `worker` flag, authenticated with an OIDC token
+and set not to fail the run, because the thresholds are the gate and Codecov is the record. Only
+`worker/index.ts` is measured; the rest of `worker/` is the suite, its coverage reader and the
+Worker's config.
+
+The relay's figures, from the relay suite, measured on 2026-12-13:
+
+|                   | Statements | Branches | Functions | Lines  |
+| ----------------- | ---------- | -------- | --------- | ------ |
+| `worker/index.ts` | 95.8%      | 91.74%   | 90.47%    | 99.34% |
+| Its threshold     | 95%        | 91%      | 90%       | 99%    |
+
+The gate was checked by raising the lines threshold to 100% and watching the run go red.
+
 ## Deploying (WF-1)
 
 Merges to `main` publish; pull requests get a preview. Both come out of the `deploy` job in

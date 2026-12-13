@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { unstable_dev, type Unstable_DevWorker } from 'wrangler';
 import { COUNTDOWN_MS, UNAIDED } from '../src/model/wire';
 import type { Concession, MatchClock, MatchEvent, Pause, ServerMessage } from '../src/model/wire';
+import { collectRelayCoverage, freePort, instrumentRelay } from './relayCoverage';
 
 /* Two minutes is the grace a pause really gets before either player may lift
    it (PLAY-19); a suite cannot wait that out, so the relay takes it from the
@@ -16,6 +17,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let worker: Unstable_DevWorker;
 let state: string;
+let inspectorPort: number;
 
 beforeAll(async () => {
   /* A Durable Object keeps its storage on disk between runs, so without a
@@ -23,9 +25,12 @@ beforeAll(async () => {
      first run's rooms already full and already played. Found the hard way:
      the suite passed once and then failed identically for ever. */
   state = await mkdtemp(joinPath(tmpdir(), 'squiggle-relay-'));
-  worker = await unstable_dev('worker/index.ts', {
+  // The Worker is instrumented, so the suite measures the relay's coverage (WF-5).
+  inspectorPort = await freePort();
+  worker = await unstable_dev(await instrumentRelay(state), {
     config: 'worker/wrangler.jsonc',
     local: true,
+    inspectorPort,
     persistTo: state,
     vars: { PAUSE_GRACE_MS: String(GRACE_MS) },
     experimental: { disableExperimentalWarning: true },
@@ -33,6 +38,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
+  await collectRelayCoverage(inspectorPort);
   await worker.stop();
   await rm(state, { recursive: true, force: true });
 });
