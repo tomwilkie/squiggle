@@ -221,6 +221,13 @@ apiece. At about 3 MB it is more than twice the rest of the game, so it is loade
 lookup rather than at startup — its own chunk in the normal build, deferred inside the
 single-file one.
 
+"The most common sense wins" was the rule from the start, but not what the script did. A WordNet
+index line lists a lemma's synsets most common first, and the script took the last of them, so
+`tree` was an English actor and `table` was food
+([#144](https://github.com/tomwilkie/squiggle/issues/144)). Every word in the test fixtures had
+one sense, so nothing pinned which one wins; one of them has two now. Taking the first changed
+the definition of 38,130 words and left the coverage where it was.
+
 ## Help you ask for
 
 - **Reveal a word** (PLAY-4) — picks an unfound word of **six letters or fewer** and walks it
