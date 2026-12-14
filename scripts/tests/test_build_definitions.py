@@ -4,7 +4,8 @@ fixtures/words.txt stands in for words.ts. Each of its words reaches WordNet a
 different way: as it stands (able, lorry), by a suffix (cats), through an
 exception list (geese), by undoing a doubled consonant (stopping), by undoing a
 British spelling (colour), or not at all (zzzz). A lemma in two parts of speech
-takes the noun's gloss (cat), a gloss two words share is stored once, usage
+takes the noun's gloss (cat), a lemma with two senses takes the first, which is
+the most common (cat again), a gloss two words share is stored once, usage
 examples and a trailing full stop are dropped, and a long gloss is cut at a word
 boundary.
 """

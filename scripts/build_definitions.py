@@ -100,7 +100,9 @@ def read_index(wordnet, name):
         for line in fh:
             if not line.startswith("  "):
                 parts = line.split()
-                senses.setdefault(parts[0], parts[-1])
+                # The third field counts the synsets, and their offsets end the
+                # line, most common first.
+                senses.setdefault(parts[0], parts[-int(parts[2])])
     return senses
 
 
