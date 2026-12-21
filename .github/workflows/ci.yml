@@ -191,7 +191,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # renovate: datasource=github-releases depName=astral-sh/uv
-          version: 0.13.15
+          version: 0.14.0
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
 
@@ -206,7 +206,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # renovate: datasource=github-releases depName=astral-sh/uv
-          version: 0.13.15
+          version: 0.14.0
       # fail_under in pyproject.toml is the gate.
       - run: uv run --locked pytest
       # Codecov is the record, so a failed upload does not fail the run.
