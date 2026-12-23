@@ -1,6 +1,6 @@
 /**
- * The browser's system notifications, for the two moments a match counts
- * itself in (PLAY-29).
+ * The browser's system notifications, for the moments a match wants a
+ * player who is on another tab (PLAY-29, PLAY-33).
  *
  * A plain module rather than a hook, so what it does where the API is missing,
  * refused or throws is testable without a browser. Every path out of here is

@@ -66,4 +66,6 @@ const OPENS_IN = `The board opens in ${String(COUNTDOWN_SECONDS)} seconds.`;
 export const MATCH_NOTICES = {
   start: { title: 'Your match is starting', body: `They have joined. ${OPENS_IN}` },
   resume: { title: 'Your match is back on', body: `The pause is over. ${OPENS_IN}` },
+  /* Nothing is counting down: the offer waits for them (PLAY-33). */
+  rematch: { title: 'They want a rematch', body: 'Come back to the game to accept it.' },
 } as const;

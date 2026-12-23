@@ -24,17 +24,23 @@ export interface MatchMoment {
   readonly open: boolean;
   /** A pause is on (PLAY-19). */
   readonly paused: boolean;
+  /** The other player has asked for a rematch and is waiting on an answer (PLAY-32). */
+  readonly offered: boolean;
 }
 
-/** The two moments a match counts itself in on (PLAY-22). */
-export type MatchNotice = 'start' | 'resume';
+/**
+ * The two moments a match counts itself in on (PLAY-22), and the one where the
+ * other player is waiting on this one (PLAY-33).
+ */
+export type MatchNotice = 'start' | 'resume' | 'rematch';
 
 /**
  * Whether going from `before` to `after` is worth a notification, and which.
  *
- * Both are the moments a countdown starts, because the countdown is five
- * seconds of warning that is no use to somebody on another tab. A screen being
- * looked at is told already, by the countdown itself, so a visible page is
+ * Two are the moments a countdown starts, because the countdown is five
+ * seconds of warning that is no use to somebody on another tab. The third is a
+ * rematch offer, which goes nowhere until it is answered. A screen being
+ * looked at is told already, by the page itself, so a visible page is
  * never notified. `before` is null for the first reading of a match, which has
  * nothing to compare with and so nothing to announce.
  */
@@ -44,6 +50,8 @@ export function matchNotice(
   hidden: boolean,
 ): MatchNotice | null {
   if (!hidden || before === null) return null;
+  // An offer already standing when the page loads is on the page, not news.
+  if (before.heard && !before.offered && after.offered) return 'rematch';
   // Nothing counts in while a pause is on, so there is nothing to come back to.
   if (!after.open || after.paused) return null;
   if (before.heard && !before.open) return 'start';

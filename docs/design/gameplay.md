@@ -43,6 +43,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-30 | A player who reloads or opens the link mid-match joins the count-in where it has got to, and skips it once it is over                                           |
 | PLAY-31 | Opening the game a while after finishing a board deals a fresh one, rather than coming back to the board that was finished                                      |
 | PLAY-32 | A rematch in a match is offered by one player and accepted by the other, and neither leaves the finished board until it is                                      |
+| PLAY-33 | A player who is on another tab is notified when the other player offers a rematch                                                                               |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -643,7 +644,7 @@ a match and goes to another tab while the invite is in the post, or who is pause
 read something while the other player answers the door, cannot see the countdown (PLAY-22) that
 says the board is coming. So when the second player arrives, and when a pause lifts, the game
 raises a system notification — the browser's `Notification` — and clicking it brings the game's
-window forward in time for the count. Nothing else in a match raises one: not a word taken, not
+window forward in time for the count. Apart from a rematch offer (below), nothing else raises one: not a word taken, not
 a pause starting, not a concession. Those either need no answer or are there to read whenever you
 come back.
 
@@ -660,6 +661,11 @@ answers are worth naming:
   back for while the pause panel is up, so the start goes unannounced and the resume is announced
   instead.
 - **Reconnecting mid-pause to a pause that is still on** changes nothing, so it announces nothing.
+
+**A rematch offer is the third (PLAY-33).** Nothing is counting down, but the other player is waiting
+on an answer, and a finished match is when a player is likeliest to have gone to another tab. Only the
+player being asked is told, once an offer; one that was already standing when the page loaded is on the
+page and is not announced.
 
 **Permission is asked for once, inside a gesture, and only in a match.** A prompt on page load is
 the pattern browsers penalise and players dismiss, and on your own there is nothing to be told

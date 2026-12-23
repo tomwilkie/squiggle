@@ -869,6 +869,37 @@ test('tells a player on another tab that the pause is over', async ({ browser })
   expect((await noticeLog(tomBoard)).shown).toEqual([]);
 });
 
+test('tells a player on another tab that they have been offered a rematch', async ({ browser }) => {
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
+  await withNotices(tomBoard, 'granted');
+  await withNotices(bethBoard, 'granted');
+
+  const url = await startMatch(tomBoard);
+  await beth.goto(`/${url}`);
+  await bethBoard.ready();
+  await tomBoard.ready();
+
+  await tom.click('#giveup-button');
+  await tom.click('#giveup-button');
+  await expect(beth.locator('#rematch-offer')).toBeVisible();
+  // The match is over, so Beth goes to look at something else.
+  await hide(bethBoard, true);
+  await tom.click('#rematch-offer');
+
+  await expect
+    .poll(async () => (await noticeLog(bethBoard)).shown)
+    .toEqual([
+      {
+        title: 'They want a rematch',
+        body: 'Come back to the game to accept it.',
+        tag: 'squiggle-match',
+      },
+    ]);
+  // It is Tom's own offer, so there is nothing to tell him.
+  expect((await noticeLog(tomBoard)).shown).toEqual([]);
+});
+
 test('a solo board never asks to notify', async ({ page }) => {
   const board = new GamePage(page);
   await withNotices(board, 'default');

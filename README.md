@@ -83,7 +83,7 @@ same way, and neither count costs your clock a second. A board you are playing o
 starts the moment it is dealt.
 
 If you have gone to another tab, the browser tells you instead: a notification when the other
-player joins and when a pause lifts, and clicking it brings the game back in time for the count.
+player joins, when a pause lifts, and when they offer a rematch, and clicking it brings the game back.
 The game asks whether it may when you start a match, or at your first key or tap after you join
 one, and never on a board you are playing on your own. Say no and nothing else changes.
 
