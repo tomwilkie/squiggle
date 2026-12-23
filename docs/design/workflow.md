@@ -141,8 +141,9 @@ pauses inside a round trip settling on the first, only the pauser lifting it, a 
 dropped mid-pause coming back paused and still not the pauser, the pause outliving every socket
 in the room, and a lapsed pause being liftable by the other player. That last one needs the
 grace to be short, which is why the relay takes it from `PAUSE_GRACE_MS` and this suite is the
-only thing that sets it. The rematch (PLAY-27) is a third such property: both players told which
-board to move to, two rematches inside a round trip settling on one code and never naming a
+only thing that sets it. The rematch (PLAY-27) is a third such property: an offer moving nobody and
+not being its maker's to accept, a player who was away for it still being asked (PLAY-32), both players told which
+board to move to once it is accepted, two rematches inside a round trip settling on one code and never naming a
 second, a player who dropped before it being sent after the others by their `welcome`, one
 refused while the room is paused, and a code that is not a grid code dropped. Each was run
 against a relay broken in the matching way to confirm it fails.
@@ -181,7 +182,8 @@ across their grid, tile by tile, while the player who swiped it sees no such thi
 reload replays none of it (UX-15), and that a pause takes the tiles out of _both_
 pages — counted, not merely looked at — with only the pauser's Resume button live and no Pause
 button at all on a solo board (PLAY-19). A rematch (PLAY-27) is driven from both ends too: one
-player presses it on a cleared board and both screens land on the same new code in the same room,
+player offers it on a cleared board and neither screen moves, the other's prompt survives a reload
+and stays in view at the bottom of the page (PLAY-32, UX-27), and on accepting both screens land on the same new code in the same room,
 with the same letters on them, nothing of the finished board carried over and a word still
 crossing between them afterwards. On a board played alone the same item deals a fresh grid at the
 same level and is not in the menu at all until the board is over (UX-24).

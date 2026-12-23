@@ -560,9 +560,10 @@ test('concedes the match when one of the players gives up', async ({ browser }) 
 
 /* A rematch is a fresh board in the same room (PLAY-27), and the room is where
    the other player is: the relay room is keyed by the grid code as well as the
-   room code, so the player who pressed nothing has to be told where the game
-   went. That is what this drives — one player presses, both land. */
-test('takes both players to the same new board', async ({ browser }) => {
+   room code, so both have to be told where the game went. It takes both of them
+   (PLAY-32): one player offers and nothing moves, the other accepts and both
+   land. */
+test('offers a rematch, and takes both players to it once it is accepted', async ({ browser }) => {
   const [tomBoard, bethBoard] = await twoPlayers(browser);
   const [tom, beth] = [tomBoard.page, bethBoard.page];
 
@@ -627,18 +628,41 @@ test('takes both players to the same new board', async ({ browser }) => {
   await bethBoard.type(words[words.length - 1]);
   for (const page of [tom, beth]) await expect(page.locator('#finish')).toBeVisible();
 
-  // Tom presses it; Beth presses nothing and comes along all the same.
+  // Either of them can ask, from the finished board itself (UX-27).
+  for (const page of [tom, beth]) await expect(page.locator('#rematch-offer')).toBeEnabled();
+
+  // Tom does, from the menu, which is the same offer.
   await tom.click('#share-button');
   await tom.click('#rematch');
 
-  /* Both screens leave the finished board, and Beth's leaves it because the
-     relay told it where the game went rather than because she pressed
-     anything. One board, not two: the same code on both. */
+  // He is told he is waiting, she is asked, and neither board has gone.
+  await expect(tom.locator('#rematch-prompt')).toHaveAttribute('data-offer', 'mine');
+  await expect(tom.locator('#rematch-prompt button')).toHaveCount(0);
+  const accept = beth.locator('#rematch-accept');
+  await expect(accept).toBeVisible();
+  for (const page of [tom, beth]) {
+    await expect(page.locator('#finish')).toBeVisible();
+    expect(new URL(page.url()).hash).toBe(url);
+  }
+
+  // A reload does not lose the question, and nor does reading down the page.
+  await beth.reload();
+  await expect(accept).toBeVisible();
+  await beth.setViewportSize({ width: 390, height: 600 });
+  await beth.evaluate(() => {
+    window.scrollTo(0, document.body.scrollHeight);
+  });
+  expect(await beth.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  await expect(accept).toBeInViewport({ ratio: 1 });
+  await accept.click();
+
+  /* Both screens leave the finished board because the relay told them where
+     the game went. One board, not two: the same code on both. */
   const again = await tomBoard.waitForNewCode(played);
   expect(again).toMatch(/^easy-/);
   expect(await bethBoard.waitForNewCode(played)).toBe(again);
 
-  // The room is kept, which is the whole of how she was carried along.
+  // The room is kept, which is the whole of how they stay together.
   for (const page of [tom, beth]) {
     await expect(page).toHaveURL(new RegExp(`#${again}/${room}$`));
   }

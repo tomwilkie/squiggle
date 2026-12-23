@@ -44,6 +44,7 @@ const PLAYERS_KEY = 'players';
 const PAUSE_KEY = 'pause';
 const CONCEDED_KEY = 'conceded';
 const REMATCH_KEY = 'rematch';
+const OFFER_KEY = 'offer';
 const TURNS_KEY = 'turns';
 const CLOCK_KEY = 'clock';
 
@@ -89,6 +90,15 @@ interface Started {
   readonly played: number;
 }
 
+/**
+ * A rematch one player has asked for and the other has not agreed to yet
+ * (PLAY-32): who asked, and the board they will both get if it is accepted.
+ */
+interface Offered {
+  readonly by: PlayerId;
+  readonly code: string;
+}
+
 const eventKey = (seq: number) => `${EVENT_PREFIX}${String(seq).padStart(8, '0')}`;
 
 export class Room implements DurableObject {
@@ -98,6 +108,8 @@ export class Room implements DurableObject {
   private conceded: Conceded | null = null;
   /** The board this room has agreed to move to, if it has (PLAY-27). */
   private rematch: string | null = null;
+  /** The rematch waiting on the other player's answer, if one is (PLAY-32). */
+  private offer: Offered | null = null;
   /** Which way up the board is, for both players (PLAY-28). */
   private turns: Orientation = 0;
   /** Null until the room fills, which is when the match starts (PLAY-30). */
@@ -120,6 +132,8 @@ export class Room implements DurableObject {
       // A match conceded before the room dozed off is still conceded (PLAY-26).
       this.conceded = (await ctx.storage.get<Conceded>(CONCEDED_KEY)) ?? null;
       this.rematch = (await ctx.storage.get<string>(REMATCH_KEY)) ?? null;
+      // An offer nobody has answered is still an offer (PLAY-32).
+      this.offer = (await ctx.storage.get<Offered>(OFFER_KEY)) ?? null;
       // A room that dozed off turned wakes up turned (PLAY-28).
       this.turns = (await ctx.storage.get<Orientation>(TURNS_KEY)) ?? 0;
       this.started = (await ctx.storage.get<Started>(CLOCK_KEY)) ?? null;
@@ -211,6 +225,8 @@ export class Room implements DurableObject {
       // A rematch is agreed once and the room keeps saying so, which is what
       // sends a player who was away for it after the others (PLAY-27).
       rematch: this.rematch,
+      // And one who was away when it was offered still gets asked (PLAY-32).
+      offered: this.offer?.by ?? null,
       // And whichever way up the board is, so a player who rejoins sees the
       // letters where the other player is looking at them (PLAY-28).
       turns: this.turns,
@@ -247,7 +263,7 @@ export class Room implements DurableObject {
         send(ws, { type: 'pause', pause: this.pauseState() });
         return;
       }
-      await this.setRematch(ws, parsed.code);
+      await this.setRematch(ws, player, parsed.code);
       return;
     }
 
@@ -388,9 +404,13 @@ export class Room implements DurableObject {
    * A room is keyed by the grid code as well as the room code, so a new board
    * is a different Durable Object and the player who pressed nothing would
    * never hear of it. The room the two of them are already in is the one
-   * thing both sockets are on, so the code goes through it: the first one in
-   * is the board, the sender of a second is told which board won, and both
-   * screens move themselves when the broadcast lands.
+   * thing both sockets are on, so the code goes through it, and both screens
+   * move themselves when the broadcast lands.
+   *
+   * It takes both players (PLAY-32). The first to ask makes an offer, which
+   * moves nobody; the other one asking is the acceptance, whether they pressed
+   * it knowing of the offer or inside the same round trip. The board is the
+   * one offered, so there is only ever one to name.
    *
    * It is room state rather than an event, the way a pause is: the log is an
    * append-only record of who found what on *this* board, and a board that is
@@ -401,16 +421,30 @@ export class Room implements DurableObject {
    * one; what it can settle is which of two codes the room moves to, which is
    * the part neither client can.
    */
-  private async setRematch(ws: WebSocket, code: string): Promise<void> {
+  private async setRematch(ws: WebSocket, player: PlayerId, code: string): Promise<void> {
     if (this.rematch) {
       send(ws, { type: 'rematch', code: this.rematch });
       return;
     }
-    this.rematch = code;
-    await this.ctx.storage.put(REMATCH_KEY, code);
-    // Nobody is excepted: the presser moves on the broadcast too, so one
+    if (!this.offer) {
+      this.offer = { by: player, code };
+      await this.ctx.storage.put(OFFER_KEY, this.offer);
+      this.broadcast({ type: 'offered', by: player });
+      return;
+    }
+    if (this.offer.by === player) {
+      // Nobody accepts their own offer, however often they press.
+      send(ws, { type: 'offered', by: player });
+      return;
+    }
+    const agreed = this.offer.code;
+    this.rematch = agreed;
+    this.offer = null;
+    await this.ctx.storage.put(REMATCH_KEY, agreed);
+    await this.ctx.storage.delete(OFFER_KEY);
+    // Nobody is excepted: the accepter moves on the broadcast too, so one
     // answer puts both players on the board rather than two.
-    this.broadcast({ type: 'rematch', code });
+    this.broadcast({ type: 'rematch', code: agreed });
   }
 
   /**

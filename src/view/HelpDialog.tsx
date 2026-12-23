@@ -125,9 +125,9 @@ export function HelpDialog({ open, code, shareUrl, onClose, onCopy, onPlayCode, 
               minutes, after which either of you can.
             </p>
             <p>
-              When the board is finished, the same menu offers a <b>Rematch</b>: a fresh grid at
-              this level, with both of you carried onto it, so neither of you has to send a link
-              again.
+              When the board is finished, either of you can ask for a <b>Rematch</b>: a fresh grid
+              at this level. The other player is asked to accept, and once they do you are both
+              carried onto it, so neither of you has to send a link again.
             </p>
             <p>
               Turning the board turns it for both of you, whichever of you presses ↻, so you are

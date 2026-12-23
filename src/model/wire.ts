@@ -122,7 +122,10 @@ export type ClientMessage =
   | { readonly type: 'resume' }
   /** Giving up, which in a match concedes it (PLAY-26). */
   | { readonly type: 'concede' }
-  /** The board a rematch would deal, offered for the relay to settle (PLAY-27). */
+  /**
+   * Offers a rematch on this board, or accepts the one the other player has
+   * already offered: the relay knows which it is (PLAY-27, PLAY-32).
+   */
   | { readonly type: 'rematch'; readonly code: string }
   /**
    * A quarter turn of the board both players are looking at (PLAY-28). Asked
@@ -143,6 +146,12 @@ export type ServerMessage =
       /** So a player who drops over a rematch is sent after it (PLAY-27). */
       readonly rematch: string | null;
       /**
+       * Who has offered a rematch nobody has accepted yet, so a player who
+       * drops comes back to the question (PLAY-32). A relay built before
+       * offers leaves it out (ARCH-5).
+       */
+      readonly offered?: PlayerId | null;
+      /**
        * So a player who drops comes back to the board the right way up
        * (PLAY-28). A relay built before this leaves it out, which is how a
        * client knows to turn its board on its own (ARCH-5).
@@ -160,6 +169,8 @@ export type ServerMessage =
   | { readonly type: 'pause'; readonly pause: Pause | null }
   /** The match is over and whose fault it is. A concession never lifts (PLAY-26). */
   | { readonly type: 'conceded'; readonly conceded: Concession }
+  /** One player wants a rematch, and the other has yet to agree (PLAY-32). */
+  | { readonly type: 'offered'; readonly by: PlayerId }
   /** The board both players move to, settled by the relay (PLAY-27). */
   | { readonly type: 'rematch'; readonly code: string }
   /**

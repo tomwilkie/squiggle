@@ -1,0 +1,35 @@
+/* The question a finished match leaves the two players with (UX-27). */
+.prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* Somebody is waiting on an answer, so it stays in sight while the word list
+   is read. Over the board and its toast, under the menus. */
+.prompt[data-offer='theirs'] {
+  position: sticky;
+  top: 8px;
+  z-index: 10;
+  border: 2px solid var(--accent);
+}
+
+.note {
+  margin: 0;
+  font-weight: 600;
+}
+
+.prompt .accept,
+.prompt .accept:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-solid);
+}

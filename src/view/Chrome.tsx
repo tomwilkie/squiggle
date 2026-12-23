@@ -325,7 +325,7 @@ function ShareMenu({
             <button type="button" role="menuitem" id="rematch" onClick={menu.choose(onRematch)}>
               <b>Rematch</b>
               <small>
-                {inMatch ? 'a new board, both of you on it' : 'a new board at this level'}
+                {inMatch ? 'a new board, once you both agree' : 'a new board at this level'}
               </small>
             </button>
           )}

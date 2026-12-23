@@ -6,6 +6,7 @@ import {
   cleared,
   emptyMatch,
   matchOpen,
+  offerOf,
   scoreboard,
   wordAt,
   type MatchEvent,
@@ -229,5 +230,13 @@ describe('opening the board (PLAY-20)', () => {
 
   it('opens it for a log that has claims in it, whatever the roster says', () => {
     expect(matchOpen([TOM], [event(TOM, puzzle.required[0])])).toBe(true);
+  });
+});
+
+describe('a rematch offer (PLAY-32)', () => {
+  it('is the question for one player and the wait for the other', () => {
+    expect(offerOf(null, TOM)).toBe('none');
+    expect(offerOf(TOM, TOM)).toBe('mine');
+    expect(offerOf(TOM, BETH)).toBe('theirs');
   });
 });
