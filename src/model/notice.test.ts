@@ -1,10 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { matchNotice, type MatchMoment } from './notice';
+import { lastMoment, matchNotice, type MatchMoment } from './notice';
 
-const CONNECTING: MatchMoment = { heard: false, open: false, paused: false, offered: false };
-const WAITING: MatchMoment = { heard: true, open: false, paused: false, offered: false };
-const PLAYING: MatchMoment = { heard: true, open: true, paused: false, offered: false };
-const PAUSED: MatchMoment = { heard: true, open: true, paused: true, offered: false };
+const CONNECTING: MatchMoment = {
+  heard: false,
+  open: false,
+  paused: false,
+  offered: false,
+  agreed: false,
+};
+const WAITING: MatchMoment = {
+  heard: true,
+  open: false,
+  paused: false,
+  offered: false,
+  agreed: false,
+};
+const PLAYING: MatchMoment = {
+  heard: true,
+  open: true,
+  paused: false,
+  offered: false,
+  agreed: false,
+};
+const PAUSED: MatchMoment = {
+  heard: true,
+  open: true,
+  paused: true,
+  offered: false,
+  agreed: false,
+};
 
 describe('the notice a match sends (PLAY-29)', () => {
   it('announces the second player arriving to a hidden page', () => {
@@ -25,7 +49,7 @@ describe('the notice a match sends (PLAY-29)', () => {
     expect(matchNotice(null, PAUSED, true)).toBeNull();
   });
 
-  it('says nothing when a reload or a rematch finds the room full already', () => {
+  it('says nothing when a reload finds the room full already', () => {
     // Nobody was waiting: the screen had not heard the roster until now.
     expect(matchNotice(CONNECTING, PLAYING, true)).toBeNull();
   });
@@ -56,5 +80,26 @@ describe('the notice a match sends (PLAY-29)', () => {
     expect(matchNotice(asked, asked, true)).toBeNull();
     // Nor is one a page finds when it loads.
     expect(matchNotice(CONNECTING, asked, true)).toBeNull();
+  });
+
+  /** Every notice a run of readings raises on a hidden page, as the hook reads them. */
+  const noticesFor = (readings: readonly MatchMoment[]) => {
+    let last: MatchMoment | null = null;
+    return readings.flatMap((now) => {
+      const notice = matchNotice(last, now, true);
+      last = lastMoment(last, now);
+      return notice ? [notice] : [];
+    });
+  };
+  const AGREED: MatchMoment = { ...PLAYING, agreed: true };
+
+  it('announces a rematch starting once, whoever reaches it first (PLAY-34)', () => {
+    expect(noticesFor([PLAYING, AGREED, CONNECTING, PLAYING, PLAYING])).toEqual(['start']);
+    expect(noticesFor([PLAYING, AGREED, CONNECTING, WAITING, PLAYING])).toEqual(['start']);
+  });
+
+  it('does not take a different room for a rematch', () => {
+    expect(noticesFor([PLAYING, CONNECTING, PLAYING])).toEqual([]);
+    expect(noticesFor([PAUSED, CONNECTING, PLAYING])).toEqual([]);
   });
 });

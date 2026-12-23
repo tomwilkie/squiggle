@@ -44,6 +44,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-31 | Opening the game a while after finishing a board deals a fresh one, rather than coming back to the board that was finished                                      |
 | PLAY-32 | A rematch in a match is offered by one player and accepted by the other, and neither leaves the finished board until it is                                      |
 | PLAY-33 | A player who is on another tab is notified when the other player offers a rematch                                                                               |
+| PLAY-34 | A player who is on another tab is notified when a rematch starts, whichever of the two reaches it first                                                         |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -655,8 +656,11 @@ notification on top of it is noise. So a notice goes only to a page whose `visib
 answers are worth naming:
 
 - **A room that is full when the screen first hears of it is not an arrival.** A reload into a
-  match in progress, and the new room a rematch moves both players into, can both find the other
-  player there already; nobody was waiting, so nobody is told.
+  match in progress finds the other player there already; nobody was waiting, so nobody is told.
+- **A rematch starting is told whichever player reaches it first (PLAY-34).** It used to be read as
+  the case above, so a player who had offered one and gone to another tab heard of it only if they
+  happened to reach the new room before the player who accepted. They were waiting, so the screen
+  remembers that a rematch was agreed until it hears from the new room, and says so once.
 - **A room that fills straight into a pause waits for the resume.** There is no count to come
   back for while the pause panel is up, so the start goes unannounced and the resume is announced
   instead.

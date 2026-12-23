@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { matchNotice, type MatchMoment, type MatchNotice } from '../model/notice';
+import { lastMoment, matchNotice, type MatchMoment, type MatchNotice } from '../model/notice';
 import { askForNotices, canAskForNotices, showNotice, type NoticeCopy } from './notices';
 import type { MatchController } from './useMatch';
 
@@ -27,6 +27,7 @@ export function useMatchNotices(
   const open = match.active && !match.waiting;
   const paused = match.active && match.pause !== null;
   const offered = match.offer === 'theirs';
+  const agreed = match.active && match.rematch !== null;
 
   const last = useRef<MatchMoment | null>(null);
   useEffect(() => {
@@ -34,11 +35,11 @@ export function useMatchNotices(
       last.current = null;
       return;
     }
-    const now: MatchMoment = { heard, open, paused, offered };
+    const now: MatchMoment = { heard, open, paused, offered, agreed };
     const notice = matchNotice(last.current, now, document.visibilityState === 'hidden');
-    last.current = now;
+    last.current = lastMoment(last.current, now);
     if (notice) showNotice(copy[notice]);
-  }, [match.active, heard, open, paused, offered, copy]);
+  }, [match.active, heard, open, paused, offered, agreed, copy]);
 
   useEffect(() => {
     if (!match.active || !canAskForNotices()) return;
