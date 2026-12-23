@@ -17,7 +17,7 @@ export interface MatchMoment {
   /**
    * The relay has told this screen who is in the room. Until it has, the
    * match is not waiting on anybody — it is only connecting — so a room that
-   * turns out to be full already is a reload or a rematch, not an arrival.
+   * turns out to be full already is a reload, not an arrival.
    */
   readonly heard: boolean;
   /** Both players are in, so the board is theirs (PLAY-20). */
@@ -26,6 +26,8 @@ export interface MatchMoment {
   readonly paused: boolean;
   /** The other player has asked for a rematch and is waiting on an answer (PLAY-32). */
   readonly offered: boolean;
+  /** Both have agreed to a rematch, so this board is about to be left (PLAY-27). */
+  readonly agreed: boolean;
 }
 
 /**
@@ -55,6 +57,21 @@ export function matchNotice(
   // Nothing counts in while a pause is on, so there is nothing to come back to.
   if (!after.open || after.paused) return null;
   if (before.heard && !before.open) return 'start';
+  // The other player may be first onto a rematch's board, and it is starting
+  // all the same (PLAY-34).
+  if (before.agreed && !after.agreed) return 'start';
   if (before.open && before.paused) return 'resume';
   return null;
+}
+
+/**
+ * The reading to compare the next one with.
+ *
+ * A rematch is a new room, and the screen hears nothing from it at first. That
+ * silence says nothing about the match, so the reading that agreed the rematch
+ * is kept through it, and the new board is known for the one that was agreed
+ * whichever player reaches it first (PLAY-34).
+ */
+export function lastMoment(before: MatchMoment | null, now: MatchMoment): MatchMoment {
+  return before?.agreed && !now.heard ? before : now;
 }

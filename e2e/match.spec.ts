@@ -900,6 +900,44 @@ test('tells a player on another tab that they have been offered a rematch', asyn
   expect((await noticeLog(tomBoard)).shown).toEqual([]);
 });
 
+test('tells a player on another tab that their rematch is starting', async ({ browser }) => {
+  const [tomBoard, bethBoard] = await twoPlayers(browser);
+  const [tom, beth] = [tomBoard.page, bethBoard.page];
+  await withNotices(tomBoard, 'granted');
+
+  const url = await startMatch(tomBoard);
+  const [played] = url.slice(1).split('/');
+  /* Beth is first onto the new board every time: hearing of a room that is
+     already full is the case that used to say nothing (PLAY-34). */
+  await tom.routeWebSocket(
+    (socket) => socket.pathname.startsWith('/room/') && !socket.pathname.includes(played),
+    async (socket) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      socket.connectToServer();
+    },
+  );
+  await beth.goto(`/${url}`);
+  await bethBoard.ready();
+  await tomBoard.ready();
+
+  await tom.click('#giveup-button');
+  await tom.click('#giveup-button');
+  await tom.click('#rematch-offer');
+  await hide(tomBoard, true);
+  await beth.click('#rematch-accept');
+
+  await expect(tom.locator('#countdown')).toBeVisible();
+  await expect
+    .poll(async () => (await noticeLog(tomBoard)).shown)
+    .toEqual([
+      {
+        title: 'Your match is starting',
+        body: 'They have joined. The board opens in 5 seconds.',
+        tag: 'squiggle-match',
+      },
+    ]);
+});
+
 test('a solo board never asks to notify', async ({ page }) => {
   const board = new GamePage(page);
   await withNotices(board, 'default');
