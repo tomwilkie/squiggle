@@ -83,7 +83,7 @@ same way, and neither count costs your clock a second. A board you are playing o
 starts the moment it is dealt.
 
 If you have gone to another tab, the browser tells you instead: a notification when the other
-player joins and when a pause lifts, and clicking it brings the game back in time for the count.
+player joins, when a pause lifts, and when they offer a rematch, and clicking it brings the game back.
 The game asks whether it may when you start a match, or at your first key or tap after you join
 one, and never on a board you are playing on your own. Say no and nothing else changes.
 
@@ -109,9 +109,9 @@ on your own: there is nobody to hide it from.
 player wins the match whatever the scores were at the time. The button says so and asks twice
 before it takes it, so a mis-tap does not hand the game away. On a board you are playing on
 your own it does what it always did — ends the grid and shows you where every word was.
-When the board is finished, **Rematch** in the same menu deals another at the same level and
-takes the other player with it — the room rides along, so neither of you has to send a link
-again. Both of you land on the new board together, hidden and counted in the way a match always
+When the board is finished, press **Rematch**, above the board or in the same menu, to offer
+another at the same level. The other player is asked to accept, and nothing moves until they do —
+the room rides along, so neither of you has to send a link again. Both of you land on the new board together, hidden and counted in the way a match always
 starts. On a board you are playing alone the same item deals a fresh grid at the level you are
 on, which is what the ticked row of **New game** does.
 

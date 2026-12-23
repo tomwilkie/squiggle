@@ -37,6 +37,7 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-24 | A rematch is offered in the **Share** menu, and only after the game on screen is over                                 |
 | UX-25 | The GB badge on the end of the wordmark is drawn on the Union Flag rather than a plain navy pill                      |
 | UX-26 | The badge's flag is drawn in pastel tints of the page's own palette, not the flag's correct colours                   |
+| UX-27 | A finished match prompts for a rematch on the page, and prompts the other player to accept it, in plain sight         |
 
 ## Input
 
@@ -457,8 +458,20 @@ because after a finish it is what the menu is being opened for.
 **That menu rather than _New game_, for what it does with the other player.** On the face of it a
 rematch is a new grid, and the New game menu deals those; what makes it a rematch is that in a
 match it takes both players with it, and the Share menu is where everything to do with the other
-player lives. The two second lines say which it is: _a new board, both of you on it_ in a match,
+player lives. The two second lines say which it is: _a new board, once you both agree_ in a match,
 and _a new board at this level_ on your own.
+
+**A finished match asks on the page as well (UX-27).** The menu alone left the other player with
+nothing to see, so `RematchPrompt` stands above the game from the moment a match ends. It reads
+_Play again?_ with a **Rematch** button; once that is pressed, the player who pressed it is told
+they are waiting and the other gets **Accept rematch** (PLAY-32). It carries `data-offer` — `none`,
+`mine` or `theirs` — and its line is a live region, so a screen reader hears the offer arrive. The
+menu item is still there, and does the same thing. A solo board has nobody to ask and no prompt.
+
+**The other player's offer stays on the screen.** What a player does with a finished board is read
+down the word list, which on a phone is well below anything at the top of the page, so the prompt
+is sticky while there is an offer to answer, and only then. It sits outside the board's own column
+because a sticky element stops at the end of its parent.
 
 **On your own it deals what the ticked row of _New game_ deals.** One press does the same thing as
 two — open the New game menu, choose the level with the tick against it — and it is the same call

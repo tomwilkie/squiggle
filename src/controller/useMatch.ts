@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { CountIn } from '../model/game';
-import { matchOpen } from '../model/match';
+import { matchOpen, offerOf, type Offer } from '../model/match';
 import {
   roomPath,
   type Claim,
@@ -45,6 +45,8 @@ export interface MatchController {
   readonly conceded: ConcessionSnapshot | null;
   /** The board the relay says this room has agreed to play next (PLAY-27). */
   readonly rematch: string | null;
+  /** Whose rematch offer is waiting on an answer, if anyone's (PLAY-32). */
+  readonly offer: Offer;
   /**
    * Which way up the relay says the board is for both players, or null where
    * the board is this screen's own: no match, or a relay that does not share
@@ -63,9 +65,9 @@ export interface MatchController {
   /** Tells the other player the match is theirs (PLAY-26). */
   concede: () => void;
   /**
-   * Offers a board to play next, and waits: the relay settles which one, so
-   * two players pressing inside a round trip land on one board rather than
-   * two (PLAY-27).
+   * Offers a board to play next, or accepts the other player's offer
+   * (PLAY-32), and waits: the relay settles which board, so two players
+   * pressing inside a round trip land on one rather than two (PLAY-27).
    */
   askForRematch: (code: string) => void;
   /** Asks the relay for a quarter turn of the board both players see (PLAY-28). */
@@ -80,6 +82,7 @@ const IDLE: MatchSnapshot = {
   pause: null,
   conceded: null,
   rematch: null,
+  offered: null,
   turns: null,
   countIn: null,
 };
@@ -138,6 +141,7 @@ export function useMatch(code: string, room: string | null): MatchController {
       pause: snapshot.pause,
       conceded: snapshot.conceded,
       rematch: snapshot.rematch,
+      offer: offerOf(snapshot.offered, me),
       turns: snapshot.turns,
       countIn: snapshot.countIn,
       claim: (claim: Claim) => socket?.claim(claim),

@@ -14,6 +14,7 @@ import {
   MAX_PLAYER_ID,
   isGridCode,
   isOrientation,
+  isPlayerId,
   isMatchClock,
   type Claim,
   type Concession,
@@ -89,6 +90,13 @@ export interface MatchSnapshot {
   readonly rematch: string | null;
 
   /**
+   * Who has asked for a rematch the other player has yet to accept, or null
+   * (PLAY-32). A relay built before offers never says, and moves both players
+   * on the first press instead (ARCH-5).
+   */
+  readonly offered: PlayerId | null;
+
+  /**
    * Which way up the relay says the board is, for both players (PLAY-28). Null
    * until a `welcome` says so, and for good from a relay built before the
    * board was shared, which is how the screen knows to turn on its own
@@ -113,6 +121,7 @@ const EMPTY: MatchSnapshot = {
   pause: null,
   conceded: null,
   rematch: null,
+  offered: null,
   turns: null,
   countIn: null,
 };
@@ -181,6 +190,8 @@ export class MatchSocket {
   }
 
   /**
+   * Offers a rematch, or accepts the other player's (PLAY-32).
+   *
    * Asked for, never assumed, for the reason a pause is not (PLAY-27). A
    * rematch takes both players off the board they are on, so the relay is
    * what settles which board they land on: this screen moves when the answer
@@ -283,6 +294,8 @@ export class MatchSocket {
       // is sent after the other player rather than left on a board nobody
       // else is on (PLAY-27).
       const rematch = welcome ? code(body.rematch) : this.snapshot.rematch;
+      // And an offer made while they were away, so they are still asked (PLAY-32).
+      const offered = welcome ? playerIn(body.offered) : this.snapshot.offered;
       // And the way up the board is, so a player who dropped comes back
       // looking at it the way the other one is (PLAY-28). A welcome without
       // one is from a relay that does not share it.
@@ -298,6 +311,7 @@ export class MatchSocket {
         pause,
         conceded,
         rematch,
+        offered,
         turns,
         countIn,
       });
@@ -313,6 +327,10 @@ export class MatchSocket {
     }
     if (body.type === 'conceded') {
       this.update({ conceded: given(body.conceded) });
+      return;
+    }
+    if (body.type === 'offered') {
+      this.update({ offered: playerIn(body.by) });
       return;
     }
     if (body.type === 'rematch') {
@@ -332,6 +350,7 @@ export class MatchSocket {
       next.events === this.snapshot.events &&
       next.history === this.snapshot.history &&
       next.rematch === this.snapshot.rematch &&
+      next.offered === this.snapshot.offered &&
       next.turns === this.snapshot.turns &&
       samePause(next.pause, this.snapshot.pause) &&
       sameCountIn(next.countIn, this.snapshot.countIn) &&
@@ -347,6 +366,11 @@ export class MatchSocket {
 /** A grid code as the relay sent it, or null for anything that is not one. */
 function code(value: unknown): string | null {
   return isGridCode(value) ? value : null;
+}
+
+/** A player id as the relay sent it, or null for anything that is not one. */
+function playerIn(value: unknown): PlayerId | null {
+  return isPlayerId(value) ? value : null;
 }
 
 /** An orientation as the relay sent it, or null where it sent none (PLAY-28). */

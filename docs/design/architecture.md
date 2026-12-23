@@ -220,7 +220,7 @@ follows is how they are carried between two devices.
 relay small: it holds the claim, event, pause and concession shapes, the guards that check a
 message before it is believed, and the bounds. A client may say `claim`, `pause`, `resume`,
 `concede`, `rematch` or `turn`; the relay answers with `welcome`, `events`, `players`,
-`pause` (PLAY-19), `conceded` (PLAY-26), `rematch` (PLAY-27) or `turn` (PLAY-28). Pulling the
+`pause` (PLAY-19), `conceded` (PLAY-26), `offered` (PLAY-32), `rematch` (PLAY-27) or `turn` (PLAY-28). Pulling the
 dictionary in to talk to the relay would have put a megabyte of word list in the Worker, so `Aid`
 is defined here and `scoring.ts` takes it from here rather than the other way round. Nothing else
 goes in it either, so the deployed Worker stays a few kilobytes.
@@ -373,17 +373,27 @@ What a rematch is, and what it does to the two players, is in _A rematch_ in
 other player, and it is a code on the end of the fragment; a Durable Object is named by the grid
 code _and_ that code (see `roomPath` in `wire.ts`), so the moment the board changes both players
 are in a different room of the relay's. Keeping the room code is what carries the other player,
-and it is not enough on its own: the screen that presses nothing has to be told where the game
+and it is not enough on its own: both screens have to be told where the game
 went, and the only channel both screens are on is the room they are leaving.
 
 **So the code of the next board crosses the wire, and the relay settles which one.** A press
-sends `rematch` with a code and moves nothing; the relay stores the first code it is given,
-broadcasts it to both sockets — the sender included — and each screen works out the fragment for
+sends `rematch` with a code and moves nothing; the relay stores the first code it is given as an
+offer, with who made it, and broadcasts `offered` with that player's id (PLAY-32). A `rematch` from
+the _other_ player is the acceptance: the relay broadcasts the offered code to both sockets — the
+sender included — and each screen works out the fragment for
 itself: the new code, the room it is already in. That is the rule a pause is settled by, for the
 reason a pause needs it. Two players pressing inside a round trip would otherwise mint a board
 each and move to different ones, which is the one failure that cannot be recovered from, since
-each of them is then alone in a room the other will never join. The sender of a second press is
-told the code that won.
+each of them is then alone in a room the other will never join. Here the second of the two presses
+accepts the first, and its own code is dropped.
+
+**Offering and accepting are one message**, because which of the two a press is depends on what
+reached the relay first, and only the relay knows that. A second press from the player who made the
+offer is answered with the offer, so nobody accepts their own.
+
+**Either side can be older than the other** (ARCH-5). A page that has never heard of `offered`
+ignores it and shows no prompt, but its **Rematch** item still accepts. A relay built before offers
+settles on the first press and moves both players, as it always did.
 
 **It is room state, not an event.** The log is an append-only record of who found what on _this_
 board and is replayed to work out the score; a board that is finished with has nothing more to add
@@ -391,7 +401,8 @@ to it. So the code sits under a key of its own beside `players`, the pause and t
 (PLAY-26), rebuilt in the same
 `blockConcurrencyWhile` on every wake — and, because a room keeps saying it, a player who dropped
 before the rematch is sent after the others by their own `welcome` rather than being left on a
-board nobody else is on.
+board nobody else is on. The offer is held the same way until it is accepted, and the `welcome`
+carries who made it.
 
 **The relay cannot check that the board was finished, and does not pretend to.** It knows no
 words, so a cleared grid and a fresh one look the same to it; what it can settle is which of two

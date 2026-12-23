@@ -176,3 +176,11 @@ export function scoreboard(
 export function cleared(puzzle: Puzzle, state: MatchState): boolean {
   return puzzle.required.every((word) => state.owners.has(word));
 }
+
+/** Whose rematch offer is standing, as the player at this screen sees it (PLAY-32). */
+export type Offer = 'none' | 'mine' | 'theirs';
+
+export function offerOf(offered: PlayerId | null, me: PlayerId): Offer {
+  if (offered === null) return 'none';
+  return offered === me ? 'mine' : 'theirs';
+}

@@ -26,6 +26,7 @@ import { Countdown } from './Countdown';
 import { Actions, Footer, GitHubCorner, Header, PausePanel, Readout } from './Chrome';
 import { DevMenu } from './DevMenu';
 import { HelpDialog } from './HelpDialog';
+import { RematchPrompt } from './RematchPrompt';
 import { Waiting } from './Waiting';
 import { IDLE_NOTE, MATCH_NOTICES, OUTCOME_NOTES, SHARE_MESSAGES } from './messages';
 import { WordPanel } from './WordPanel';
@@ -159,9 +160,9 @@ export function App() {
   }
 
   /* A rematch is this game again: the same difficulty, a new board (PLAY-27). In
-     a match the room is kept and the relay is asked, so both players are
-     carried onto the board it settles on rather than one of them being left
-     on a finished grid. On your own there is no room to keep and nobody to
+     a match the room is kept and the relay is asked: the first of the two to
+     press offers, the other accepts, and both are carried onto the board it
+     settles on (PLAY-32). On your own there is no room to keep and nobody to
      agree with, so it is the fresh grid the New game menu deals, down the
      same path (UX-24). */
   function rematch(): void {
@@ -252,6 +253,12 @@ export function App() {
         onLeaveMatch={leaveMatch}
         onRematch={rematch}
       />
+
+      {/* Outside the board's own column, so an offer can stay on the screen
+          however far down the word list its reader is (UX-27). */}
+      {match.active && !waiting && over && (
+        <RematchPrompt offer={match.offer} live={match.status === 'live'} onRematch={rematch} />
+      )}
 
       <div className={styles.game}>
         <div className={styles.play} id="play-area" data-paused={paused === null ? 'no' : 'yes'}>

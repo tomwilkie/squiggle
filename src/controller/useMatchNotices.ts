@@ -5,7 +5,7 @@ import type { MatchController } from './useMatch';
 
 /**
  * Taps a player who is on another tab on the shoulder when the match starts
- * or a pause lifts (PLAY-29).
+ * or a pause lifts (PLAY-29), or the other player offers a rematch (PLAY-33).
  *
  * Which moments count is `matchNotice`'s to say, in the model and under test.
  * This keeps the reading it last saw so it has something to compare against
@@ -26,6 +26,7 @@ export function useMatchNotices(
   const heard = match.active && match.players.length > 0;
   const open = match.active && !match.waiting;
   const paused = match.active && match.pause !== null;
+  const offered = match.offer === 'theirs';
 
   const last = useRef<MatchMoment | null>(null);
   useEffect(() => {
@@ -33,11 +34,11 @@ export function useMatchNotices(
       last.current = null;
       return;
     }
-    const now: MatchMoment = { heard, open, paused };
+    const now: MatchMoment = { heard, open, paused, offered };
     const notice = matchNotice(last.current, now, document.visibilityState === 'hidden');
     last.current = now;
     if (notice) showNotice(copy[notice]);
-  }, [match.active, heard, open, paused, copy]);
+  }, [match.active, heard, open, paused, offered, copy]);
 
   useEffect(() => {
     if (!match.active || !canAskForNotices()) return;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { matchNotice, type MatchMoment } from './notice';
 
-const CONNECTING: MatchMoment = { heard: false, open: false, paused: false };
-const WAITING: MatchMoment = { heard: true, open: false, paused: false };
-const PLAYING: MatchMoment = { heard: true, open: true, paused: false };
-const PAUSED: MatchMoment = { heard: true, open: true, paused: true };
+const CONNECTING: MatchMoment = { heard: false, open: false, paused: false, offered: false };
+const WAITING: MatchMoment = { heard: true, open: false, paused: false, offered: false };
+const PLAYING: MatchMoment = { heard: true, open: true, paused: false, offered: false };
+const PAUSED: MatchMoment = { heard: true, open: true, paused: true, offered: false };
 
 describe('the notice a match sends (PLAY-29)', () => {
   it('announces the second player arriving to a hidden page', () => {
@@ -46,5 +46,15 @@ describe('the notice a match sends (PLAY-29)', () => {
     // There is no count to come back for while the pause panel is up.
     expect(matchNotice(WAITING, PAUSED, true)).toBeNull();
     expect(matchNotice(PAUSED, PLAYING, true)).toBe('resume');
+  });
+
+  it('announces a rematch the other player has offered to a hidden page (PLAY-33)', () => {
+    const asked = { ...PLAYING, offered: true };
+    expect(matchNotice(PLAYING, asked, true)).toBe('rematch');
+    expect(matchNotice(PLAYING, asked, false)).toBeNull();
+    // Once an offer: standing there unanswered is not news.
+    expect(matchNotice(asked, asked, true)).toBeNull();
+    // Nor is one a page finds when it loads.
+    expect(matchNotice(CONNECTING, asked, true)).toBeNull();
   });
 });

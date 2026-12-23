@@ -42,6 +42,8 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-29 | A match notifies a player who is on another tab when it starts and when a pause lifts                                                                           |
 | PLAY-30 | A player who reloads or opens the link mid-match joins the count-in where it has got to, and skips it once it is over                                           |
 | PLAY-31 | Opening the game a while after finishing a board deals a fresh one, rather than coming back to the board that was finished                                      |
+| PLAY-32 | A rematch in a match is offered by one player and accepted by the other, and neither leaves the finished board until it is                                      |
+| PLAY-33 | A player who is on another tab is notified when the other player offers a rematch                                                                               |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -568,21 +570,30 @@ room rides on the fragment beside the grid code, so keeping the room is what kee
 player — but the relay keys a room by both halves, so a new board is a new room on the relay and
 the other player's screen would never hear of it. What crosses instead is the code of the board
 to move to, over the room they are already in: one screen offers it, the relay settles it, and
-both screens move themselves. Neither player sends a link, and the player who pressed nothing is
-carried along. _The rematch, and how it travels_ in [architecture.md](architecture.md) is how.
+both screens move themselves. Neither player sends a link. _The rematch, and how it travels_ in [architecture.md](architecture.md) is how.
 
-**One player asks and both screens answer, the way a pause works.** A rematch is offered once the
+**One player offers and the other accepts (PLAY-32).** Until then both stay on the finished board:
+the player who asked is told they are waiting, and the other is asked. A rematch is offered once the
 board is finished — cleared, given up on, or conceded to you by the other player (PLAY-26) — and
 the relay has no way to check that, because it knows no words. It does not need to: a match ends
 for both players at once whichever way it ends, so by the time either of them can press
-**Rematch** neither of them is playing. What the other player gets is a board they had finished
-with taken away without their pressing anything, which is the shape a pause has and a good deal
-less costly than one.
+**Rematch** neither of them is playing. Both of them asking at once is agreement, and nobody
+accepts their own offer.
+
+**One press used to move both screens, and that was wrong.** The reasoning was that a finished board
+taken away costs its player nothing. What it cost was the next one: a player who had looked away
+from a finished match missed the new board arriving and the count before it, and came back to a
+race already being run.
+
+**An offer has no decline and does not expire.** A player who does not want another ignores it or
+leaves, and the one waiting can leave too, by any of the ways off a finished board. The offer waits
+in the room, so a player who reloads or whose phone locked comes back to the question. Accepting
+one whose maker has since gone lands on the waiting screen (PLAY-20), with the invite to send them.
 
 **The new board arrives the way any match board does**: hidden until both players are on it,
 and then counting five seconds down (PLAY-20, PLAY-22). A rematch costs a beat for that, which is
-the fairness both of those rules exist for — one player pressed a button, and the other found out
-when their screen moved.
+the fairness both of those rules exist for — one player pressed a button a moment ago, and the
+other may have been waiting some time for them to.
 
 **On your own there is nobody to agree with and no room to keep**, so a rematch is the fresh grid
 at the level being played that _New game_ already deals, down that same path. There is one way of
@@ -633,7 +644,7 @@ a match and goes to another tab while the invite is in the post, or who is pause
 read something while the other player answers the door, cannot see the countdown (PLAY-22) that
 says the board is coming. So when the second player arrives, and when a pause lifts, the game
 raises a system notification — the browser's `Notification` — and clicking it brings the game's
-window forward in time for the count. Nothing else in a match raises one: not a word taken, not
+window forward in time for the count. Apart from a rematch offer (below), nothing else raises one: not a word taken, not
 a pause starting, not a concession. Those either need no answer or are there to read whenever you
 come back.
 
@@ -650,6 +661,11 @@ answers are worth naming:
   back for while the pause panel is up, so the start goes unannounced and the resume is announced
   instead.
 - **Reconnecting mid-pause to a pause that is still on** changes nothing, so it announces nothing.
+
+**A rematch offer is the third (PLAY-33).** Nothing is counting down, but the other player is waiting
+on an answer, and a finished match is when a player is likeliest to have gone to another tab. Only the
+player being asked is told, once an offer; one that was already standing when the page loaded is on the
+page and is not announced.
 
 **Permission is asked for once, inside a gesture, and only in a match.** A prompt on page load is
 the pattern browsers penalise and players dismiss, and on your own there is nothing to be told
