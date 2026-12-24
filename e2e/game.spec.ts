@@ -1124,12 +1124,13 @@ test.describe('links out', () => {
     const corner = page.locator('#github-corner');
     await expect(corner).toHaveAttribute('href', 'https://github.com/tomwilkie/squiggle');
 
-    // Flush to the page's own top right, not the centred column's: the ribbon
-    // is a diagonal, so anything else leaves it cut off mid-air.
+    // Flush to the page's own top left, not the centred column's: the ribbon
+    // is a diagonal, so anything else leaves it cut off mid-air. The left edge
+    // of the page is the edge of the screen; the right edge is not, where a
+    // browser keeps its controls in a strip down that side (UX-28).
     const box = await corner.boundingBox();
-    const width = await page.evaluate(() => window.innerWidth);
-    expect(box?.y ?? -1).toBe(0);
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBe(width);
+    expect(box?.x).toBe(0);
+    expect(box?.y).toBe(0);
   });
 
   test('the footer credits Squaredle with a link to it', async ({ page }) => {

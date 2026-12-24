@@ -10,7 +10,7 @@ import styles from './Chrome.module.css';
 const REPO_URL = 'https://github.com/tomwilkie/squiggle';
 
 /**
- * The diagonal ribbon in the page's top right, after Tim Holman's
+ * The diagonal ribbon in the page's top left, after Tim Holman's
  * github-corners (MIT). The arm waves on hover; `prefers-reduced-motion` stops
  * it along with everything else, in global.css.
  */

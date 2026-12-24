@@ -1,10 +1,15 @@
-/* The corner ribbon hangs off the page's own top right, outside the centred
+/* The corner ribbon hangs off the page's own top left, outside the centred
    column: absolute against the initial containing block, so it scrolls away
-   with the header rather than sitting over the word list on a phone. */
+   with the header rather than sitting over the word list on a phone.
+
+   The left, because that edge of the page is the edge of the screen and the
+   right one is not: Safari on a folding iPhone keeps its controls in a strip
+   down the right, filled with the page's own colour, and a ribbon pinned there
+   floats short of the edge (UX-28). */
 .corner {
   position: absolute;
   top: 0;
-  right: 0;
+  left: 0;
   color: var(--on-solid);
   line-height: 0;
 }
@@ -14,6 +19,8 @@
   width: 72px;
   height: 72px;
   fill: var(--accent);
+  /* The drawing is the top-right one, mirrored. */
+  transform: scaleX(-1);
 }
 
 .corner:hover svg,
@@ -71,13 +78,13 @@
   }
 }
 
-/* The corner ribbon (UX-7) hangs off the page's own top right rather than this
-   column, so on anything narrower than 1144px it comes down over the end of
+/* The corner ribbon (UX-7) hangs off the page's own top left rather than this
+   column, so on anything narrower than 1144px it comes down over the start of
    the row. The row keeps out from under it; below the breakpoint the wordmark
    is a line of its own and the controls clear the ribbon by sitting under it. */
 @media (min-width: 701px) and (max-width: 1144px) {
   .bar {
-    padding-right: 64px;
+    padding-left: 64px;
   }
 }
 
