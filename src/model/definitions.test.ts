@@ -27,6 +27,11 @@ describe('definitions', () => {
     expect(define('zzzz')).toBeNull();
   });
 
+  it('does not take a contraction for a British spelling', () => {
+    expect(define('lemme')).toBeNull(); // not a lem, the lunar module
+    expect(define('kilogrammes')?.text).toBe(define('kilogram')?.text);
+  });
+
   it('covers most of the dictionary', () => {
     const covered = definedWordCount();
     expect(covered).toBeGreaterThan(dictionary().words.length * 0.7);

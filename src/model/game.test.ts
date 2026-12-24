@@ -416,6 +416,23 @@ describe('snapshots', () => {
     expect(slotFor(restored, puzzle.required[3]).kind).toBe('pending');
   });
 
+  /**
+   * A word can stop being one to find between a save and a restore, as the
+   * contractions did (PLAY-35). It moves to the bonuses: left among the finds it
+   * would stand in for a listed word, and the board would end one word early.
+   */
+  it('move a found word that is only a bonus now, so it does not finish the list', () => {
+    const contraction = [...puzzle.bonus][0];
+    const state = playAll(createGame(puzzle, T0), puzzle.required.slice(1));
+    const saved = toSnapshot(state, T0);
+    const old = { ...saved, found: [...saved.found, contraction] };
+
+    const restored = restoreGame(puzzle, old, T0);
+    expect([...restored.found]).toEqual([...state.found]);
+    expect([...restored.bonusFound]).toEqual([contraction]);
+    expect(restored.status).toBe('playing');
+  });
+
   it('keep a revealed word marked as revealed, so it still reports separately', () => {
     const state = createGame(puzzle, T0);
     const word = revealableWords(state)[0];

@@ -43,8 +43,9 @@ British dictionary down to the point where words stop being ones anybody uses (S
 50); trace something rarer — `daws`, `knar` — and the game says so rather than asking you to
 have found it.
 **Bonus words** are what a British dictionary leaves out but you might well spot anyway:
-American spellings, names and places, slang, abbreviations. They are counted separately and
-never needed to finish a grid, so `colour` is on the list and `color` is a bonus.
+American spellings, names and places, slang, abbreviations, contractions such as `gonna`. They
+are counted separately and never needed to finish a grid, so `colour` is on the list and `color`
+is a bonus.
 
 Help arrives as the grid fills up: a third of the way in, each letter shows how many words
 start on it; at halfway, how many run through it; at two thirds, the list shows how every
@@ -216,7 +217,8 @@ dictionary leaves out becomes a bonus word instead: `american-words` and SCOWL's
 `variant_*` lists (American spellings), proper names, upper-case initialisms, abbreviations,
 `special-hacker` (slang), the `-ize` (`british_z`) spellings, and the `british_variant_*`
 alternates. Anything that turns out to be a British word after all is dropped from the bonus
-list, so the two never overlap.
+list, so the two never overlap. The exception is a few contractions, such as `lemme` and `gonna`:
+SCOWL counts them as English words, and the game treats them as bonus words.
 
 Definitions come from [WordNet](https://wordnet.princeton.edu/) 3.0, copyright Princeton
 University — see `scripts/COPYRIGHT-WORDNET.txt`. `scripts/build_definitions.py` maps the

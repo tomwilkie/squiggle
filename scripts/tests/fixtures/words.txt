@@ -3,4 +3,4 @@ export const WORDS_BY_TIER: Readonly<Record<number, string>> = {
   35: 'colour lorry',
 };
 
-export const BONUS_ONLY = 'cat zzzz';
+export const BONUS_ONLY = 'cat kilogramme lemme zzzz';
