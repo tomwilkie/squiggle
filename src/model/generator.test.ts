@@ -166,3 +166,14 @@ describe.each(DIFFICULTIES)('$label grids', (difficulty) => {
     expect(found.map((puzzle) => puzzle.anchor)).toEqual([]);
   });
 });
+
+// The grid pinned here is the one the code dealt when `gonna` was still on the
+// list, so it also says that a shared code keeps its board (PLAY-35).
+it('deals the same board, with a contraction on it as a bonus', () => {
+  const puzzle = buildPuzzle('medium', 41);
+  expect(puzzle.grid.map((letter) => letter ?? '.').join('')).toBe('icogldanuoinad..');
+  expect(puzzle.anchor).toBe('clouding');
+  expect(puzzle.required).toHaveLength(25); // 26 with gonna
+  expect(puzzle.required).not.toContain('gonna');
+  expect(puzzle.bonus.has('gonna')).toBe(true);
+});

@@ -52,8 +52,8 @@ SPELLING = [
     (r"lling$", "ling"),
     (r"ller$", "ler"),
     (r"llor$", "lor"),
-    (r"mme$", "m"),
-    (r"mmes$", "ms"),
+    (r"gramme$", "gram"),
+    (r"grammes$", "grams"),
 ]
 
 # WordNet's own morphology, plus the doubled consonant it leaves to exceptions.

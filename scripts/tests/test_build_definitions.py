@@ -3,7 +3,8 @@
 fixtures/words.txt stands in for words.ts. Each of its words reaches WordNet a
 different way: as it stands (able, lorry), by a suffix (cats), through an
 exception list (geese), by undoing a doubled consonant (stopping), by undoing a
-British spelling (colour), or not at all (zzzz). A lemma in two parts of speech
+British spelling (colour, kilogramme), or not at all (zzzz, and lemme, which is
+not a British spelling of lem). A lemma in two parts of speech
 takes the noun's gloss (cat), a lemma with two senses takes the first, which is
 the most common (cat again), a gloss two words share is stored once, usage
 examples and a trailing full stop are dropped, and a long gloss is cut at a word
@@ -35,7 +36,7 @@ def test_writes_gloss_ids_parallel_to_the_word_lists(tmp_path):
         '  35: "4 5",\n'
         "};\n"
         "\n"
-        'export const BONUS_GLOSS_IDS = "1 -";\n'
+        'export const BONUS_GLOSS_IDS = "1 6 - -";\n'
         "\n"
         "/** Glosses, newline-separated; a gloss id is its position here. */\n"
         "export const GLOSSES =\n"
@@ -45,5 +46,6 @@ def test_writes_gloss_ids_parallel_to_the_word_lists(tmp_path):
         "\\nv|come to a halt, stop moving"
         "\\nn|a visual attribute of things that results from the light they emit or"
         " transmit or…"
-        '\\nn|a large truck designed to carry heavy loads";\n'
+        "\\nn|a large truck designed to carry heavy loads"
+        '\\nn|one thousand grams";\n'
     )

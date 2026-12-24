@@ -190,11 +190,14 @@ export function createGame(puzzle: Puzzle, now: number): GameState {
 }
 
 export function restoreGame(puzzle: Puzzle, snapshot: GameSnapshot, now: number): GameState {
-  const found = new Set(snapshot.found.filter((word) => puzzle.paths.has(word)));
+  /* A find that is only a bonus word now (PLAY-35) moves over to the bonuses:
+     among the finds it would stand in for a word still to be found. */
+  const found = new Set(snapshot.found.filter((word) => puzzle.listed.has(word)));
+  const bonuses = [...snapshot.bonusFound, ...snapshot.found];
   const state: GameState = {
     ...createGame(puzzle, now),
     found,
-    bonusFound: new Set(snapshot.bonusFound.filter((word) => puzzle.bonus.has(word))),
+    bonusFound: new Set(bonuses.filter((word) => puzzle.bonus.has(word))),
     given: new Set(snapshot.given.filter((word) => found.has(word))),
     opened: new Set(snapshot.opened.filter((word) => found.has(word))),
     turns: snapshot.turns,

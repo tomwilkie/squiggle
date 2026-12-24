@@ -45,6 +45,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-32 | A rematch in a match is offered by one player and accepted by the other, and neither leaves the finished board until it is                                      |
 | PLAY-33 | A player who is on another tab is notified when the other player offers a rematch                                                                               |
 | PLAY-34 | A player who is on another tab is notified when a rematch starts, whichever of the two reaches it first                                                         |
+| PLAY-35 | Contractions such as lemme and gonna are bonus words, never required                                                                                            |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -143,8 +144,8 @@ _unforgettable_ and _denominators_, not the twelve-letter words nobody knows.
 ## Dictionary (PLAY-1)
 
 Generated from [SCOWL](http://wordlist.sourceforge.net/) into `src/data/words.ts` by
-`scripts/build_wordlists.py`. 122,235 words, in the three kinds _The game_ describes — 60,777
-on the list, 49,363 British but too rare to ask for, and 12,095 bonuses.
+`scripts/build_wordlists.py`. 122,235 words, in the three kinds _The game_ describes — 60,768
+on the list, 49,363 British but too rare to ask for, and 12,104 bonuses.
 
 - **The list:** `english-words` and `british-words`, up to SCOWL level 50 (`LIST_CEILING`).
   Above that the dictionary is into the archaic and the specialist, which a grid accepts
@@ -156,6 +157,16 @@ on the list, 49,363 British but too rare to ask for, and 12,095 bonuses.
   the `-ize` (`british_z`) spellings, and the `british_variant_*` alternates — each
   lower-cased, and dropped again if it turns out to be a British word after all. Names and
   initialisms stop at the middle SCOWL levels, where they are still recognisable.
+- **The contractions (PLAY-35)** are bonuses too: `lemme`, `gimme`, `gonna`, `wanna`, `gotta`,
+  `dunno`, `kinda`, `sorta` and `betcha`. SCOWL files them under its ordinary English words, so
+  they were listed until `lemme` turned up as a word to find
+  ([#163](https://github.com/tomwilkie/squiggle/issues/163)). `CONTRACTIONS` in `dictionary.ts`
+  marks them, and they keep their place in `words.ts`. An anchor is picked by its place in that
+  list, and over 300 boards a level, moving the nine words dealt a different board for about 90%
+  of Medium, Hard and Expert codes. Marking them changes 2–5% of those, mostly the boards that
+  listed one. A saved game that had found one keeps it as a bonus. Shortened words, such as
+  `photo`, `phone` and `fridge`, stay on the list: they are everyday words in a British
+  dictionary.
 - SCOWL's size levels (10, 20, 35, 50, 70) double as a commonness ranking. In the first version
   the level decided whether a word counted at all; in this one it decides only which words a
   grid is built around.
@@ -216,7 +227,7 @@ knows onto [WordNet](https://wordnet.princeton.edu/): as it stands, through Word
 exception lists, by stripping a suffix, and by undoing British spelling, which WordNet does
 not have (`colour` → `color`, `realised` → `realized`, `theatres` → `theaters`). The most
 common sense wins, examples are dropped, and anything past 90 characters is cut at a word
-boundary. That covers 97,926 of the 122,235 words; the rest say so plainly.
+boundary. That covers 97,925 of the 122,235 words; the rest say so plainly.
 
 The glosses are stored once and referenced by id from lists running parallel to the word
 lists, so the dozen words sharing a definition cost a few bytes each rather than a line
@@ -230,6 +241,11 @@ index line lists a lemma's synsets most common first, and the script took the la
 ([#144](https://github.com/tomwilkie/squiggle/issues/144)). Every word in the test fixtures had
 one sense, so nothing pinned which one wins; one of them has two now. Taking the first changed
 the definition of 38,130 words and left the coverage where it was.
+
+Undoing British spelling can also reach the wrong word. The rule for `programme` and `kilogramme`
+took any `-mme` down to `-m`, which made `lemme` a `lem`, the lunar module
+([#163](https://github.com/tomwilkie/squiggle/issues/163)). It matches only `-gramme` now, and
+`lemme` was the one word whose definition changed.
 
 ## Help you ask for
 

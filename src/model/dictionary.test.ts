@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { WORDS_BY_TIER } from '../data/words';
 import { dictionary } from './dictionary';
+
+const CONTRACTIONS = [
+  'betcha',
+  'dunno',
+  'gimme',
+  'gonna',
+  'gotta',
+  'kinda',
+  'lemme',
+  'sorta',
+  'wanna',
+];
 
 describe('the dictionary', () => {
   it.each([
@@ -30,6 +43,25 @@ describe('the dictionary', () => {
 
   it.each(['kerb', 'pavement', 'aluminium', 'sulphur'])('lists %s, a British spelling', (word) => {
     expect(dictionary().isBritish(word)).toBe(true);
+  });
+
+  it.each(CONTRACTIONS)('knows the contraction %s as a bonus word only', (word) => {
+    expect(dictionary().has(word)).toBe(true);
+    expect(dictionary().isBritish(word)).toBe(false);
+  });
+
+  it.each(['photo', 'phone', 'info', 'exam', 'memo', 'fridge'])(
+    'lists %s, a shortened word',
+    (word) => {
+      expect(dictionary().isBritish(word)).toBe(true);
+    },
+  );
+
+  // The generator picks an anchor by its place in this pool, so a word leaving
+  // it would deal a different grid for nearly every code already shared.
+  it('keeps the contractions in the pool anchors are picked from', () => {
+    const pool = [20, 35].flatMap((tier) => WORDS_BY_TIER[tier].split(' '));
+    expect(dictionary().anchorsUpTo(35)).toEqual(pool);
   });
 
   it('holds the whole shipped list', () => {

@@ -11,6 +11,23 @@ export const BONUS_TIER = 99;
 export const LIST_CEILING = 50;
 /** The most obscure word the generator will build a grid around. */
 const ANCHOR_CEILING = 35;
+/**
+ * Contractions SCOWL files under ordinary English words, common enough to be
+ * asked for. They are bonus words (PLAY-35), marked here rather than moved in
+ * words.ts: an anchor is picked by its place in the pool, so taking a word out
+ * of its band would deal a different grid for nearly every shared code.
+ */
+const CONTRACTIONS: ReadonlySet<string> = new Set([
+  'betcha',
+  'dunno',
+  'gimme',
+  'gonna',
+  'gotta',
+  'kinda',
+  'lemme',
+  'sorta',
+  'wanna',
+]);
 
 export interface Dictionary {
   /** Every word the game knows, most common tier first. */
@@ -64,7 +81,8 @@ export function createDictionary(
       if (canAnchor) counts[letter]++;
     }
     masks[i] = mask;
-    if (tier !== BONUS_TIER) british.add(word);
+    if (CONTRACTIONS.has(word)) tiers[i] = BONUS_TIER;
+    if (tiers[i] !== BONUS_TIER) british.add(word);
     if (canAnchor) {
       const pool = anchors.get(tier) ?? [];
       pool.push(word);
