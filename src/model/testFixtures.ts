@@ -1,9 +1,13 @@
+import { FULL_BOARDS } from './code';
 import { difficultyById } from './difficulties';
 import { generate } from './generator';
 import type { Cell, DifficultyId, Puzzle } from './types';
 
 /** Fixed seeds: the suites have to be deterministic. */
 export const SEEDS = Array.from({ length: 8 }, (_, i) => (i * 2654435761) >>> 0);
+
+/** The same seeds for full boards, which is what the game deals now (PLAY-36). */
+export const FULL_SEEDS = SEEDS.map((seed) => FULL_BOARDS + seed);
 
 /** A grid, or a failure that says which one would not build. */
 export function buildPuzzle(difficultyId: DifficultyId, seed: number): Puzzle {

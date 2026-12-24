@@ -7,8 +7,17 @@ export interface Difficulty {
   readonly label: string;
   /** Side of the square grid. */
   readonly size: number;
-  /** How many squares are blanked out. */
+  /** How many squares are blanked out, on a board from a code older than
+      PLAY-36. A new board has none. */
   readonly holes: number;
+  /** What a full board is held to. Easy has none, because it never had blanks:
+      its old and new codes deal the same boards. */
+  readonly full?: {
+    /** How often one letter may appear, unless the long word needs it more. */
+    readonly maxRepeats: number;
+    /** How many British words too rare to list the board may spell. */
+    readonly maxRare: number;
+  };
   /** SCOWL commonness level the long word each grid is built around comes
       from — it keeps that word familiar. */
   readonly anchorTier: number;
@@ -33,7 +42,7 @@ export interface Puzzle {
   readonly difficultyId: DifficultyId;
   readonly seed: number;
   readonly size: number;
-  /** False where a square is blanked out. */
+  /** False where a square is blanked out, which is only on an older code. */
   readonly live: readonly boolean[];
   /** Letters, null on blanked-out squares. */
   readonly grid: readonly (string | null)[];

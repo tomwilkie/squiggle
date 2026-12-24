@@ -1,3 +1,5 @@
+import { anneal } from './anneal';
+import { FULL_BOARDS } from './code';
 import {
   BONUS_TIER,
   LIST_CEILING,
@@ -9,11 +11,14 @@ import {
 import { neighbours, placeWord, punchHoles } from './grid';
 import { mulberry32, pick, type Rng } from './rng';
 import type { Difficulty } from './types';
-import { buildTrie, solveGrid } from './solver';
+import { buildTrie, solveGrid, type SolvedWord } from './solver';
+import { createCounter } from './tally';
 import type { Cell, Puzzle } from './types';
 
 const ATTEMPTS = 60;
 const REPAIRS = 25;
+/** Anchors to try annealing a full board around. */
+const RESTARTS = 20;
 
 /* A stranded square needs a letter its neighbours can work with, so lean vowel
    when it is surrounded by consonants and the other way round. */
@@ -69,15 +74,110 @@ function layAnchor(
 }
 
 /**
- * Build a grid: blank squares out, lay an anchor word along a self-avoiding
- * walk, fill the rest from letter frequencies, then repair any square no listed
- * word runs through. Returns null if nothing acceptable turned up.
+ * Sort what a grid spells into three kinds of word: the list is British and
+ * common enough to ask for, the bonuses are outside the dictionary altogether,
+ * and in between sit British words too rare to require of anyone.
+ */
+function sortWords(solved: ReadonlyMap<string, SolvedWord>) {
+  const required: string[] = [];
+  const bonus = new Set<string>();
+  const unlisted = new Set<string>();
+  const covered = new Set<Cell>();
+  for (const [word, record] of solved) {
+    if (record.tier === BONUS_TIER) {
+      bonus.add(word);
+    } else if (record.tier > LIST_CEILING) {
+      unlisted.add(word);
+    } else {
+      required.push(word);
+      for (const cell of record.path) covered.add(cell);
+    }
+  }
+  required.sort(byLengthThenAlpha);
+  return { required, bonus, unlisted, covered };
+}
+
+/**
+ * What the board counts and shades: the squares of the one route the solve
+ * kept, and the square that route begins on (PLAY-25). Both are views of
+ * `paths`, so the counts, the fade and the trace-out animation all mean the
+ * same way of making the word.
+ */
+function routeMaps(solved: ReadonlyMap<string, SolvedWord>) {
+  const paths = new Map<string, readonly Cell[]>();
+  const starts = new Map<string, readonly Cell[]>();
+  const uses = new Map<string, readonly Cell[]>();
+  for (const [word, record] of solved) {
+    paths.set(word, record.path);
+    starts.set(word, [record.path[0]]);
+    uses.set(word, record.path);
+  }
+  return { paths, starts, uses };
+}
+
+/**
+ * Build the grid a seed names, or null if nothing acceptable turned up. Which
+ * way it is built depends on the seed, so that a code from before full boards
+ * still deals the board it always did (PLAY-36).
  */
 export function generate(
   difficulty: Difficulty,
   seed: number,
   dict: Dictionary = dictionary(),
 ): Puzzle | null {
+  return difficulty.full && seed >= FULL_BOARDS
+    ? dealFull(difficulty, difficulty.full, seed, dict)
+    : dealWithHoles(difficulty, seed, dict);
+}
+
+/** Lay an anchor word along a self-avoiding walk, and anneal the rest. */
+function dealFull(
+  difficulty: Difficulty,
+  limits: NonNullable<Difficulty['full']>,
+  seed: number,
+  dict: Dictionary,
+): Puzzle | null {
+  const rng = mulberry32(seed);
+  const { size } = difficulty;
+  const cells = size * size;
+  const live = Array<boolean>(cells).fill(true);
+  const around = neighbours(size, live);
+  const count = createCounter(dict, around);
+
+  for (let restart = 0; restart < RESTARTS; restart++) {
+    const anchor = layAnchor(difficulty, dict, live, around, rng);
+    if (!anchor) continue;
+    const grid = anneal(difficulty, limits, anchor, count, dict, rng);
+    if (!grid) continue;
+
+    const solved = solveGrid(dict, grid, size, around, buildTrie(dict, letterMask(grid), cells));
+    const { required, bonus, unlisted } = sortWords(solved);
+    return {
+      difficultyId: difficulty.id,
+      seed,
+      size,
+      live,
+      grid,
+      neighbours: around,
+      anchor: anchor.word,
+      required,
+      listed: new Set(required),
+      unlisted,
+      bonus,
+      ...routeMaps(solved),
+    };
+  }
+  return null;
+}
+
+/**
+ * Blank squares out, lay an anchor word along a self-avoiding walk, fill the
+ * rest from letter frequencies, then repair any square no listed word runs
+ * through. Every Easy board is built this way, with no squares to blank, and so
+ * is every other board whose code is older than PLAY-36. Changing it changes
+ * the board behind codes that have already been shared.
+ */
+function dealWithHoles(difficulty: Difficulty, seed: number, dict: Dictionary): Puzzle | null {
   const rng = mulberry32(seed);
   const { size } = difficulty;
   const cells = size * size;
@@ -103,23 +203,7 @@ export function generate(
       const trie = buildTrie(dict, letterMask(grid), liveCount);
       const solved = solveGrid(dict, grid, size, around, trie);
 
-      /* Three kinds of word: the list is British and common enough to ask for,
-         the bonuses are outside the dictionary altogether, and in between sit
-         British words too rare to require of anyone. */
-      const required: string[] = [];
-      const bonus = new Set<string>();
-      const unlisted = new Set<string>();
-      const covered = new Set<Cell>();
-      for (const [word, record] of solved) {
-        if (record.tier === BONUS_TIER) {
-          bonus.add(word);
-        } else if (record.tier > LIST_CEILING) {
-          unlisted.add(word);
-        } else {
-          required.push(word);
-          for (const cell of record.path) covered.add(cell);
-        }
-      }
+      const { required, bonus, unlisted, covered } = sortWords(solved);
 
       const stranded: Cell[] = [];
       for (let cell = 0; cell < cells; cell++) {
@@ -130,27 +214,13 @@ export function generate(
         if (required.length < difficulty.minWords || required.length > difficulty.maxWords) {
           break; // right letters, wrong number of words: start over
         }
-        required.sort(byLengthThenAlpha);
         if (required[required.length - 1].length < difficulty.anchorMin) {
           break; // the long word did not come through as a word to find
         }
 
-        /* What the board counts and shades: the squares of the one route the
-           solve kept, and the square that route begins on (PLAY-25). Both are
-           views of `paths`, so the counts, the fade and the trace-out animation
-           all mean the same way of making the word. */
-        const paths = new Map<string, readonly Cell[]>();
-        const starts = new Map<string, readonly Cell[]>();
-        const uses = new Map<string, readonly Cell[]>();
-        for (const [word, record] of solved) {
-          paths.set(word, record.path);
-          starts.set(word, [record.path[0]]);
-          uses.set(word, record.path);
-        }
-
         return {
           difficultyId: difficulty.id,
-          seed: seed >>> 0,
+          seed,
           size,
           live,
           grid,
@@ -160,9 +230,7 @@ export function generate(
           listed: new Set(required),
           unlisted,
           bonus,
-          paths,
-          starts,
-          uses,
+          ...routeMaps(solved),
         };
       }
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   formatFragment,
+  FULL_BOARDS,
   formatGridCode,
   formatRoomCode,
   parseGridCode,
@@ -26,10 +27,13 @@ describe('a grid code (UX-2)', () => {
     expect(parseGridCode(formatGridCode(ref))).toEqual(ref);
   });
 
-  it.each([0, 1, 0x7fffffff, 0xffffffff])('round trips seed %i, at an end of the range', (seed) => {
-    const ref = { difficultyId: 'expert' as const, seed };
-    expect(parseGridCode(formatGridCode(ref))).toEqual(ref);
-  });
+  it.each([0, 1, 0x7fffffff, 0xffffffff, FULL_BOARDS, FULL_BOARDS + 0xffffffff])(
+    'round trips seed %i, at an end of the range',
+    (seed) => {
+      const ref = { difficultyId: 'expert' as const, seed };
+      expect(parseGridCode(formatGridCode(ref))).toEqual(ref);
+    },
+  );
 
   it('reads the code out of a fragment, which is how a shared link arrives', () => {
     expect(parseGridCode('#medium-c28w7')).toEqual({ difficultyId: 'medium', seed: 20_260_231 });
@@ -45,6 +49,10 @@ describe('a grid code (UX-2)', () => {
       difficultyId: 'medium',
       seed: 20_260_231,
     });
+  });
+
+  it('reads a number past the last seed as a full board, not an older one (PLAY-36)', () => {
+    expect(parseGridCode('hard-zzzzzzzz')?.seed).toBeGreaterThanOrEqual(FULL_BOARDS);
   });
 
   it('refuses a difficulty the game does not have', () => {
@@ -87,19 +95,16 @@ describe('a room code (PLAY-16)', () => {
 
 describe('a dealt seed', () => {
   it.each([
-    [0, 0],
-    [0.9999999999, 4_294_967_294],
-  ])(
-    'is an unsigned 32-bit integer that formats back to a code, from a draw of %d',
-    (draw, seed) => {
-      vi.spyOn(Math, 'random').mockReturnValue(draw);
-      expect(randomSeed()).toBe(seed);
-      expect(parseGridCode(formatGridCode({ difficultyId: 'easy', seed }))).toEqual({
-        difficultyId: 'easy',
-        seed,
-      });
-    },
-  );
+    [0, FULL_BOARDS],
+    [0.9999999999, FULL_BOARDS + 4_294_967_294],
+  ])('names a full board and formats back to a code, from a draw of %d (PLAY-36)', (draw, seed) => {
+    vi.spyOn(Math, 'random').mockReturnValue(draw);
+    expect(randomSeed()).toBe(seed);
+    expect(parseGridCode(formatGridCode({ difficultyId: 'easy', seed }))).toEqual({
+      difficultyId: 'easy',
+      seed,
+    });
+  });
 });
 
 describe('a rematch (PLAY-27)', () => {

@@ -112,6 +112,8 @@ describe('a grid code on the wire (PLAY-27)', () => {
     expect(isGridCode('easy-1')).toBe(true);
     expect(isGridCode('medium-c28w2')).toBe(true);
     expect(isGridCode('expert-1z141z3')).toBe(true);
+    // The last of the full boards, whose codes hold the biggest numbers (PLAY-36).
+    expect(isGridCode('expert-3y283y7')).toBe(true);
   });
 
   /* A rematch is the one thing the relay hands on verbatim, and it ends up in
