@@ -38,6 +38,7 @@ Only the requirements about the interface live here, numbered `UX-1` upwards —
 | UX-25 | The GB badge on the end of the wordmark is drawn on the Union Flag rather than a plain navy pill                      |
 | UX-26 | The badge's flag is drawn in pastel tints of the page's own palette, not the flag's correct colours                   |
 | UX-27 | A finished match prompts for a rematch on the page, and prompts the other player to accept it, in plain sight         |
+| UX-28 | The GitHub banner sits in the top left, where the edge of the page is the edge of the screen on every browser         |
 
 ## Input
 
@@ -174,6 +175,16 @@ links to [Squaredle](https://squaredle.app) itself (UX-8); the credits either si
 already linked to SCOWL and WordNet, and the one thing the game is openly modelled on was the
 odd one out.
 
+**The banner is in the top left (UX-28).** It was in the top right, where the pattern usually
+goes and where UX-7 asked for it. On the outer display of a folding iPhone, Safari 27.1 moves its
+controls into a strip down the right of the screen and fills the strip with the page's own
+background colour. The page's viewport stops at the strip, so a banner pinned to the right stands
+short of the edge of the screen, with nothing to tell the page from the strip beside it. The left
+edge of the page is the edge of the screen there. Sweeple, which has the same banner, hit this
+first and made the same move
+([sweeple#66](https://github.com/tomwilkie/sweeple/pull/66)). The drawing is mirrored in CSS
+rather than redrawn.
+
 The README's screenshot (UX-9) is grid `M-c28w7` with exactly half its list found — far enough
 in that both tile counts are showing, and the progress bar is honestly half full — plus one
 bonus word and a word part-traced, so the amber path and the readout are doing something.
@@ -185,7 +196,8 @@ the four readings under them. It was retaken again for UX-21, which put the cont
 the wordmark's row and took the code and the level off the screen, and for PLAY-25, which
 narrowed the run-through counts the shot is far enough in to show. It was retaken once more for
 UX-25, the badge being in the top left of the shot: playing the recipe again put the flag there
-and left every other pixel of the page as it was.
+and left every other pixel of the page as it was. UX-28 moved the banner across the shot, and
+only the header was recaptured for it: nothing below that strip had changed.
 
 The rest of the recipe, so the next retake is arithmetic rather than hunting: the sixteen are
 every other entry of `required` counting from the first, which is what leaves `evils` for the
@@ -248,8 +260,8 @@ of a 412px screen starts left of the page. A browser test opens both menus at bo
 requires them to be on the screen.
 
 **The row keeps out from under the corner ribbon.** The ribbon is positioned against the page
-rather than the centred column (UX-7), so it comes down over the column's right-hand end on
-any viewport narrower than 1144px. The row takes 64px of right padding from 701px to 1144px;
+rather than the centred column (UX-7), so it comes down over the column's left-hand end on
+any viewport narrower than 1144px. The row takes 64px of left padding from 701px to 1144px;
 below 701px the wordmark's own line clears the ribbon without help. A test measures the
 wordmark and the four controls against the ribbon and requires no overlap, at both the desktop
 and the phone project's width.
