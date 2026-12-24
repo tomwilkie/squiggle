@@ -7,7 +7,7 @@ import { wordScore } from '../src/model/scoring';
 /** A 4x4 grid with a nine-letter word, so every opening shape shows up. */
 const SEED = 20260231;
 
-/** Grids have blanked-out squares, so the drag tests work out where to aim. */
+/** Boards from older codes, like the ones here, have blanked-out squares, so the drag tests work out where to aim. */
 function squareOfFour(puzzle: { size: number; grid: readonly (string | null)[] }): number[] {
   const { size, grid } = puzzle;
   for (let cell = 0; cell < size * size; cell++) {
@@ -967,7 +967,7 @@ test.describe('starting a new grid', () => {
     await game.newGame('hard');
     await game.waitForNewCode(GamePage.code('medium', SEED));
     await expect(page).toHaveURL(/#hard-[a-z0-9]+$/);
-    await expect(page.locator('[data-cell], [class*="blank"]')).toHaveCount(25);
+    await expect(page.locator('[data-cell]')).toHaveCount(25);
     expect(await game.level()).toBe('Hard');
     const dealt = await game.dealtCode();
 
@@ -1156,7 +1156,7 @@ test.describe('every difficulty', () => {
       await game.ready();
       await game.newGame(id);
       await game.ready();
-      await expect(page.locator('[data-cell], [class*="blank"]')).toHaveCount(size * size);
+      await expect(page.locator('[data-cell]')).toHaveCount(size * size);
     });
   }
 

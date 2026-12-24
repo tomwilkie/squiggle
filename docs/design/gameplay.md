@@ -46,6 +46,7 @@ Only the requirements about play live here, numbered `PLAY-1` upwards — see
 | PLAY-33 | A player who is on another tab is notified when the other player offers a rematch                                                                               |
 | PLAY-34 | A player who is on another tab is notified when a rematch starts, whichever of the two reaches it first                                                         |
 | PLAY-35 | Contractions such as lemme and gonna are bonus words, never required                                                                                            |
+| PLAY-36 | Every square on a new board holds a letter, with no more words to find than before                                                                              |
 
 Requirements met along the way, not asked for explicitly, but needed to make those work:
 bonus words (PLAY-1 makes a large dictionary available, and a word found outside it is not
@@ -120,26 +121,43 @@ opened. What is put away is only what a bare visit lands on. _Sharing and persis
 
 ## Difficulty (PLAY-2)
 
-Difficulty is the shape of the board, how much of it is blanked out, how long the word it is
-built around is, and how many words all that works out to.
+Difficulty is the shape of the board, how long the word it is built around is, and how many
+words it holds.
 
-|        | Grid | Blanks | Anchor word   | Words to find |
-| ------ | ---- | ------ | ------------- | ------------- |
-| Easy   | 3×3  | 0      | 6–7 letters   | 8–16          |
-| Medium | 4×4  | 2      | 8–10 letters  | 20–32         |
-| Hard   | 5×5  | 6      | 10–12 letters | 32–50         |
-| Expert | 6×6  | 9      | 12–14 letters | 50–80         |
+|        | Grid | Anchor word   | Words to find |
+| ------ | ---- | ------------- | ------------- |
+| Easy   | 3×3  | 6–7 letters   | 8–16          |
+| Medium | 4×4  | 8–10 letters  | 20–32         |
+| Hard   | 5×5  | 10–12 letters | 32–50         |
+| Expert | 6×6  | 12–14 letters | 50–80         |
 
-Grids outside the word-count band are thrown away and regenerated, so a difficulty means a
-predictable sitting rather than a lucky dip.
+No board is dealt outside its word-count band, so a difficulty means a predictable sitting
+rather than a lucky dip.
 
-Two levers, pulled together (PLAY-13, PLAY-14). **Blanked-out squares** cut the word count sharply
-without shortening anything: a 6×6 goes from about 130 words to about 46 as the blanks go from
-6 to 12, while the longest word on it stays at eleven. **The anchor's length** then sets how
+Two levers, pulled together (PLAY-13, PLAY-14). **The choice of letters** sets the word count:
+the generator changes them until the board spells a number inside the band, as _Generation_ in
+[architecture.md](architecture.md) describes. **The anchor's length** then sets how
 long the longest word is, because the grid is laid out around it — so a harder board is not
-a bigger pile of four-letter words. Typical results: 12, 26, 42 and 61 words, with
-longest words of 7, 9, 11 and 13 letters. The commonness level keeps that anchor familiar:
+a bigger pile of four-letter words. Typical results: 13, 26, 42 and 67 words, with
+longest words of 7, 9, 10 and 12 letters. The commonness level keeps that anchor familiar:
 _unforgettable_ and _denominators_, not the twelve-letter words nobody knows.
+
+**Boards used to have blanked-out squares, and PLAY-36 took them out.** Medium had 2, Hard 6 and
+Expert 9, because a full board of random letters spells far too much: typically 61, 147 and 235
+words. Blanks cut that sharply without shortening the longest word, but they read as something
+missing. Dropping them and throwing away boards outside the band was not enough: 18 of 40 Hard
+boards and 34 of 40 Expert ones never came out. Choosing the letters gets the same word counts from
+a full board.
+
+**A full board has limits on its letters**, because the easy way to spell few words is a dull
+board, and the first version dealt some with eight of one letter. A letter appears at most 3 times
+on Medium and 4 on Hard and Expert, unless the long word needs it more often; vowels are 28% to 45%
+of the squares; and a board spells at most 8, 16 or 25 words too rare to list, so that a player is not
+forever finding words that earn nothing.
+
+**Codes from before then still deal the board they always did**, blanks and all. _Sharing and
+persistence_ in [architecture.md](architecture.md) says how a code tells the two apart. Easy was
+always full, so nothing about it changed.
 
 ## Dictionary (PLAY-1)
 

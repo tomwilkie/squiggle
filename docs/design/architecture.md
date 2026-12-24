@@ -46,8 +46,9 @@ wrangler.jsonc           the Worker that serves the built site and the relay
 docs/screenshot.png      the board mid-game, for the README
 ```
 
-**Model.** The dictionary, grid generator, solver, and the game itself as a pure reducer over an
-immutable `GameState`, with selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`,
+**Model.** The dictionary, grid generator (`generator.ts`, with `anneal.ts` and `tally.ts`
+under it), solver, and the game itself as a pure reducer over an immutable `GameState`, with
+selectors (`tileInfo`, `slotGroups`, `help`, `revealableWords`,
 `slotFor`) for everything the screen needs. `scoring.ts` is another such selector: `scoreGame` reads
 a `GameState` and adds no state of its own (PLAY-17). `match.ts` is the same idea over a match: a
 fold from an event log to owners and scores. `opponentTrace.ts` is a third: a fold from the same log
@@ -116,7 +117,43 @@ A few details worth naming:
 
 ## Generation
 
-Given a difficulty and a seed:
+There are two ways to build a grid, and the seed says which (PLAY-36). `dealFull` builds every new
+Medium, Hard and Expert board. `dealWithHoles` builds Easy, and the boards behind codes from before
+PLAY-36.
+
+**A full board** is found by simulated annealing, in `anneal.ts`:
+
+1. **Lay an anchor word** along a self-avoiding walk, as step 2 of the older way does. It is not
+   touched again, so the board always has its long word.
+2. **Fill** the rest from the letter frequencies of common words, and pick the word count to aim
+   for at random within the band. Without a target of its own, every board stops just inside the most
+   the band allows.
+3. **Change one letter, or swap two**, and score the result: words outside the target, squares no
+   listed word runs through, letters repeated too often, too few or too many vowels, and too many
+   words too rare to list. A better board is kept. A worse one is sometimes kept too, less often as the
+   search goes on, which is what stops it getting stuck with the letters it was dealt.
+4. **Stop** when nothing is left to score against. After 800 changes it starts again with a new
+   anchor, up to 20 times.
+
+Rejecting boards and starting again is what the older way does, and on a full board it nearly
+always rejects. Filling the board with interlocking words, the way Strands does, was tried as well:
+it failed on 18 of 20 Expert boards, and as a starting point for annealing it was no better than
+random letters.
+
+Two things make it affordable. `tally.ts` counts words without keeping them, over one trie of every
+British word packed into flat arrays, so no trie is built for each set of letters. And a change that
+already leaves the letters too poorly mixed to keep is dropped before any words are counted.
+
+**The search uses only arithmetic that every browser rounds the same way.** `Math.exp` is the usual
+way to decide whether to keep a worse board, but its last digit is left to the browser, and one
+different answer would deal the two players of a match different boards. `accepts` uses a polynomial
+instead.
+
+**A change to either way changes the boards behind codes people have shared.** That includes the
+constants in `anneal.ts` and the limits in `difficulties.ts`. The tests pin a board of each kind at
+every level. A new way of dealing needs a new range of seeds, as PLAY-36 did, not new pins.
+
+**A board from an older code, and every Easy one**, is built this way:
 
 1. **Blank out** squares at random, rejecting any arrangement that splits the letters into
    more than one connected blob.
@@ -149,16 +186,21 @@ already holds are the whole answer, and the puzzle's `starts` and `uses` are vie
 on 2026-09-17. What does is having one route where there used to be a set of them.
 
 Invariants a generated grid guarantees, all asserted by the tests: every listed word is really
-traceable; every live square is in at least one listed word; the three kinds of word never overlap;
+traceable; every live square is in at least one listed word; a full board has no blank squares and
+keeps to its limits on letters and rare words (PLAY-36); the three kinds of word never overlap;
 no listed word is above the ceiling, so nothing a player is asked for is one of the rare ones
 (PLAY-12); the longest listed word is as long as the difficulty promised (PLAY-14); the word count
 is inside the band (PLAY-13); and the same seed rebuilds the same grid. Each word's counted
 squares are the squares of the one route the puzzle traces it by, and its counted start is that
 route's first square (PLAY-25).
 
-Cost: around 3 ms for a 3×3, 8 ms for a 4×4, 22 ms for a 5×5 and 70 ms for a 6×6. Building the
-trie dominates, so tries are cached by letter-set — a repair usually does not change which
-letters are on the board.
+Cost of the older way: around 3 ms for a 3×3, 8 ms for a 4×4, 22 ms for a 5×5 and 70 ms for a 6×6.
+Building the trie dominates, so tries are cached by letter-set — a repair usually does not change
+which letters are on the board.
+
+Cost of a full board, measured on 2026-12-24 over 150 boards a level: typically 7 ms for a 4×4, 18 ms
+for a 5×5 and 46 ms for a 6×6, and at worst 99, 139 and 299 ms. The first board of a visit costs
+100 to 200 ms more, for reading the dictionary and packing the trie. All of 3,600 boards came out.
 
 Generation runs on the main thread behind a "building a grid" state, not in a worker. A worker
 would need its own copy of the dictionary — the main thread has to keep one anyway to tell
@@ -178,6 +220,13 @@ see _Sharing a board_ in [interface.md](interface.md)), and otherwise to the cli
 the clipboard is blocked, as it is in a sandboxed frame, it falls back to `execCommand` and
 then to a selectable field in the help dialog. That dialog also takes a bare code, because a
 link cannot always carry a fragment into an embedded context.
+
+**The size of the number in a code says which kind of board it is** (PLAY-36). Codes used to hold a
+32-bit seed, so `FULL_BOARDS`, which is 2³², is where the full boards start: anything below it is
+dealt with blanks, as it was when it was shared. A new code is the same shape and at most seven
+characters after the dash, so storage, the relay and the wire needed no change. The one thing that
+does not survive is a match with a page open from before the change: its rematch code drops to 32
+bits there, so that player lands on a different board until they reload with the new link.
 
 A link opened in a tab that already has the game running arrives as a fragment change, not a
 page load, so `hashchange` switches grids.

@@ -7,8 +7,21 @@ export interface GridRef {
   readonly seed: number;
 }
 
+/**
+ * Seeds from here up name full boards, and those below it the boards with
+ * blanked-out squares that every code named before (PLAY-36). Those were dealt
+ * from 32-bit seeds, so an old code still says which kind of board it is, and
+ * a new one is the same shape: nothing that reads or carries a code can tell.
+ */
+export const FULL_BOARDS = 2 ** 32;
+
+/** The seed a number stands for: which kind of board, and 32 bits. */
+function wrapSeed(seed: number): number {
+  return (seed >= FULL_BOARDS ? FULL_BOARDS : 0) + (seed >>> 0);
+}
+
 export function formatGridCode({ difficultyId, seed }: GridRef): string {
-  return `${difficultyId}-${(seed >>> 0).toString(36)}`;
+  return `${difficultyId}-${wrapSeed(seed).toString(36)}`;
 }
 
 /** Reads a code out of a bare code, a fragment, or a whole URL. */
@@ -17,11 +30,14 @@ export function parseGridCode(input: string): GridRef | null {
   if (!match) return null;
   const [, id, seed] = match;
   // The seed matched `[0-9a-z]+`, so it always parses in base 36.
-  return isDifficultyId(id) ? { difficultyId: id, seed: Number.parseInt(seed, 36) >>> 0 } : null;
+  return isDifficultyId(id)
+    ? { difficultyId: id, seed: wrapSeed(Number.parseInt(seed, 36)) }
+    : null;
 }
 
+/** A seed for a new board, which is always a full one. */
 export function randomSeed(): number {
-  return Math.floor(Math.random() * 0xffffffff) >>> 0;
+  return FULL_BOARDS + Math.floor(Math.random() * 0xffffffff);
 }
 
 /**

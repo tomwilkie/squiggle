@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { DIFFICULTIES } from './difficulties';
 import { LIST_CEILING, dictionary } from './dictionary';
 import { findPath } from './solver';
-import { buildPuzzle, routesOf, SEEDS } from './testFixtures';
+import { FULL_BOARDS } from './code';
+import { generate } from './generator';
+import { buildPuzzle, FULL_SEEDS, routesOf, SEEDS } from './testFixtures';
 import type { Cell, Puzzle } from './types';
 
 function traceable(
@@ -27,9 +29,16 @@ function strayCells(puzzle: Puzzle, word: string): Cell[] {
   return [...new Set(routesOf(puzzle, word).flat())].filter((cell) => !counted.has(cell));
 }
 
-describe.each(DIFFICULTIES)('$label grids', (difficulty) => {
+/** Every promise about a grid holds for both kinds: the full boards dealt now,
+    and the ones older codes still name (PLAY-36). */
+const KINDS = DIFFICULTIES.flatMap((difficulty) => [
+  { name: `${difficulty.label} grids`, difficulty, seeds: FULL_SEEDS },
+  { name: `${difficulty.label} grids from an older code`, difficulty, seeds: SEEDS },
+]);
+
+describe.each(KINDS)('$name', ({ difficulty, seeds }) => {
   /** buildPuzzle throws if a grid cannot be built, which is the first check. */
-  const puzzles = SEEDS.map((seed) => buildPuzzle(difficulty.id, seed));
+  const puzzles = seeds.map((seed) => buildPuzzle(difficulty.id, seed));
 
   it('lands inside the word-count band', () => {
     const outside = puzzles
@@ -140,7 +149,7 @@ describe.each(DIFFICULTIES)('$label grids', (difficulty) => {
   });
 
   it('rebuilds the same grid from the same seed', () => {
-    const again = SEEDS.slice(0, 3).map((seed) => buildPuzzle(difficulty.id, seed));
+    const again = seeds.slice(0, 3).map((seed) => buildPuzzle(difficulty.id, seed));
     expect(again.map((puzzle) => puzzle.grid)).toEqual(puzzles.slice(0, 3).map((p) => p.grid));
     expect(again.map((puzzle) => puzzle.required)).toEqual(
       puzzles.slice(0, 3).map((p) => p.required),
@@ -176,4 +185,62 @@ it('deals the same board, with a contraction on it as a bonus', () => {
   expect(puzzle.required).toHaveLength(25); // 26 with gonna
   expect(puzzle.required).not.toContain('gonna');
   expect(puzzle.bonus.has('gonna')).toBe(true);
+});
+
+describe('full boards (PLAY-36)', () => {
+  it.each(DIFFICULTIES)('leaves no square of $id blank', (difficulty) => {
+    const blanks = FULL_SEEDS.map((seed) => buildPuzzle(difficulty.id, seed)).filter(
+      (puzzle) => puzzle.live.includes(false) || puzzle.grid.includes(null),
+    );
+    expect(blanks).toEqual([]);
+  });
+
+  it.each(DIFFICULTIES.filter((d) => d.full))('keeps $id to its limits', (difficulty) => {
+    const { maxRepeats = 0, maxRare = 0 } = difficulty.full ?? {};
+    const over = FULL_SEEDS.map((seed) => buildPuzzle(difficulty.id, seed)).filter((puzzle) => {
+      const count = (letter: string | null, text: Iterable<string | null>): number =>
+        [...text].filter((other) => other === letter).length;
+      const repeated = puzzle.grid.some(
+        (letter) => count(letter, puzzle.grid) > Math.max(maxRepeats, count(letter, puzzle.anchor)),
+      );
+      return repeated || puzzle.unlisted.size > maxRare;
+    });
+    expect(over.map((puzzle) => puzzle.grid.join(''))).toEqual([]);
+  });
+
+  /* These are the boards behind codes people have shared. If one moves, so has
+     every code: that needs a third kind of seed, not a new figure here. */
+  it.each([
+    ['easy', 41, 'eenozsoda'],
+    ['medium', 41, 'icogldanuoinad..'],
+    ['hard', 41, '.ufidng.priiesp.cdy..ies.'],
+    ['expert', 41, 'avsen.ess..o..umneticodo..no.pnomis.'],
+    ['hard', FULL_BOARDS + 41, 'adlluatlaiiihttygvtsedssa'],
+    ['medium', FULL_BOARDS + 41, 'niifuennccdshsid'],
+    ['expert', FULL_BOARDS + 41, 'cumizecrcsslilnrniylfnioyaseymtdaeow'],
+  ] as const)('always deals the same %s board for seed %i', (id, seed, letters) => {
+    expect(
+      buildPuzzle(id, seed)
+        .grid.map((letter) => letter ?? '.')
+        .join(''),
+    ).toBe(letters);
+  });
+
+  it('deals Easy the same board for an old seed and a new one, as it never had blanks', () => {
+    expect(FULL_SEEDS.map((seed) => buildPuzzle('easy', seed).grid)).toEqual(
+      SEEDS.map((seed) => buildPuzzle('easy', seed).grid),
+    );
+  });
+
+  it('gives up rather than deal a board outside its limits', () => {
+    const [, medium] = DIFFICULTIES;
+    // No board spells exactly this many words from sixteen squares.
+    const impossible = { ...medium, minWords: 5000, maxWords: 5001 };
+    expect(generate(impossible, FULL_BOARDS)).toBeNull();
+  });
+
+  it('gives up when no long word fits', () => {
+    const [, medium] = DIFFICULTIES;
+    expect(generate({ ...medium, anchorMin: 16, anchorMax: 15 }, FULL_BOARDS)).toBeNull();
+  });
 });

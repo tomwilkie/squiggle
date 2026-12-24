@@ -130,15 +130,17 @@ device, light and dark.
 
 **New game** opens a menu of the four difficulties, with the level you are playing ticked.
 Picking any of them deals a fresh grid at that level, the ticked one included — that is how you
-ask for another board at the level you are already on. Each level is a grid size, a number of
-blanked-out squares and the sitting they work out to:
+ask for another board at the level you are already on. Each level is a grid size and the sitting
+it works out to:
 
-| Difficulty | Grid          | Words to find | Longest word |
-| ---------- | ------------- | ------------- | ------------ |
-| Easy       | 3×3           | 8–16          | 6+           |
-| Medium     | 4×4, 2 blanks | 20–32         | 8+           |
-| Hard       | 5×5, 6 blanks | 32–50         | 10+          |
-| Expert     | 6×6, 9 blanks | 50–80         | 12+          |
+| Difficulty | Grid | Words to find | Longest word |
+| ---------- | ---- | ------------- | ------------ |
+| Easy       | 3×3  | 8–16          | 6+           |
+| Medium     | 4×4  | 20–32         | 8+           |
+| Hard       | 5×5  | 32–50         | 10+          |
+| Expert     | 6×6  | 50–80         | 12+          |
+
+Boards used to have blanked-out squares. A link to one of those still opens it as it was.
 
 Grids are seeded. Press **Share** to send a link that rebuilds that
 exact grid — through your device's share sheet if it has one, and to the clipboard if it does
